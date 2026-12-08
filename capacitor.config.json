@@ -1,0 +1,12 @@
+{
+  "appId": "iq.edu.uoanbar.wathiq",
+  "appName": "وثيق",
+  "webDir": "www",
+  "android": {
+    "allowMixedContent": false,
+    "backgroundColor": "#0A1230"
+  },
+  "server": {
+    "androidScheme": "https"
+  }
+}
