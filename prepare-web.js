@@ -10,6 +10,8 @@ const copy = (from, to) => {
   console.log('copied', from, '->', to);
 };
 copy('xlsx/dist/xlsx.full.min.js', 'lib/xlsx.full.min.js');
+copy('jspdf/dist/jspdf.umd.min.js', 'lib/jspdf.umd.min.js');
+copy('html2canvas/dist/html2canvas.min.js', 'lib/html2canvas.min.js');
 for (const w of [400, 500, 600, 700]) {
   try {
     copy(`@fontsource/ibm-plex-sans-arabic/files/ibm-plex-sans-arabic-arabic-${w}-normal.woff2`, `fonts/plex-${w}.woff2`);
