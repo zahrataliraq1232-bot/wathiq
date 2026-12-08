@@ -235,27 +235,38 @@
       '<g class="hm-slide"><rect class="hm-tail" x=".45" y="1" width=".55" height="1.4" fill="#6E98FF"/><g transform="translate(.725 1.7) rotate(-45) scale(.02)"><polygon class="hm-play" points="-6,-9 -6,9 10,0" fill="#FFC828" opacity="0"/></g></g></g></svg>';
   }
 
+  function folderHTML(att) {
+    var recent = courses.slice().sort(function (a, b) { return (b.updatedAt || 0) - (a.updatedAt || 0); }).slice(0, 2);
+    var peek = recent.length ? recent.slice().reverse().map(function (c, i) {
+      var t = TONES[c.cat] || ['#FFFFFF', '#E8EEFB', '#1E3A8A'];
+      return '<button class="peek p' + (recent.length === 2 ? i : 1) + ' press" data-edit="' + esc(c.id) + '" style="background:linear-gradient(160deg,#FFFFFF 0%,' + t[0] + ' 100%)">' +
+        '<span class="pk-top"><b class="tag" style="color:' + t[2] + '">' + esc(c.cat || 'بدون تصنيف') + '</b><small>' + numDate(c) + '</small></span><span class="pk-name">' + esc(c.name || 'دورة بدون اسم') + '</span></button>';
+    }).join('') : '<div class="peek p1 empty-peek">لا توجد دورات بعد — صوّر أول كتاب أمر جامعي</div>';
+    return '<div class="folder"><div class="f-back"><span class="f-tab">الأرشيف</span></div>' + peek +
+      '<div class="f-pocket"><span class="f-stitch" aria-hidden="true"></span>' +
+      '<div class="f-total"><small>إجمالي الدورات المؤرشفة</small><b>' + courses.length + '<span> دورة · ' + att + ' مشاركاً</span></b></div>' +
+      '<div class="f-acts"><button class="f-add press" data-act="manual">＋ إضافة يدوية</button>' +
+      '<button class="f-ic press" data-act="export" aria-label="تصدير إلى Excel"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M4 21h16"/></svg></button>' +
+      '<button class="f-ic press" data-go="archive" aria-label="فتح الأرشيف"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h6l2 2h10v10H3z"/></svg></button></div></div></div>';
+  }
   function vHome() {
     var att = courses.reduce(function (a, c) { return a + num(c.att); }, 0);
     var lec = courses.reduce(function (a, c) { return a + lectCount(c); }, 0);
     var last = courses.slice().sort(function (a, b) { return (b.updatedAt || 0) - (a.updatedAt || 0); })[0];
     return '<div class="screen">' +
       '<header class="band home-head">' + glyphSVG() +
-      '<img class="uoa-big" src="img/uoa-white.png" alt="شعار جامعة الأنبار">' +
+      '<img class="uoa-big" src="img/uoa-white.png" alt="شعار جامعة الأنبار"><span class="credit">م.م. تيسر سمير</span>' +
       '<div class="seal-row"><img src="img/clc-white.png" alt="شعار مركز التعليم المستمر" width="64" height="64"><div><b>مركز التعليم المستمر</b><span>شعبة التدريب</span></div></div>' +
       '<div style="display:flex;flex-direction:column"><h1 style="margin:0"><button class="glyph-btn press" data-act="replay" aria-label="وثيق — إعادة عرض الافتتاحية"><span class="sr">وثيق</span></button></h1>' +
-      '<div class="tag-row"><p>أرشيف الدورات الذكي</p><small>م.م.تيسير الراوي</small></div></div>' +
+      '<div class="tag-row"><p>أرشيف الدورات الذكي</p></div></div>' +
       '<div class="stats3"><button class="press" data-go="archive"><strong>' + courses.length + '</strong><small>دورة مؤرشفة ‹</small></button>' +
       '<button class="press" data-go="archive"><strong>' + att + '</strong><small>مشاركاً</small></button>' +
       '<button class="press" data-go="archive"><strong>' + lec + '</strong><small>محاضرين</small></button></div></header>' +
       '<section class="section"><h2>قراءة كتاب أمر جامعي جديد</h2><div class="tiles">' +
-      '<button class="tile press" data-act="camera"><span class="ring" aria-hidden="true"></span><span class="in"><span class="ic">' + ICON.cam + '</span><span><b>تصوير الكتاب</b><small>التقاط صورة الأمر</small></span></span></button>' +
-      '<button class="tile rev press" data-act="gallery"><span class="ring" aria-hidden="true"></span><span class="in"><span class="ic">' + ICON.gal + '</span><span><b>من الاستوديو</b><small>رفع صورة محفوظة</small></span></span></button>' +
+      '<button class="tile press" data-act="camera"><span class="ring" aria-hidden="true"></span><span class="in"><span class="ic">' + ICON.cam + '</span><b>تصوير الكتاب</b></span></button>' +
+      '<button class="tile rev press" data-act="gallery"><span class="ring" aria-hidden="true"></span><span class="in"><span class="ic">' + ICON.gal + '</span><b>من الاستوديو</b></span></button>' +
       '</div></section>' +
-      '<section class="section"><h2>آخر ما تمت أرشفته<button class="press" data-go="archive">عرض الكل</button></h2>' +
-      (last ? courseCard(last) : '<div class="empty">لا توجد دورات بعد. صوّر أول كتاب أمر جامعي للبدء.</div>') +
-      '<button class="btn-sec press" data-act="manual" style="align-self:center;margin-top:4px">إدخال دورة يدوياً</button>' +
-      '</section></div>';
+      '<section class="section"><h2>آخر ما تمت أرشفته<button class="press" data-go="archive">عرض الكل</button></h2>' + folderHTML(att) + '</section></div>';
   }
 
   function vScan() {
@@ -383,7 +394,7 @@
       '<button class="btn-sec press" data-act="export" style="width:100%">تصدير Excel</button></div>' +
       '<div class="panel"><h2>قفل التطبيق</h2><p class="note">' + (settings.pinHash ? 'القفل مفعّل: يُطلب الرمز عند فتح التطبيق، وبعد دقيقة من الخروج منه.' : 'احمِ بيانات الدورات برمز من 4 إلى 6 أرقام يُطلب عند فتح التطبيق.') + '</p>' +
       (settings.pinHash ? '<div class="grid2"><button class="btn-sec press" data-act="pin-change">تغيير الرمز</button><button class="btn-sec press" data-act="pin-off">إيقاف القفل</button></div>' : '<button class="btn-main press" data-act="pin-on">تفعيل القفل برمز</button>') + '</div>' +
-      '<div class="panel"><h2>عن التطبيق</h2><p class="note">وثيق — أرشيف الدورات الذكي، الإصدار 2.0<br>مركز التعليم المستمر · شعبة التدريب · جامعة الأنبار<br>م.م.تيسير الراوي</p></div>' +
+      '<div class="panel"><h2>عن التطبيق</h2><p class="note">وثيق — أرشيف الدورات الذكي، الإصدار 2.1<br>مركز التعليم المستمر · شعبة التدريب · جامعة الأنبار<br>م.م.تيسير الراوي</p></div>' +
       '</div></div>';
   }
 
@@ -846,6 +857,23 @@
     el.querySelector('.skip').onclick = function () { sfx.tap(); done(); };
     setTimeout(done, 3600);
   }
+
+  /* ---------- التنقل بالسحب بين التبويبات ---------- */
+  (function () {
+    var TABS = ['home', 'archive', 'stats', 'settings'], sx = 0, sy = 0, ok = false;
+    document.addEventListener('touchstart', function (e) {
+      var t = e.target;
+      ok = TABS.indexOf(state.screen) !== -1 && !document.querySelector('.lock, .viewer, .splash, #modal.show') && !t.closest('input, textarea, select, .chips');
+      if (ok) { sx = e.touches[0].clientX; sy = e.touches[0].clientY; }
+    }, { passive: true });
+    document.addEventListener('touchend', function (e) {
+      if (!ok) return; ok = false;
+      var dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy;
+      if (Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 1.6) return;
+      var i = TABS.indexOf(state.screen) + (dx > 0 ? 1 : -1);
+      if (i >= 0 && i < TABS.length) go(TABS[i]);
+    }, { passive: true });
+  })();
 
   /* ---------- البدء ---------- */
   render();
