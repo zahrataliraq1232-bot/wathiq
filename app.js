@@ -24,6 +24,27 @@
   function activeKey() { return settings.provider === 'gemini' ? settings.geminiKey : settings.apiKey; }
   function saveCourses() { return store(K_COURSES, courses); }
   function saveSettings() { store(K_SET, settings); }
+  var THEMES = {
+    seal: ['الأصلي', 'linear-gradient(160deg, #2F4FA8 0%, #3C3F94 55%, #5A3E80 100%)', '#1E3A8A', '#2F5BD3', '#7FA3F5', '#DCE5F7', '#EEF3FD', '#26468F', '#172F6E', '#3459B8'],
+    emerald: ['زمردي', 'linear-gradient(160deg, #1F8466 0%, #156250 55%, #0E4640 100%)', '#0F5A45', '#1F8A66', '#7FD1B0', '#D8F0E6', '#EEF8F3', '#1B6B52', '#0F4536', '#23876A'],
+    wine: ['عنابي', 'linear-gradient(160deg, #9A2F42 0%, #75223A 55%, #4E1A33 100%)', '#6E1F35', '#A4324A', '#E9A3B1', '#F6DCE2', '#FBEFF2', '#7A2436', '#4E1626', '#9A2F42'],
+    royal: ['بنفسجي', 'linear-gradient(160deg, #6446B4 0%, #4C3394 55%, #30236A 100%)', '#3F2A85', '#6A4FD0', '#B8A6F4', '#E5DEFA', '#F3F0FD', '#4C3595', '#2D2063', '#6446B4'],
+    teal: ['فيروزي', 'linear-gradient(160deg, #158A9A 0%, #0F6A7E 55%, #0B4C60 100%)', '#0B4A5E', '#138CA0', '#80D5E0', '#D6F0F3', '#EEF9FA', '#106B7B', '#0A4250', '#158A9A'],
+    night: ['ليلي', 'linear-gradient(160deg, #36425A 0%, #242C3D 55%, #151A25 100%)', '#1E2533', '#46587A', '#A9B8D2', '#E1E6EE', '#F1F4F8', '#2B3445', '#141923', '#3A4760'],
+    gold: ['ذهبي', 'linear-gradient(160deg, #A9802A 0%, #86621B 55%, #5E4413 100%)', '#6B4E12', '#B08A2E', '#E8C877', '#F5ECD5', '#FBF6EA', '#8A6820', '#5A4210', '#A9802A']
+  };
+  function applyTheme() {
+    var t = THEMES[settings.theme] || THEMES.seal, r = document.documentElement.style;
+    ['--band', '--blue', '--mid', '--soft', '--tint', '--row', '--deep', '--deep2', '--pocket'].forEach(function (k, i) { r.setProperty(k, t[i + 1]); });
+    var m = document.querySelector('meta[name=theme-color]'); if (m) m.content = t[8];
+  }
+  function applyScale() {
+    var w = window.innerWidth, h = window.innerHeight, mode = settings.display || 'auto', z = 1;
+    if (mode === 'tablet' || (mode === 'auto' && Math.min(w, h) >= 600)) z = Math.max(1.15, Math.min(w / 430, h / 860, 2.4));
+    document.documentElement.style.setProperty('--z', z);
+    document.body.classList.toggle('tablet', z > 1);
+    document.body.style.zoom = z > 1 ? z : '';
+  }
 
   /* ---------- أدوات ---------- */
   var app = document.getElementById('app');
@@ -165,18 +186,34 @@
     try {
       laserStop();
       var t = a.currentTime, out = a.createGain();
-      out.gain.setValueAtTime(0.0001, t); out.gain.exponentialRampToValueAtTime(0.5, t + 0.6); out.connect(a.destination);
+      out.gain.setValueAtTime(0.0001, t); out.gain.exponentialRampToValueAtTime(0.55, t + 0.25); out.connect(a.destination);
+      /* ضجيج المحرك الخطّي */
       var len = a.sampleRate * 2, buf = a.createBuffer(1, len, a.sampleRate), d = buf.getChannelData(0);
       for (var i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
       var noise = a.createBufferSource(); noise.buffer = buf; noise.loop = true;
-      var bp = a.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 1.2; bp.frequency.value = 1500;
-      var ng = a.createGain(); ng.gain.value = 0.03;
-      var lfo = a.createOscillator(), lg = a.createGain(); lfo.frequency.value = 1 / 3.6; lg.gain.value = 700; lfo.connect(lg); lg.connect(bp.frequency);
-      noise.connect(bp); bp.connect(ng); ng.connect(out);
-      var pad = a.createOscillator(), pg = a.createGain(); pad.frequency.value = 523.25; pg.gain.value = 0.012; pad.connect(pg); pg.connect(out);
-      [noise, lfo, pad].forEach(function (n) { n.start(t); });
-      var notes = [1318.5, 1568, 1760, 1568], k = 0;
-      laser = { out: out, nodes: [noise, lfo, pad], tick: setInterval(function () { blip(notes[k++ % 4], 0, 0.008, 0.18); }, 700) };
+      var bp = a.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 2.2; bp.frequency.value = 900;
+      var ng = a.createGain(); ng.gain.value = 0.05; noise.connect(bp); bp.connect(ng); ng.connect(out);
+      /* أزيز محرك الخطوة: موجة منشارية منخفضة مع نبض */
+      var mot = a.createOscillator(); mot.type = 'sawtooth';
+      var mf = a.createBiquadFilter(); mf.type = 'lowpass'; mf.frequency.value = 1400; mf.Q.value = 4;
+      var mg = a.createGain(); mg.gain.value = 0.022; mot.connect(mf); mf.connect(mg); mg.connect(out);
+      var step = a.createOscillator(); step.type = 'square'; step.frequency.value = 460;
+      var sg = a.createGain(); sg.gain.value = 0; var sm = a.createGain(); sm.gain.value = 0.006;
+      step.connect(sg); sg.connect(out);
+      var trem = a.createOscillator(); trem.frequency.value = 38; trem.connect(sm); sm.connect(sg.gain);
+      /* مشوار الرأس الماسح: ذهاب بطيء ثم عودة سريعة */
+      var T = t, PASS = 3.2, BACK = 0.9;
+      for (var k = 0; k < 12; k++) {
+        mot.frequency.setValueAtTime(92, T); mot.frequency.linearRampToValueAtTime(118, T + 0.35); mot.frequency.setValueAtTime(118, T + PASS - 0.2); mot.frequency.linearRampToValueAtTime(90, T + PASS);
+        mot.frequency.linearRampToValueAtTime(190, T + PASS + 0.15); mot.frequency.setValueAtTime(190, T + PASS + BACK - 0.15); mot.frequency.linearRampToValueAtTime(92, T + PASS + BACK);
+        bp.frequency.setValueAtTime(800, T); bp.frequency.linearRampToValueAtTime(1100, T + PASS); bp.frequency.linearRampToValueAtTime(1900, T + PASS + 0.2); bp.frequency.linearRampToValueAtTime(800, T + PASS + BACK);
+        T += PASS + BACK;
+      }
+      [noise, mot, step, trem].forEach(function (n) { n.start(t); });
+      var clunk = function (at) { blip(70, at, 0.12, 0.12, 'square'); blip(140, at + 0.01, 0.05, 0.08, 'triangle'); };
+      clunk(0); var cyc = setInterval(function () { clunk(0); setTimeout(function () { clunk(0); }, BACK * 1000); }, (PASS + BACK) * 1000);
+      setTimeout(function () { if (laser) clunk(0); }, PASS * 1000);
+      laser = { out: out, nodes: [noise, mot, step, trem], tick: cyc };
     } catch (e) {}
   }
   function laserStop() {
@@ -221,10 +258,13 @@
   }
 
   /* ---------- القوالب ---------- */
+  var NAVS = ['home', 'archive', 'lecturers', 'stats', 'settings'], lastTab = 'home';
   function navBar(active) {
+    var prev = NAVS.indexOf(lastTab), moved = lastTab !== active;
     var items = [['home', 'الرئيسية', ICON.home], ['archive', 'الأرشيف', ICON.arch], ['lecturers', 'المحاضرون', ICON.people], ['stats', 'الإحصائيات', ICON.stats], ['settings', 'الإعدادات', ICON.set]];
-    return '<nav class="nav" aria-label="التنقل الرئيسي">' + items.map(function (it) {
-      return '<button class="press' + (active === it[0] ? ' on' : '') + '" data-go="' + it[0] + '"' + (active === it[0] ? ' aria-current="page"' : '') + '>' + svgNav(it[2]) + it[1] + '</button>';
+    return '<nav class="nav' + (moved ? ' moved' : '') + '" aria-label="التنقل الرئيسي" style="--i:' + (prev < 0 ? NAVS.indexOf(active) : prev) + '"><span class="blob" aria-hidden="true"></span>' + items.map(function (it) {
+      var on = active === it[0], was = moved && lastTab === it[0];
+      return '<button class="press' + (on ? ' on' : '') + (was ? ' was' : '') + '" data-go="' + it[0] + '"' + (on ? ' aria-current="page"' : '') + '><span class="ni">' + svgNav(it[2]).replace('<svg ', '<svg class="o" ') + '<svg class="f" width="20" height="20" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" aria-hidden="true">' + it[2] + '</svg>' + (on && moved ? '<i class="drop"></i>' : '') + '</span>' + it[1] + '</button>';
     }).join('') + '</nav>';
   }
   function courseCard(c) {
@@ -311,7 +351,11 @@
       '<div class="sheet s2"><h2>التصنيف ونوع الدورة<small>' + (isNew && c.suggested ? 'اقتراح تلقائي: ' + esc(c.suggested) : 'اختيار يدوي') + '</small></h2>' +
       '<div class="seg two" role="group" aria-label="نوع الدورة">' + FEES.map(function (f) { return '<button class="press' + (c.fee === f ? ' on' : '') + '" data-fee="' + f + '" aria-pressed="' + (c.fee === f) + '">' + f + '</button>'; }).join('') + '</div>' +
       '<div class="seg four" role="group" aria-label="التصنيف">' + CATS.map(function (k) { return '<button class="press' + (c.cat === k ? ' on' : '') + '" data-cat="' + k + '" aria-pressed="' + (c.cat === k) + '">' + k + '</button>'; }).join('') + '</div></div>' +
-      (hasImg ? '<button class="btn-sec press" data-act="view-image" style="margin:12px 0 0;width:100%">عرض صورة الكتاب الأصلية</button>' : '') +
+      '<div class="sheet s3"><h2>صورة الكتاب الورقي<small>' + (hasImg || state.attach ? 'اضغط للتكبير' : 'غير مرفقة') + '</small></h2>' +
+      (hasImg || state.attach ? '<button class="doc-img press" data-act="view-image" aria-label="عرض صورة الكتاب الأصلية"><img id="doc-thumb" alt="صورة كتاب الأمر"' + ((isNew && state.image) ? ' src="' + state.image.preview + '"' : state.attach ? ' src="' + state.attach.preview + '"' : '') + '><span class="zoom-ic">⤢</span></button>' +
+        (isNew ? '' : '<button class="btn-sec press" data-act="attach" style="margin:0">استبدال الصورة</button>')
+        : '<div class="doc-none"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h8l4 4v14H6z M14 3v4h4 M9 12h6 M9 16h6"/></svg><span>لا توجد صورة محفوظة لهذا الكتاب</span><button class="btn-sec press" data-act="attach" style="margin:0">إرفاق صورة الكتاب</button></div>') +
+      '</div>' +
       (isNew ? '' : '<button class="btn-danger press" data-act="delete" style="margin:12px 0 0">حذف الدورة من الأرشيف</button>') +
       '</div><div class="foot"><button class="btn-main press" data-act="save">' + ICON.check + (isNew ? 'حفظ في الأرشيف' : 'حفظ التعديلات') + '</button>' +
       '<button class="btn-sec press" data-act="' + (isNew ? 'rescan' : 'back') + '">' + (isNew ? 'إعادة المسح' : 'إلغاء') + '</button></div></div>';
@@ -399,6 +443,9 @@
         '<label class="field">النموذج<input id="s-model" autocomplete="off" value="' + esc(settings.model) + '"></label>' +
         '<p class="note">أنشئ المفتاح من platform.claude.com ← API keys، مع شحن رصيد. يُحفظ على هذا الهاتف فقط، ويُرسَل مع صورة الكتاب مباشرة إلى Anthropic عند القراءة.</p>') +
       '<button class="btn-main press" data-act="save-settings">' + ICON.check + 'حفظ الإعدادات</button></div>' +
+      '<div class="panel"><h2>ألوان التطبيق</h2><div class="swatches" role="group" aria-label="ألوان التطبيق">' + Object.keys(THEMES).map(function (k) { return '<button class="sw press' + ((settings.theme || 'seal') === k ? ' on' : '') + '" data-theme="' + k + '" aria-pressed="' + ((settings.theme || 'seal') === k) + '"><i style="background:' + THEMES[k][1] + '"></i>' + THEMES[k][0] + '</button>'; }).join('') + '</div>' +
+      '<button class="btn-sec press" data-theme="seal" style="margin:0">' + ((settings.theme || 'seal') === 'seal' ? '✓ ' : '') + 'اللون الأصلي — ألوان شعار المركز</button></div>' +
+      '<div class="panel"><h2>حجم العرض</h2><div class="seg three" role="group" aria-label="حجم العرض">' + [['auto', 'تلقائي'], ['phone', 'موبايل'], ['tablet', 'آيباد / تابلت']].map(function (o) { return '<button class="press' + ((settings.display || 'auto') === o[0] ? ' on' : '') + '" data-display="' + o[0] + '" aria-pressed="' + ((settings.display || 'auto') === o[0]) + '">' + o[1] + '</button>'; }).join('') + '</div><p class="note">«تلقائي» يكبّر التصميم ليملأ شاشة الآيباد أو التابلت، ويبقى بحجم الموبايل على الهاتف.</p></div>' +
       '<div class="panel"><h2>الأصوات</h2><label class="switch">أصوات الأزرار والمسح والافتتاحية<input id="s-sound" type="checkbox"' + (settings.sound ? ' checked' : '') + '></label></div>' +
       '<div class="panel"><h2>النسخة الاحتياطية</h2><p class="note">احفظ نسخة كاملة من الأرشيف في Google Drive أو في الهاتف، واستعدها عند تغيير الهاتف أو إعادة تثبيت التطبيق. آخر نسخة: ' + (settings.lastBackup ? esc(settings.lastBackup) : 'لم تُحفظ بعد') + '</p>' +
       '<label class="switch">تضمين صور الكتب الأصلية<input id="s-bimg" type="checkbox"' + (settings.backupImages !== false ? ' checked' : '') + '></label>' +
@@ -406,7 +453,7 @@
       '<button class="btn-sec press" data-act="export" style="width:100%">تصدير Excel</button></div>' +
       '<div class="panel"><h2>قفل التطبيق</h2><p class="note">' + (settings.pinHash ? 'القفل مفعّل: يُطلب الرمز عند فتح التطبيق، وبعد دقيقة من الخروج منه.' : 'احمِ بيانات الدورات برمز من 4 إلى 6 أرقام يُطلب عند فتح التطبيق.') + '</p>' +
       (settings.pinHash ? '<div class="grid2"><button class="btn-sec press" data-act="pin-change">تغيير الرمز</button><button class="btn-sec press" data-act="pin-off">إيقاف القفل</button></div>' : '<button class="btn-main press" data-act="pin-on">تفعيل القفل برمز</button>') + '</div>' +
-      '<div class="panel"><h2>عن التطبيق</h2><p class="note">وثيق — أرشيف الدورات الذكي، الإصدار 2.2<br>مركز التعليم المستمر · شعبة التدريب · جامعة الأنبار<br>م.م.تيسير سمير الراوي</p></div>' +
+      '<div class="panel"><h2>عن التطبيق</h2><p class="note">وثيق — أرشيف الدورات الذكي، الإصدار 2.3<br>مركز التعليم المستمر · شعبة التدريب · جامعة الأنبار<br>م.م.تيسير سمير الراوي</p></div>' +
       '</div></div>';
   }
 
@@ -480,6 +527,9 @@
     var tab = ['home', 'archive', 'lecturers', 'stats', 'settings'].indexOf(s) !== -1;
     app.innerHTML = (s === 'scan' ? '' : floaters()) + '<div class="view ' + state.dir + '">' + html + '</div>' + (tab ? navBar(s) : '');
     if (s === 'lecturers') setTimeout(initScrub, 0);
+    var th = document.getElementById('doc-thumb');
+    if (th && !th.getAttribute('src') && state.draft && state.draft.id) idb.get(state.draft.id).then(function (d) { if (d) th.src = d; else { var b = th.closest('.doc-img'); if (b) b.outerHTML = '<div class="doc-none"><span>تعذّر العثور على الصورة</span></div>'; } }, function () {});
+    if (tab) { var nv = app.querySelector('.nav'); requestAnimationFrame(function () { requestAnimationFrame(function () { nv.style.setProperty('--i', NAVS.indexOf(s)); }); }); lastTab = s; }
   }
 
   /* ---------- الصور ---------- */
@@ -668,7 +718,7 @@
     var b = e.target.closest('button'); if (!b || !app.contains(b)) return;
     var d = b.dataset;
     if (d.go) { if (d.go === state.screen) { sfx.tap(); return; } go(d.go); return; }
-    if (d.edit) { var c = courses.find(function (x) { return x.id === d.edit; }); if (c) { state.draft = JSON.parse(JSON.stringify(c)); state.editId = c.id; go('edit'); } return; }
+    if (d.edit) { var c = courses.find(function (x) { return x.id === d.edit; }); if (c) { state.attach = null; state.draft = JSON.parse(JSON.stringify(c)); state.editId = c.id; go('edit'); } return; }
     if (d.filter) { sfx.tap(); state.filter = d.filter; app.querySelectorAll('.chips button').forEach(function (x) { x.classList.toggle('on', x.dataset.filter === d.filter); }); document.getElementById('list').innerHTML = listHTML(filtered()); return; }
     if (d.provider) { sfx.tap(); settings.provider = d.provider; saveSettings(); render(); return; }
     if (d.fee || d.cat) {
@@ -680,12 +730,15 @@
     }
     if (d.rtype) { sfx.tap(); state.rtype = d.rtype; render(); return; }
     if (d.lect) { state.lecturer = d.lect; go('lecturer'); return; }
+    if (d.theme) { sfx.tap(); settings.theme = d.theme; saveSettings(); applyTheme(); render(); toast(d.theme === 'seal' ? 'تمت استعادة الألوان الأصلية' : 'تم تغيير ألوان التطبيق'); return; }
+    if (d.display) { sfx.tap(); settings.display = d.display; saveSettings(); applyScale(); render(); return; }
     if (d.lsort) { sfx.tap(); state.lsort = d.lsort; render(); initScrub(); return; }
     if (d.ltitle) { sfx.tap(); state.ltitle = d.ltitle; render(); initScrub(); return; }
     if (d.lmin) { sfx.tap(); state.lmin = !state.lmin; render(); initScrub(); return; }
     switch (d.act) {
       case 'camera': sfx.shutter(); document.getElementById('in-camera').click(); break;
       case 'gallery': sfx.tap(); document.getElementById('in-gallery').click(); break;
+      case 'attach': sfx.tap(); document.getElementById('in-attach').click(); break;
       case 'manual': state.image = null; state.draft = draftFrom({}, null); go('review'); break;
       case 'replay': showSplash(); break;
       case 'cancel-scan': abortRead(); go('home'); break;
@@ -697,6 +750,7 @@
         var dup = courses.find(function (x) { return x.num && x.num === c2.num && x.id !== c2.id; });
         var doSave = function () {
           var rec = Object.assign({}, c2); delete rec.suggested; delete rec.doubt; rec.updatedAt = now;
+          if (state.attach) { rec.hasImage = true; idb.put(rec.id, state.attach.full).catch(function () { toast('تعذّر حفظ صورة الكتاب'); }); state.attach = null; }
           if (state.screen === 'review' && state.image) { rec.hasImage = true; var full = state.image.full; idb.put(rec.id, full).catch(function () { rec.hasImage = false; saveCourses(); toast('تعذّر حفظ صورة الكتاب'); }); state.image = null; }
           var i = courses.findIndex(function (x) { return x.id === rec.id; });
           if (i === -1) { rec.createdAt = now; courses.push(rec); } else courses[i] = rec;
@@ -734,12 +788,13 @@
     if (e.target.dataset && e.target.dataset.period) { if (e.target.dataset.period === 'y') { state.year = e.target.value; if (state.year === 'all') state.month = 'all'; } else state.month = e.target.value; sfx.tap(); render(); return; }
     if (e.target.dataset && e.target.dataset.sort) { state.sort = e.target.value; sfx.tap(); document.getElementById('list').innerHTML = listHTML(filtered()); return; }
     if (e.target.id === 'in-restore') { var rf = e.target.files && e.target.files[0]; e.target.value = ''; if (rf) restore(rf); }
+    if (e.target.id === 'in-attach') { var fa = e.target.files && e.target.files[0]; e.target.value = ''; if (fa) readImage(fa).then(function (img) { if (state.screen === 'review') state.image = img; else state.attach = img; sfx.save(); render(); toast('تم إرفاق صورة الكتاب — احفظ لتثبيتها'); }, function (er) { toast(er.message); }); return; }
     if (e.target.id === 'in-camera' || e.target.id === 'in-gallery') { var f = e.target.files && e.target.files[0]; e.target.value = ''; startRead(f); }
   });
 
   /* ---------- صورة الكتاب ---------- */
   function viewImage() {
-    var src = state.screen === 'review' && state.image ? Promise.resolve(state.image.full) : idb.get(state.draft.id);
+    var src = state.attach ? Promise.resolve(state.attach.full) : state.screen === 'review' && state.image ? Promise.resolve(state.image.full) : idb.get(state.draft.id);
     src.then(function (data) {
       if (!data) { toast('صورة الكتاب غير متوفرة'); return; }
       var v = document.createElement('div'); v.className = 'viewer'; v.setAttribute('role', 'dialog'); v.setAttribute('aria-label', 'صورة الكتاب الأصلية');
@@ -900,8 +955,8 @@
       '<g class="sp-grid"><line x1="-1" y1="-12" x2="-1" y2="12" stroke="#fff" stroke-opacity=".3" stroke-width=".025"/><line x1="1" y1="-12" x2="1" y2="12" stroke="#fff" stroke-opacity=".3" stroke-width=".025"/><line x1="-12" y1="-1" x2="12" y2="-1" stroke="#fff" stroke-opacity=".3" stroke-width=".025"/><line x1="-12" y1="1" x2="12" y2="1" stroke="#fff" stroke-opacity=".3" stroke-width=".025"/></g>' +
       '<g class="sp-beam"><rect x=".45" y="-1.6" width=".55" height="3.1" fill="url(#spB)"/><line x1=".45" y1="-12" x2=".45" y2="12" stroke="#fff" stroke-opacity=".22" stroke-width=".02"/><line x1="1" y1="-12" x2="1" y2="12" stroke="#fff" stroke-opacity=".22" stroke-width=".02"/></g>' +
       '<path class="sp-head" d="M-1 -1H1V1H-1Z M-.25 -.25V.25H.25V-.25Z" fill="#fff" fill-rule="evenodd" stroke="#fff" stroke-width=".04"/>' +
-      '<g class="sp-slide"><rect class="sp-tail" x=".45" y="1" width=".55" height="1.4" fill="#3E6BE0" stroke="#8FB0FF" stroke-width=".04"/><g transform="translate(.725 1.7) rotate(-45) scale(.022)"><polygon class="sp-play" points="-6,-9 -6,9 10,0" fill="#FFC828"/></g></g></g></svg>' +
-      '<div class="sp-menu"><div>wathiq <svg width="12" height="12" viewBox="0 0 12 12"><polygon points="1,0 1,12 11,6" fill="#FFC828"/></svg></div><div>SHARE</div><div style="color:#8E9AC2">EDIT</div></div>' +
+      '<g class="sp-slide"><rect class="sp-tail" x=".45" y="1" width=".55" height="1.4" fill="#3E6BE0" stroke="#8FB0FF" stroke-width=".04"/></g></g></svg>' +
+      '<div class="sp-menu"><div>wathiq</div><div>SHARE</div><div style="color:#8E9AC2">EDIT</div></div>' +
       '<div class="brand"><b>وثيق</b><small>WATHIQ</small></div><button class="skip">تخطي</button>';
     document.body.appendChild(el);
     sfx.intro();
@@ -965,6 +1020,7 @@
 
   /* ---------- البدء ---------- */
   render();
+  applyTheme(); applyScale(); window.addEventListener('resize', applyScale);
   showSplash();
   var P = window.Capacitor && window.Capacitor.Plugins;
   if (P && P.App) P.App.addListener('backButton', function () {
