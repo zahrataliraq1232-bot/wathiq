@@ -4,6 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="theme-color" content="#1E3A8A">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="وثيق">
+<link rel="apple-touch-icon" href="img/wathiq-icon.png">
+<link rel="manifest" href="manifest.json">
 <title>وثيق — أرشيف الدورات الذكي</title>
 <link rel="stylesheet" href="css/fonts.css">
 <link rel="stylesheet" href="css/app.css">
@@ -16,9 +22,14 @@
 <input id="in-gallery" type="file" accept="image/*" hidden>
 <input id="in-attach" type="file" accept="image/*" hidden>
 <input id="in-restore" type="file" hidden>
+<input id="in-parts" type="file" accept="image/*" hidden>
+<input id="in-parts-cam" type="file" accept="image/*" capture="environment" hidden>
 <script src="lib/xlsx.full.min.js"></script>
 <script src="lib/jspdf.umd.min.js"></script>
 <script src="lib/html2canvas.min.js"></script>
+<script src="lib/firebase-app-compat.js"></script>
+<script src="lib/firebase-auth-compat.js"></script>
+<script src="lib/firebase-firestore-compat.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>

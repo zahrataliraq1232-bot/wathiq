@@ -23,6 +23,105 @@
   if (!settings.v2) { if (!settings.geminiModel || settings.geminiModel === 'gemini-3.8-flash') settings.geminiModel = DEFAULT_GEMINI; settings.v2 = true; store(K_SET, settings); }
   function activeKey() { return settings.provider === 'gemini' ? settings.geminiKey : settings.apiKey; }
   function saveCourses() { return store(K_COURSES, courses); }
+
+  /* ---------- المزامنة السحابية (Firebase) ---------- */
+  var FB_CONFIG = { apiKey: 'AIzaSyCdkOrQOak27kW0PDieW457TJtEL1uuWT8', authDomain: 'wathiq-ccb63.firebaseapp.com', projectId: 'wathiq-ccb63', storageBucket: 'wathiq-ccb63.firebasestorage.app', messagingSenderId: '1092209303070', appId: '1:1092209303070:web:6825a6a22f77f9097fd80f' };
+  var cloud = (function () {
+    var api = { ready: false, user: null, status: 'off', last: 0, pendingRender: false };
+    var db = null, auth = null, unsub = null, migrated = false;
+    function clean(c) { var o = JSON.parse(JSON.stringify(c)); delete o.suggested; delete o.doubt; return o; }
+    function shrink(data, maxLen) {
+      return new Promise(function (res) {
+        if (!data || data.length <= maxLen) { res(data); return; }
+        var img = new Image();
+        img.onload = function () {
+          var w = img.width, h = img.height, q = 0.8, cv = document.createElement('canvas'), out = data;
+          for (var k = 0; k < 8 && out.length > maxLen; k++) {
+            var sc = Math.min(1, 1600 / Math.max(w, h)) * Math.pow(0.85, k);
+            cv.width = Math.round(w * sc); cv.height = Math.round(h * sc);
+            cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+            out = cv.toDataURL('image/jpeg', Math.max(0.45, q - k * 0.06));
+          }
+          res(out.length <= maxLen ? out : null);
+        };
+        img.onerror = function () { res(null); };
+        img.src = data;
+      });
+    }
+    function quietRender() {
+      var a = document.activeElement, typing = a && /INPUT|TEXTAREA|SELECT/.test(a.tagName);
+      if (['home', 'archive', 'lecturers', 'lecturer', 'stats', 'settings'].indexOf(state.screen) === -1 || typing) { api.pendingRender = true; return; }
+      api.pendingRender = false; render();
+    }
+    function listen() {
+      if (unsub) unsub();
+      api.status = 'sync';
+      unsub = db.collection('courses').onSnapshot({ includeMetadataChanges: true }, function (snap) {
+        var remote = snap.docs.map(function (d) { return d.data(); });
+        var fromServer = !snap.metadata.fromCache;
+        if (fromServer && !migrated) {
+          migrated = true;
+          if (settings.migratedFor === api.user) { /* سبق الرفع من هذا الجهاز: السحابة هي المرجع */ }
+          else {
+          settings.migratedFor = api.user; saveSettings();
+          var ids = {}; remote.forEach(function (c) { ids[c.id] = 1; });
+          var extra = courses.filter(function (c) { return c && c.id && !ids[c.id]; });
+          if (extra.length) {
+            extra.forEach(function (c) { api.put(c); idb.get(c.id).then(function (d) { if (d) api.putImage(c.id, d); }, function () {}); });
+            toast('تم رفع ' + extra.length + ' دورة من هذا الجهاز إلى الأرشيف المشترك');
+            remote = remote.concat(extra);
+          }
+          }
+        }
+        var changed = JSON.stringify(remote.slice().sort(function (a, b) { return a.id < b.id ? -1 : 1; })) !== JSON.stringify(courses.slice().sort(function (a, b) { return a.id < b.id ? -1 : 1; }));
+        api.status = snap.metadata.hasPendingWrites ? 'pending' : (fromServer ? 'ok' : 'offline'); api.last = Date.now();
+        if (changed && (fromServer || migrated)) {
+          var remoteEdit = !snap.metadata.hasPendingWrites && snap.docChanges().length && courses.length;
+          courses = remote; saveCourses(); quietRender();
+          if (remoteEdit && fromServer && snap.docChanges().some(function (ch) { return !ch.doc.metadata.hasPendingWrites; }) && api.seen) toast('تم تحديث الأرشيف من جهاز آخر');
+        } else if (state.screen === 'settings') quietRender();
+        api.seen = true;
+      }, function (e) { api.status = 'error'; toast('تعذّرت المزامنة: ' + (e.code === 'permission-denied' ? 'لا توجد صلاحية — راجع قواعد الحماية في Firebase' : e.message)); if (state.screen === 'settings') quietRender(); });
+    }
+    api.init = function () {
+      if (!window.firebase || !firebase.initializeApp) { api.status = 'nolib'; return; }
+      try {
+        firebase.initializeApp(FB_CONFIG);
+        db = firebase.firestore();
+        db.enablePersistence().catch(function () {});
+        auth = firebase.auth();
+        api.ready = true;
+        auth.onAuthStateChanged(function (u) {
+          api.user = u ? (u.email || 'مستخدم') : null;
+          if (u) { migrated = false; api.seen = false; listen(); } else { if (unsub) unsub(); unsub = null; api.status = 'off'; }
+          if (state.screen === 'settings') quietRender();
+        });
+      } catch (e) { api.status = 'nolib'; }
+    };
+    api.signIn = function (email, pass) {
+      if (!api.ready) return Promise.reject(new Error('مكتبة المزامنة غير متوفرة في هذه النسخة'));
+      return auth.signInWithEmailAndPassword(email, pass).catch(function (e) {
+        var m = { 'auth/invalid-credential': 'البريد أو كلمة المرور غير صحيحة', 'auth/wrong-password': 'كلمة المرور غير صحيحة', 'auth/user-not-found': 'الحساب غير موجود', 'auth/invalid-email': 'صيغة البريد غير صحيحة', 'auth/network-request-failed': 'لا يوجد اتصال بالإنترنت', 'auth/too-many-requests': 'محاولات كثيرة، حاول بعد قليل' }[e.code];
+        throw new Error(m || e.message);
+      });
+    };
+    api.signOut = function () { return auth ? auth.signOut() : Promise.resolve(); };
+    api.on = function () { return !!(api.ready && api.user); };
+    api.put = function (c) { if (!api.on()) return; db.collection('courses').doc(c.id).set(clean(c)).catch(function (e) { toast('تعذّر رفع الدورة: ' + e.message); }); };
+    api.del = function (id) { if (!api.on()) return; db.collection('courses').doc(id).delete().catch(function () {}); db.collection('images').doc(id).delete().catch(function () {}); };
+    api.putImage = function (id, data) {
+      if (!api.on() || !data) return;
+      shrink(data, 900000).then(function (d) { if (d) db.collection('images').doc(id).set({ data: d, at: Date.now() }).catch(function () {}); });
+    };
+    api.getImage = function (id) {
+      if (!api.on()) return Promise.resolve(null);
+      return db.collection('images').doc(id).get().then(function (s) { var d = s.exists ? s.data().data : null; if (d) idb.put(id, d).catch(function () {}); return d; }, function () { return null; });
+    };
+    api.pushAll = function () { courses.forEach(function (c) { api.put(c); }); return courses.length; };
+    api.flush = function () { if (api.pendingRender) quietRender(); };
+    return api;
+  })();
+  function getImage(id) { return idb.get(id).then(function (d) { return d || cloud.getImage(id); }, function () { return cloud.getImage(id); }); }
   function saveSettings() { store(K_SET, settings); }
   var THEMES = {
     seal: ['الأصلي', 'linear-gradient(160deg, #2F4FA8 0%, #3C3F94 55%, #5A3E80 100%)', '#1E3A8A', '#2F5BD3', '#7FA3F5', '#DCE5F7', '#EEF3FD', '#26468F', '#172F6E', '#3459B8'],
@@ -111,6 +210,10 @@
       });
     }
     var bin = atob(b64), arr = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+    try {
+      var file = new File([arr], name, { type: mime });
+      if (navigator.canShare && navigator.canShare({ files: [file] }) && /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent) && 'ontouchend' in document) return navigator.share({ files: [file], title: title }).catch(function () {});
+    } catch (e) {}
     var url = URL.createObjectURL(new Blob([arr], { type: mime })), a = document.createElement('a');
     a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
     return Promise.resolve();
@@ -235,7 +338,7 @@
 
   /* ---------- التنقل ---------- */
   var ORDER = ['home', 'scan', 'review', 'archive', 'lecturers', 'lecturer', 'stats', 'report', 'settings', 'edit'];
-  var state = { lsort: 'count', lq: '', ltitle: 'الكل', lmin: false, rtype: 'month', screen: 'home', dir: 'fwd', filter: 'الكل', q: '', draft: null, editId: null, image: null, year: 'all', month: 'all', sort: 'new', lecturer: null };
+  var state = { kind: settings.lastKind === 'ws' ? 'ws' : 'course', ktab: 'all', lsort: 'count', lq: '', ltitle: 'الكل', lmin: false, rtype: 'month', screen: 'home', dir: 'fwd', filter: 'الكل', q: '', draft: null, editId: null, image: null, year: 'all', month: 'all', sort: 'new', lecturer: null };
   var history = [];
   function go(screen, opts) {
     opts = opts || {};
@@ -270,10 +373,10 @@
   function courseCard(c) {
     var t = TONES[c.cat] || TONES['علمي'];
     return '<button class="course press" data-edit="' + esc(c.id) + '" style="background:' + t[0] + '">' +
-      '<span class="strip" style="background:' + t[1] + ';color:' + t[2] + '"><span style="display:flex;gap:6px;align-items:center"><b class="tag">' + esc(c.cat || 'بدون تصنيف') + '</b>' +
+      '<span class="strip" style="background:' + t[1] + ';color:' + t[2] + '"><span style="display:flex;gap:6px;align-items:center">' + (isWS(c) ? '<span class="wsbadge">🛠 ورشة</span>' : '') + '<b class="tag">' + esc(c.cat || 'بدون تصنيف') + '</b>' +
       (c.fee ? '<span class="pill ' + (c.fee === 'مجانية' ? 'free' : 'paid') + '">' + esc(c.fee) + '</span>' : '') + '</span><span>' + numDate(c) + '</span></span>' +
       '<span class="body"><span class="name">' + esc(c.name || 'دورة بدون اسم') + '</span><span class="meta">' +
-      '<span><small>تاريخ الدورة</small>' + esc(c.cdate || '—') + '</span><span><small>المحاضرون</small>' + lectCount(c) + '</span><span><small>الحضور</small>' + esc(c.att || '0') + '</span></span>' +
+      '<span><small>' + kname(c, 'تاريخ الدورة', 'تاريخ الورشة') + '</small>' + esc(c.cdate || '—') + '</span><span><small>المحاضرون</small>' + lectCount(c) + '</span><span><small>الحضور' + (function () { var g = gCount(c); return g.m || g.f ? ' ♂' + g.m + ' ♀' + g.f : ''; })() + '</small>' + esc(c.att || '0') + '</span></span>' +
       (missing(c).length ? '<span class="miss">ناقصة: ' + esc(missing(c).join('، ')) + '</span>' : '') +
       '<span class="edit">' + ICON.pen + 'فتح للتعديل</span></span></button>';
   }
@@ -311,10 +414,12 @@
       '<div class="seal-row"><img src="img/clc-white.png" alt="شعار مركز التعليم المستمر" width="64" height="64"><div><b>مركز التعليم المستمر</b><span>شعبة التدريب</span><span style="display:block">بإشراف أ.د.معاذ هلال جاسم</span></div></div>' +
       '<div style="display:flex;flex-direction:column"><h1 style="margin:0"><button class="glyph-btn press" data-act="replay" aria-label="وثيق — إعادة عرض الافتتاحية"><span class="sr">وثيق</span></button></h1>' +
       '<div class="tag-row"><p>أرشيف الدورات الذكي</p></div></div>' +
-      '<div class="stats3"><button class="press" data-go="archive"><strong>' + courses.length + '</strong><small>دورة مؤرشفة ‹</small></button>' +
+      '<div class="stats3"><button class="press" data-go="archive"><strong>' + courses.filter(function (c) { return !isWS(c); }).length + '</strong><small>دورة · ' + courses.filter(isWS).length + ' ورش ‹</small></button>' +
       '<button class="press" data-go="archive"><strong>' + att + '</strong><small>مشاركاً</small></button>' +
       '<button class="press" data-go="archive"><strong>' + lec + '</strong><small>محاضرين</small></button></div></header>' +
-      '<section class="section"><h2>قراءة كتاب أمر جامعي جديد</h2><div class="tiles">' +
+      '<section class="section' + (state.kind === 'ws' ? ' wsmode' : '') + '"><h2>قراءة كتاب جديد</h2>' +
+      '<div class="kind" role="group" aria-label="نوع الكتاب"><button class="press' + (state.kind !== 'ws' ? ' on' : '') + '" data-kind="course" aria-pressed="' + (state.kind !== 'ws') + '">📜 أمر جامعي لدورة <i>' + courses.filter(function (c) { return !isWS(c); }).length + '</i></button><button class="ws press' + (state.kind === 'ws' ? ' on' : '') + '" data-kind="ws" aria-pressed="' + (state.kind === 'ws') + '">🛠 ورشة عمل <i>' + courses.filter(isWS).length + '</i></button></div>' +
+      '<div class="hint">' + (state.kind === 'ws' ? 'سيُحفظ الكتاب في أرشيف الورش، بالحقول نفسها' : 'اختر نوع الكتاب قبل التصوير — يُحفظ في الأرشيف المناسب') + '</div><div class="tiles">' +
       '<button class="tile press" data-act="camera"><span class="ring" aria-hidden="true"></span><span class="in"><span class="ic">' + ICON.cam + '</span><b>تصوير الكتاب</b></span></button>' +
       '<button class="tile rev press" data-act="gallery"><span class="ring" aria-hidden="true"></span><span class="in"><span class="ic">' + ICON.gal + '</span><b>من الاستوديو</b></span></button>' +
       '</div></section>' +
@@ -334,21 +439,23 @@
   function vReview(isNew) {
     var c = state.draft;
     var t = TONES[c.cat] || ['#FFFFFF', '#E8EEFB', '#1E3A8A'];
-    var fields = [['num', 'العدد', 0], ['date', 'التاريخ', 0], ['cdate', 'تاريخ الدورة', 0], ['dur', 'المدة', 0], ['lc', 'المحاضرون', 0], ['att', 'الحضور', 0], ['place', 'مكان الإقامة', 1]];
+    var fields = [['num', 'العدد', 0], ['date', 'التاريخ', 0], ['cdate', kname(c, 'تاريخ الدورة', 'تاريخ الورشة'), 0], ['dur', 'المدة', 0], ['lc', 'المحاضرون', 0], ['att', 'الحضور', 0], ['place', 'مكان الإقامة', 1]];
     var dz = c.doubt || [], dc = function (k) { return dz.indexOf(k) !== -1 ? ' doubt' : ''; };
     var hasImg = (isNew && state.image) || c.hasImage;
     return '<div class="screen no-nav">' +
-      '<header class="band" style="padding-bottom:52px;border-radius:0"><div class="band-row"><button class="ico-back press" data-act="back" aria-label="رجوع">' + ICON.back + '</button>' +
-      '<div style="flex:1"><h1 style="font-size:18px">' + (isNew ? 'مراجعة البيانات' : 'تعديل بيانات الدورة') + '</h1><div class="sub">' + (isNew ? 'تمت القراءة · يرجى مراجعة الحقول قبل الحفظ' : 'من الأرشيف · جميع الحقول قابلة للتعديل') + '</div></div>' +
-      '<img src="img/uoa-white.png" alt="شعار جامعة الأنبار" width="34" height="40" style="object-fit:contain"></div></header>' +
+      '<header class="band' + (isWS(c) ? ' ws-band' : '') + '" style="padding-bottom:52px;border-radius:0"><div class="band-row"><button class="ico-back press" data-act="back" aria-label="رجوع">' + ICON.back + '</button>' +
+      '<div style="flex:1"><h1 style="font-size:18px">' + (isNew ? 'مراجعة بيانات ' + kname(c, 'الدورة', 'الورشة') : 'تعديل بيانات ' + kname(c, 'الدورة', 'الورشة')) + '</h1><div class="sub">' + (isNew ? 'تمت القراءة · يرجى مراجعة الحقول قبل الحفظ' : 'من الأرشيف · جميع الحقول قابلة للتعديل') + '</div></div>' +
+      '<img src="img/uoa-white.png" alt="شعار جامعة الأنبار" width="34" height="40" style="object-fit:contain"></div>' +
+      '<div class="typebar" role="group" aria-label="نوع النشاط"><button class="press' + (!isWS(c) ? ' on' : '') + '" data-dkind="course">📜 دورة</button><button class="press ws' + (isWS(c) ? ' on' : '') + '" data-dkind="ws">🛠 ورشة عمل</button><small>يمكن تغيير النوع هنا</small></div></header>' +
       '<div class="rv-body">' +
       (dz.length ? '<div class="doubt-note" role="note">⚠ راجع الحقول المظللة بالذهبي؛ لم يتأكد التطبيق من قراءتها بدقة.</div>' : '') +
       '<div class="card-title' + dc('name') + '" id="title-card" style="background:' + t[0] + '"><div class="strip" id="title-strip" style="background:' + t[1] + ';color:' + t[2] + '"><span style="display:flex;gap:6px;align-items:center"><b id="t-cat" class="tag">' + esc(c.cat || 'بدون تصنيف') + '</b><span id="t-fee">' + (c.fee ? '<span class="pill ' + (c.fee === 'مجانية' ? 'free' : 'paid') + '">' + esc(c.fee) + '</span>' : '') + '</span></span><span>' + numDate(c) + '</span></div>' +
-      '<label class="sr" for="f-name">اسم الدورة</label><input id="f-name" data-f="name" value="' + esc(c.name) + '" placeholder="اسم الدورة"></div>' +
-      '<div class="sheet s1"><h2>بيانات الكتاب والدورة</h2><div class="grid2">' +
+      '<label class="sr" for="f-name">اسم الدورة</label><input id="f-name" data-f="name" value="' + esc(c.name) + '" placeholder="' + kname(c, 'اسم الدورة', 'اسم الورشة') + '"></div>' +
+      '<div class="sheet s1"><h2>بيانات الكتاب و' + kname(c, 'الدورة', 'الورشة') + '</h2><div class="grid2">' +
       fields.map(function (f) { return '<div class="frow' + (f[2] ? ' wide' : '') + dc(f[0] === 'lc' ? 'lect' : f[0]) + '"><label for="f-' + f[0] + '">' + f[1] + '</label><input id="f-' + f[0] + '" data-f="' + f[0] + '" value="' + esc(f[0] === 'lc' ? (c.lc === '' && !(c.lect || []).length ? '' : lectCount(c)) : c[f[0]]) + '"></div>'; }).join('') +
       '</div><label class="sr" for="f-lect">أسماء المحاضرين</label><textarea id="f-lect" class="lect' + dc('lect') + '" data-f="lect" placeholder="أسماء المحاضرين — اسم في كل سطر">' + esc((c.lect || []).join('\n')) + '</textarea></div>' +
-      '<div class="sheet s2"><h2>التصنيف ونوع الدورة<small>' + (isNew && c.suggested ? 'اقتراح تلقائي: ' + esc(c.suggested) : 'اختيار يدوي') + '</small></h2>' +
+      partsSheet(c) +
+      '<div class="sheet s2"><h2>التصنيف ونوع ' + kname(c, 'الدورة', 'الورشة') + '<small>' + (isNew && c.suggested ? 'اقتراح تلقائي: ' + esc(c.suggested) : 'اختيار يدوي') + '</small></h2>' +
       '<div class="seg two" role="group" aria-label="نوع الدورة">' + FEES.map(function (f) { return '<button class="press' + (c.fee === f ? ' on' : '') + '" data-fee="' + f + '" aria-pressed="' + (c.fee === f) + '">' + f + '</button>'; }).join('') + '</div>' +
       '<div class="seg four" role="group" aria-label="التصنيف">' + CATS.map(function (k) { return '<button class="press' + (c.cat === k ? ' on' : '') + '" data-cat="' + k + '" aria-pressed="' + (c.cat === k) + '">' + k + '</button>'; }).join('') + '</div></div>' +
       '<div class="sheet s3"><h2>صورة الكتاب الورقي<small>' + (hasImg || state.attach ? 'اضغط للتكبير' : 'غير مرفقة') + '</small></h2>' +
@@ -356,11 +463,24 @@
         (isNew ? '' : '<button class="btn-sec press" data-act="attach" style="margin:0">استبدال الصورة</button>')
         : '<div class="doc-none"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h8l4 4v14H6z M14 3v4h4 M9 12h6 M9 16h6"/></svg><span>لا توجد صورة محفوظة لهذا الكتاب</span><button class="btn-sec press" data-act="attach" style="margin:0">إرفاق صورة الكتاب</button></div>') +
       '</div>' +
-      (isNew ? '' : '<button class="btn-danger press" data-act="delete" style="margin:12px 0 0">حذف الدورة من الأرشيف</button>') +
+      (isNew ? '' : '<button class="btn-danger press" data-act="delete" style="margin:12px 0 0">حذف ' + kname(c, 'الدورة', 'الورشة') + ' من الأرشيف</button>') +
       '</div><div class="foot"><button class="btn-main press" data-act="save">' + ICON.check + (isNew ? 'حفظ في الأرشيف' : 'حفظ التعديلات') + '</button>' +
       '<button class="btn-sec press" data-act="' + (isNew ? 'rescan' : 'back') + '">' + (isNew ? 'إعادة المسح' : 'إلغاء') + '</button></div></div>';
   }
 
+  function partsSheet(c) {
+    var P = c.parts || [], g = gCount(c);
+    var h = '<div class="sheet s4"><h2>المشاركون — ذكور وإناث<small>' + (P.length ? P.length + ' اسماً · اضغط الرمز لتغيير الجنس' : 'من قائمة الأسماء أو يدوياً') + '</small></h2>';
+    h += '<div class="gbox"><div class="g m"><span>♂</span><b>' + (P.length ? g.m : '<input id="f-male" data-f="male" inputmode="numeric" aria-label="عدد الذكور" value="' + esc(c.male || '') + '" placeholder="0">') + '</b><small>ذكور</small></div>' +
+      '<div class="g f"><span>♀</span><b>' + (P.length ? g.f : '<input id="f-female" data-f="female" inputmode="numeric" aria-label="عدد الإناث" value="' + esc(c.female || '') + '" placeholder="0">') + '</b><small>إناث</small></div>' +
+      '<div class="g t"><span>∑</span><b>' + (g.m + g.f + g.u) + '</b><small>المجموع' + (g.u ? ' · ' + g.u + ' غير محدد' : '') + '</small></div></div>';
+    var tot = g.m + g.f + g.u;
+    if (tot && num(c.att) && tot !== num(c.att)) h += '<div class="doubt-note" role="note">⚠ مجموع الذكور والإناث (' + tot + ') لا يساوي عدد الحضور (' + num(c.att) + ').</div>';
+    if (P.length) h += '<div class="plist">' + P.map(function (x, i) { return '<div class="prow' + (x.g === '?' ? ' dbt' : '') + '"><span class="pn">' + (i + 1) + '</span><span class="pnm">' + esc(x.n) + '</span><button class="gt ' + (x.g === 'm' ? 'm' : x.g === 'f' ? 'f' : 'u') + ' press" data-pg="' + i + '" aria-label="تغيير جنس ' + esc(x.n) + '">' + (x.g === 'm' ? '♂ ذكر' : x.g === 'f' ? '♀ أنثى' : '؟ حدّد') + '</button></div>'; }).join('') + '</div>';
+    h += '<div class="grid2" style="padding:0"><button class="btn-sec press" data-act="parts-cam" style="margin:0">📷 تصوير قائمة الأسماء</button><button class="btn-sec press" data-act="parts-gal" style="margin:0">🖼 من الاستوديو</button></div>' +
+      (P.length ? '<button class="mini-link press" data-act="parts-clear">حذف قائمة الأسماء والإدخال يدوياً</button>' : '<p class="note">صوّر صفحة أسماء المشاركين، فيستخرج التطبيق الأسماء ويحدد الذكور والإناث تلقائياً. يمكن تصوير أكثر من صفحة.</p>');
+    return h + '</div>';
+  }
   function floaters() {
     var D = { doc: 'M6 3h8l4 4v14H6z M14 3v4h4 M9 12h6 M9 16h6', stack: 'M8 3h10v14H8z M5 6v15h11', folder: 'M3 7h6l2 2h10v10H3z', box: 'M3 4h18v5H3z M5 9v11h14V9 M10 13h4', cabinet: 'M5 3h14v18H5z M5 12h14 M10 7h4 M10 16h4', check: 'M6 3h12v18H6z M9 12l2 2 4-4' };
     var items = [['folder', 78, 8, 50], ['doc', 6, 14, 40], ['box', 82, 26, 44], ['stack', 10, 34, 48], ['cabinet', 74, 46, 42], ['check', 40, 52, 36], ['doc', 48, 20, 30], ['folder', 16, 60, 38], ['box', 30, 72, 34], ['check', 84, 64, 32], ['stack', 60, 80, 38], ['doc', 8, 86, 36], ['cabinet', 70, 92, 34]];
@@ -381,6 +501,8 @@
   function filtered() {
     var f = state.filter, q = digits(state.q.trim());
     return inScope().sort(sorter).filter(function (c) {
+      if (state.ktab === 'course' && isWS(c)) return false;
+      if (state.ktab === 'ws' && !isWS(c)) return false;
       if (f === 'ناقصة') { if (!missing(c).length) return false; }
       else if (f !== 'الكل' && c.cat !== f && c.fee !== f) return false;
       if (!q) return true;
@@ -390,9 +512,10 @@
   function vArchive() {
     var list = filtered();
     return '<div class="screen">' +
-      '<header class="band" style="display:flex;flex-direction:column;gap:12px"><div class="band-row"><div><h1><img src="img/wathiq-icon.png" alt="" width="34" height="34">الأرشيف</h1><div class="sub">شعبة التدريب · ' + courses.length + ' دورة · اضغط على الدورة لتعديلها</div></div>' +
+      '<header class="band" style="display:flex;flex-direction:column;gap:12px"><div class="band-row"><div><h1><img src="img/wathiq-icon.png" alt="" width="34" height="34">الأرشيف</h1><div class="sub">' + courses.filter(function (c) { return !isWS(c); }).length + ' دورة · ' + courses.filter(isWS).length + ' ورش · اضغط للتعديل</div></div>' +
       '<img src="img/clc-white.png" alt="شعار مركز التعليم المستمر" width="50" height="50"></div>' +
-      '<div class="search">' + ICON.search + '<input id="q" type="search" aria-label="بحث" placeholder="ابحث باسم الدورة أو العدد أو المحاضر" value="' + esc(state.q) + '"></div>' +
+      '<div class="search">' + ICON.search + '<input id="q" type="search" aria-label="بحث" placeholder="ابحث بالاسم أو العدد أو المحاضر" value="' + esc(state.q) + '"></div>' +
+      '<div class="kind on-band" role="group" aria-label="نوع النشاط">' + [['all', 'الكل', courses.length], ['course', 'الدورات', courses.filter(function (c) { return !isWS(c); }).length], ['ws', 'الورش', courses.filter(isWS).length]].map(function (o) { return '<button class="press' + (o[0] === 'ws' ? ' ws' : '') + (state.ktab === o[0] ? ' on' : '') + '" data-ktab="' + o[0] + '" aria-pressed="' + (state.ktab === o[0]) + '">' + o[1] + ' <i>' + o[2] + '</i></button>'; }).join('') + '</div>' +
       '<div class="chips">' + ['الكل'].concat(CATS, FEES, ['ناقصة']).map(function (l) { return '<button class="press' + (state.filter === l ? ' on' : '') + '" data-filter="' + l + '">' + l + '</button>'; }).join('') + '</div>' +
       '<div class="tools">' + periodSelects('ap') + '<label class="sr" for="sort">الترتيب</label><select id="sort" data-sort="1">' +
       [['new', 'الأحدث تاريخاً'], ['old', 'الأقدم تاريخاً'], ['att', 'الأكثر حضوراً'], ['num', 'حسب العدد']].map(function (o) { return '<option value="' + o[0] + '"' + (state.sort === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></div></header>' +
@@ -421,7 +544,14 @@
       '<div class="panel"><h2>الفترة</h2>' + periodSelects('sp') + '</div>' +
       '<div class="grid2"><button class="btn-main press" data-go="report">تقرير PDF</button><button class="btn-sec press" data-go="lecturers">المحاضرون</button></div>' +
       '<div class="panel"><h2>ملخص عام</h2><div class="grid2">' +
-      [['عدد الدورات', courses.length], ['المشاركون', att], ['المحاضرون', lec], ['متوسط الحضور', courses.length ? Math.round(att / courses.length) : 0]].map(function (k) { return '<div class="kv">' + k[0] + '<b>' + k[1] + '</b></div>'; }).join('') + '</div></div>' +
+      [['الدورات والورش', courses.length], ['المشاركون', att], ['المحاضرون', lec], ['متوسط الحضور', courses.length ? Math.round(att / courses.length) : 0]].map(function (k) { return '<div class="kv">' + k[0] + '<b>' + k[1] + '</b></div>'; }).join('') + '</div></div>' +
+      (function () {
+        var row = function (lbl, L) { var g = L.reduce(function (a, c) { var x = gCount(c); a.m += x.m; a.f += x.f; return a; }, { m: 0, f: 0 }); return '<tr><td>' + lbl + '</td><td>' + L.length + '</td><td>' + L.reduce(function (a, c) { return a + num(c.att); }, 0) + '</td><td class="gm">' + g.m + '</td><td class="gf">' + g.f + '</td></tr>'; };
+        var C = courses.filter(function (c) { return !isWS(c); }), Wk = courses.filter(isWS);
+        var g = courses.reduce(function (a, c) { var x = gCount(c); a.m += x.m; a.f += x.f; return a; }, { m: 0, f: 0 }), T = g.m + g.f;
+        return '<div class="panel"><h2>الدورات والورش — ذكور وإناث</h2><table class="gtab"><tr><th></th><th>العدد</th><th>المشاركون</th><th>♂ ذكور</th><th>♀ إناث</th></tr>' + row('الدورات', C) + row('الورش', Wk) + row('<b>المجموع</b>', courses) + '</table>' +
+          (T ? '<div class="gbar"><i style="width:' + Math.round(g.m / T * 100) + '%"></i></div><p class="note">' + Math.round(g.m / T * 100) + '٪ ذكور · ' + Math.round(g.f / T * 100) + '٪ إناث — من ' + T + ' مشاركاً حُدد جنسهم</p>' : '<p class="note">لم يُسجّل عدد الذكور والإناث بعد. صوّر قائمة أسماء المشاركين من شاشة الدورة أو الورشة.</p>') + '</div>';
+      })() +
       bars('حسب التصنيف', CATS.map(function (c) { return [c, cnt('cat', c)]; }).filter(function (p) { return p[1]; })) +
       bars('حسب نوع الدورة', [['مجانية', cnt('fee', 'مجانية')], ['غير مجانية', cnt('fee', 'غير مجانية')], ['غير محدد', cnt('fee', '')]]) +
       bars('حسب شهر الإقامة', Object.keys(months).sort(function (a, b) { return a - b; }).map(function (k) { return [MONTHS[k % 100] + ' ' + Math.floor(k / 100), months[k]]; })) +
@@ -429,6 +559,18 @@
       '</div></div>';
   }
 
+  function syncPanel() {
+    var st = { ok: ['#2E7D3A', 'متصل ومتزامن'], pending: ['#9A6B12', 'جارٍ رفع التغييرات…'], offline: ['#9A6B12', 'دون إنترنت — ستُرفع التغييرات عند عودة الاتصال'], sync: ['#2B3F9E', 'جارٍ الاتصال…'], error: ['#A4262C', 'خطأ في المزامنة'] }[cloud.status];
+    var h = '<div class="panel"><h2>المزامنة بين الأجهزة</h2>';
+    if (!cloud.ready) return h + '<p class="note">مكتبة المزامنة غير متوفرة في هذه النسخة من التطبيق.</p></div>';
+    if (!cloud.user) return h + '<p class="note">سجّل الدخول بالحساب نفسه المُنشأ في Firebase على كل جهاز؛ فأي دورة تُضاف أو تُعدَّل تظهر تلقائياً في الأجهزة الأخرى. تُرفع دورات هذا الجهاز الحالية إلى الأرشيف المشترك عند أول دخول.</p>' +
+      '<label class="field">البريد الإلكتروني<input id="c-email" type="email" autocomplete="username" placeholder="name@example.com"></label>' +
+      '<label class="field">كلمة المرور<input id="c-pass" type="password" autocomplete="current-password"></label>' +
+      '<button class="btn-main press" data-act="c-login" style="margin:0">تسجيل الدخول وتفعيل المزامنة</button></div>';
+    return h + '<div class="sync-st"><i style="background:' + (st ? st[0] : '#8A93A8') + '"></i><div><b>' + esc(cloud.user) + '</b><small>' + (st ? st[1] : '') + (cloud.last ? ' · آخر تحديث ' + new Date(cloud.last).toLocaleTimeString('ar-IQ', { hour: '2-digit', minute: '2-digit' }) : '') + '</small></div></div>' +
+      '<p class="note">' + courses.length + ' دورة في الأرشيف المشترك. التعديلات تصل إلى الأجهزة الأخرى خلال ثوانٍ.</p>' +
+      '<div class="grid2"><button class="btn-sec press" data-act="c-push" style="margin:0">رفع كل البيانات الآن</button><button class="btn-danger press" data-act="c-logout" style="margin:0">تسجيل الخروج</button></div></div>';
+  }
   function vSettings() {
     return '<div class="screen"><header class="band" style="padding-bottom:50px;border-radius:0"><div class="band-row"><div><h1><img src="img/wathiq-icon.png" alt="" width="34" height="34">الإعدادات</h1><div class="sub">قراءة الكتب بالذكاء الاصطناعي والأصوات</div></div><img src="img/clc-white.png" alt="شعار مركز التعليم المستمر" width="50" height="50"></div></header>' +
       '<div style="margin-top:-36px;padding:0 16px;display:flex;flex-direction:column;gap:12px">' +
@@ -447,13 +589,14 @@
       '<button class="btn-sec press" data-theme="seal" style="margin:0">' + ((settings.theme || 'seal') === 'seal' ? '✓ ' : '') + 'اللون الأصلي — ألوان شعار المركز</button></div>' +
       '<div class="panel"><h2>حجم العرض</h2><div class="seg three" role="group" aria-label="حجم العرض">' + [['auto', 'تلقائي'], ['phone', 'موبايل'], ['tablet', 'آيباد / تابلت']].map(function (o) { return '<button class="press' + ((settings.display || 'auto') === o[0] ? ' on' : '') + '" data-display="' + o[0] + '" aria-pressed="' + ((settings.display || 'auto') === o[0]) + '">' + o[1] + '</button>'; }).join('') + '</div><p class="note">«تلقائي» يكبّر التصميم ليملأ شاشة الآيباد أو التابلت، ويبقى بحجم الموبايل على الهاتف.</p></div>' +
       '<div class="panel"><h2>الأصوات</h2><label class="switch">أصوات الأزرار والمسح والافتتاحية<input id="s-sound" type="checkbox"' + (settings.sound ? ' checked' : '') + '></label></div>' +
+      syncPanel() +
       '<div class="panel"><h2>النسخة الاحتياطية</h2><p class="note">احفظ نسخة كاملة من الأرشيف في Google Drive أو في الهاتف، واستعدها عند تغيير الهاتف أو إعادة تثبيت التطبيق. آخر نسخة: ' + (settings.lastBackup ? esc(settings.lastBackup) : 'لم تُحفظ بعد') + '</p>' +
       '<label class="switch">تضمين صور الكتب الأصلية<input id="s-bimg" type="checkbox"' + (settings.backupImages !== false ? ' checked' : '') + '></label>' +
       '<div class="grid2"><button class="btn-main press" data-act="backup">حفظ نسخة</button><button class="btn-sec press" data-act="restore">استعادة نسخة</button></div>' +
       '<button class="btn-sec press" data-act="export" style="width:100%">تصدير Excel</button></div>' +
       '<div class="panel"><h2>قفل التطبيق</h2><p class="note">' + (settings.pinHash ? 'القفل مفعّل: يُطلب الرمز عند فتح التطبيق، وبعد دقيقة من الخروج منه.' : 'احمِ بيانات الدورات برمز من 4 إلى 6 أرقام يُطلب عند فتح التطبيق.') + '</p>' +
       (settings.pinHash ? '<div class="grid2"><button class="btn-sec press" data-act="pin-change">تغيير الرمز</button><button class="btn-sec press" data-act="pin-off">إيقاف القفل</button></div>' : '<button class="btn-main press" data-act="pin-on">تفعيل القفل برمز</button>') + '</div>' +
-      '<div class="panel"><h2>عن التطبيق</h2><p class="note">وثيق — أرشيف الدورات الذكي، الإصدار 2.4<br>مركز التعليم المستمر · شعبة التدريب · جامعة الأنبار<br>م.م.تيسير سمير الراوي</p></div>' +
+      '<div class="panel"><h2>عن التطبيق</h2><p class="note">وثيق — أرشيف الدورات الذكي، الإصدار 3.1<br>مركز التعليم المستمر · شعبة التدريب · جامعة الأنبار<br>م.م.تيسير سمير الراوي</p></div>' +
       '</div></div>';
   }
 
@@ -528,7 +671,7 @@
     app.innerHTML = (s === 'scan' ? '' : floaters()) + '<div class="view ' + state.dir + '">' + html + '</div>' + (tab ? navBar(s) : '');
     if (s === 'lecturers') setTimeout(initScrub, 0);
     var th = document.getElementById('doc-thumb');
-    if (th && !th.getAttribute('src') && state.draft && state.draft.id) idb.get(state.draft.id).then(function (d) { if (d) th.src = d; else { var b = th.closest('.doc-img'); if (b) b.outerHTML = '<div class="doc-none"><span>تعذّر العثور على الصورة</span></div>'; } }, function () {});
+    if (th && !th.getAttribute('src') && state.draft && state.draft.id) getImage(state.draft.id).then(function (d) { if (d) th.src = d; else { var b = th.closest('.doc-img'); if (b) b.outerHTML = '<div class="doc-none"><span>تعذّر العثور على الصورة</span></div>'; } }, function () {});
     if (tab) { var nv = app.querySelector('.nav'); requestAnimationFrame(function () { requestAnimationFrame(function () { nv.style.setProperty('--i', NAVS.indexOf(s)); }); }); lastTab = s; }
   }
 
@@ -560,9 +703,12 @@
     '- place: مكان إقامة الدورة كما ورد بعد كلمة "المقامة في"\n' +
     '- lecturers: قائمة أسماء المحاضرين مع ألقابهم العلمية كما وردت تحت "المحاضرون"\n' +
     '- attendees: عدد المشاركين كرقم، وهو آخر رقم تسلسل في عبارة قائمة المشاركين (تبدأ بالتسلسل 1 وتنتهي بالتسلسل N)\n' +
+    '- participants: قائمة المشاركين الواردة في الكتاب (إن وُجدت) كمصفوفة كائنات {"name": الاسم الكامل كما ورد, "gender": "m" للذكر أو "f" للأنثى حسب الاسم الأول واللقب (مثل السيدة/الست/الآنسة للأنثى)، أو "?" إن لم يمكن التحديد}\n' +
     '- category: أنسب تصنيف للدورة من هذه القائمة فقط: علمي، إنساني، تطبيقي، هندسي، زراعي، طبي، متعدد\n' +
     '- uncertain: قائمة بأسماء المفاتيح السابقة التي لم تتأكد من قراءتها بدقة (مثلاً رقم أو تاريخ مكتوب بخط اليد، أو نص غير واضح أو مقطوع)، وقائمة فارغة إن كنت متأكداً من الجميع\n' +
     'إذا لم تجد حقلاً فاتركه نصاً فارغاً. أعد كائن JSON واحداً فقط بهذه المفاتيح دون أي شرح.';
+  var PROMPT_LIST = 'هذه صورة صفحة فيها قائمة أسماء المشاركين في دورة أو ورشة تدريبية (قد تكون مطبوعة أو بخط اليد، وقد تكون جزءاً من كتاب أمر جامعي أو استمارة حضور). استخرج كل الأسماء بالترتيب، وحدّد جنس كل مشارك من اسمه الأول ولقبه: "m" للذكر و"f" للأنثى و"?" إن لم يمكن التحديد. أعد كائن JSON واحداً فقط بهذا الشكل دون أي شرح: {"participants":[{"name":"...","gender":"m"}]}';
+  var curPrompt = null;
   var reading = null;
   function abortRead() { if (reading) { reading.abort(); reading = null; } laserStop(); }
   function parseJSON(text) { var m2 = String(text || '').match(/\{[\s\S]*\}/); if (!m2) throw new Error('لم تُفهم نتيجة القراءة'); return JSON.parse(m2[0]); }
@@ -590,7 +736,7 @@
     return fetch('https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent', {
       method: 'POST', signal: ctrl.signal,
       headers: { 'content-type': 'application/json', 'x-goog-api-key': settings.geminiKey },
-      body: JSON.stringify({ contents: [{ role: 'user', parts: [{ inline_data: { mime_type: 'image/jpeg', data: dataUrl.split(',')[1] } }, { text: PROMPT }] }],
+      body: JSON.stringify({ contents: [{ role: 'user', parts: [{ inline_data: { mime_type: 'image/jpeg', data: dataUrl.split(',')[1] } }, { text: curPrompt || PROMPT }] }],
         generationConfig: Object.assign({ temperature: 0, responseMimeType: 'application/json' }, noThink ? {} : { thinkingConfig: { thinkingLevel: 'minimal' } }) })
     }).then(function (r) {
       clearTimeout(timer);
@@ -618,7 +764,7 @@
       headers: { 'content-type': 'application/json', 'x-api-key': settings.apiKey, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
       body: JSON.stringify({ model: settings.model || DEFAULT_MODEL, max_tokens: 1024, messages: [{ role: 'user', content: [
         { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: dataUrl.split(',')[1] } },
-        { type: 'text', text: PROMPT }] }] })
+        { type: 'text', text: curPrompt || PROMPT }] }] })
     }).then(function (r) {
       clearTimeout(timer);
       return r.json().then(function (j) {
@@ -627,12 +773,41 @@
       });
     }, function (e) { clearTimeout(timer); throw (e.name === 'AbortError' ? new Error('أُلغيت القراءة أو انتهت مهلتها') : new Error('تعذّر الاتصال بالإنترنت')); });
   }
+  function partsFrom(r) {
+    return (Array.isArray(r && r.participants) ? r.participants : []).map(function (x) {
+      if (typeof x === 'string') return { n: x.trim(), g: '?' };
+      var g = String(x.gender || x.g || '?').toLowerCase(); g = g[0] === 'm' || g === 'ذ' ? 'm' : g[0] === 'f' || g === 'أ' ? 'f' : '?';
+      return { n: String(x.name || x.n || '').trim(), g: g };
+    }).filter(function (x) { return x.n; });
+  }
+  function gCount(c) {
+    var P = c.parts || [];
+    if (P.length) return { m: P.filter(function (x) { return x.g === 'm'; }).length, f: P.filter(function (x) { return x.g === 'f'; }).length, u: P.filter(function (x) { return x.g === '?'; }).length };
+    return { m: num(c.male), f: num(c.female), u: 0 };
+  }
+  function isWS(c) { return c && c.kind === 'ws'; }
+  function kname(c, a, b) { return isWS(c) ? b : a; }
   function draftFrom(r, img) {
     var lect = Array.isArray(r.lecturers) ? r.lecturers.filter(Boolean).map(String) : String(r.lecturers || '').split(/\n|،|,/).map(function (s) { return s.trim(); }).filter(Boolean);
     var cat = CATS.indexOf(r.category) !== -1 ? r.category : '';
     return { id: uid(), num: digits(r.num || ''), date: digits(r.date || ''), name: r.name || '', cdate: digits(r.cdate || ''), dur: r.dur || '', place: r.place || '',
-      lect: lect, lc: lect.length ? String(lect.length) : '', att: String(num(r.attendees) || ''), cat: cat, suggested: cat, fee: '', thumb: img ? img.thumb : '',
+      lect: lect, lc: lect.length ? String(lect.length) : '', att: String(num(r.attendees) || partsFrom(r).length || ''), cat: cat, suggested: cat, fee: '', thumb: img ? img.thumb : '',
+      kind: state.kind === 'ws' ? 'ws' : 'course', parts: partsFrom(r),
       doubt: (Array.isArray(r.uncertain) ? r.uncertain : []).map(function (k) { return { lecturers: 'lect', attendees: 'att', category: 'cat' }[k] || k; }).filter(function (k) { return ['num', 'date', 'name', 'cdate', 'dur', 'place', 'lect', 'att', 'cat'].indexOf(k) !== -1; }) };
+  }
+  function readParts(file) {
+    if (!file) return;
+    if (!activeKey()) { toast('اضبط مفتاح القراءة من الإعدادات أولاً'); return; }
+    readImage(file).then(function (img) {
+      readForm(); toast('جارٍ قراءة أسماء المشاركين…'); laserStart();
+      curPrompt = PROMPT_LIST;
+      aiRead(img.full).then(function (r) {
+        curPrompt = null; reading = null; laserStop();
+        var add = partsFrom(r), d = state.draft; d.parts = (d.parts || []).concat(add);
+        if (!num(d.att) || num(d.att) < d.parts.length) d.att = String(d.parts.length);
+        sfx.ok(); toast('أُضيف ' + add.length + ' اسماً'); render();
+      }, function (e) { curPrompt = null; reading = null; laserStop(); sfx.err(); toast('تعذّرت القراءة: ' + e.message); });
+    }, function (e) { toast(e.message); });
   }
   function startRead(file) {
     if (!file) return;
@@ -659,31 +834,34 @@
     if (!window.XLSX) { toast('مكتبة Excel غير متوفرة'); return; }
     var all = inScope();
     if (!all.length) { toast('لا توجد دورات للتصدير'); return; }
-    var head = ['ت', 'العدد', 'تاريخ الكتاب', 'اسم الدورة', 'تاريخ الدورة', 'المدة', 'مكان الإقامة', 'عدد المحاضرين', 'أسماء المحاضرين', 'عدد الحضور', 'التصنيف', 'نوع الدورة', 'ملاحظات'];
-    var widths = [5, 16, 12, 42, 14, 12, 34, 10, 44, 10, 10, 12, 24];
+    var head = ['ت', 'النشاط', 'العدد', 'تاريخ الكتاب', 'الاسم', 'تاريخ الإقامة', 'المدة', 'مكان الإقامة', 'عدد المحاضرين', 'أسماء المحاضرين', 'عدد الحضور', 'ذكور', 'إناث', 'التصنيف', 'مجانية/غير مجانية', 'ملاحظات'];
+    var widths = [5, 9, 16, 12, 42, 14, 12, 34, 10, 44, 10, 8, 8, 10, 14, 24];
     var sorted = all.slice().sort(function (a, b) { var da = cDate(a), db = cDate(b); return (da ? da.key : 0) - (db ? db.key : 0); });
     function sheet(list) {
-      var rows = list.map(function (c, i) { var ms = missing(c); return [i + 1, c.num, c.date, c.name, c.cdate, c.dur, c.place, lectCount(c), (c.lect || []).join(' ، '), num(c.att), c.cat, c.fee, ms.length ? 'ناقصة: ' + ms.join('، ') : '']; });
+      var rows = list.map(function (c, i) { var ms = missing(c), g = gCount(c); return [i + 1, isWS(c) ? 'ورشة' : 'دورة', c.num, c.date, c.name, c.cdate, c.dur, c.place, lectCount(c), (c.lect || []).join(' ، '), num(c.att), g.m, g.f, c.cat, c.fee, ms.length ? 'ناقصة: ' + ms.join('، ') : '']; });
       var n = rows.length;
-      var ws = XLSX.utils.aoa_to_sheet([head].concat(rows).concat([['', '', '', 'المجموع', '', '', '', '', '', '', '', '', '']]));
+      var ws = XLSX.utils.aoa_to_sheet([head].concat(rows).concat([['', '', '', '', 'المجموع', '', '', '', '', '', '', '', '', '', '', '']]));
       var tr = n + 2;
-      ws['H' + tr] = { t: 'n', f: 'SUM(H2:H' + (n + 1) + ')' };
-      ws['J' + tr] = { t: 'n', f: 'SUM(J2:J' + (n + 1) + ')' };
-      ws['C' + tr] = { t: 'n', f: 'COUNTA(D2:D' + (n + 1) + ')' };
+      ['I', 'K', 'L', 'M'].forEach(function (col) { ws[col + tr] = { t: 'n', f: 'SUM(' + col + '2:' + col + (n + 1) + ')' }; });
+      ws['D' + tr] = { t: 'n', f: 'COUNTA(E2:E' + (n + 1) + ')' };
       ws['!cols'] = widths.map(function (w) { return { wch: w }; });
-      ws['!autofilter'] = { ref: 'A1:M' + (n + 1) };
+      ws['!autofilter'] = { ref: 'A1:P' + (n + 1) };
       ws['!margins'] = { left: 0.4, right: 0.4, top: 0.5, bottom: 0.5, header: 0.3, footer: 0.3 };
       return ws;
     }
     var wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, sheet(sorted), 'جميع الدورات');
+    XLSX.utils.book_append_sheet(wb, sheet(sorted), 'الكل');
+    var sc = sorted.filter(function (c) { return !isWS(c); }), sw = sorted.filter(isWS);
+    if (sc.length) XLSX.utils.book_append_sheet(wb, sheet(sc), 'الدورات');
+    if (sw.length) XLSX.utils.book_append_sheet(wb, sheet(sw), 'الورش');
     CATS.forEach(function (k) { var l = sorted.filter(function (c) { return c.cat === k; }); if (l.length) XLSX.utils.book_append_sheet(wb, sheet(l), k); });
     var unc = sorted.filter(function (c) { return !c.cat; }); if (unc.length) XLSX.utils.book_append_sheet(wb, sheet(unc), 'بدون تصنيف');
     var att = sorted.reduce(function (a, c) { return a + num(c.att); }, 0);
     var st = [['المؤشر', 'القيمة'], ['الفترة', state.year === 'all' ? 'كل السنوات' : (state.month === 'all' ? 'سنة ' + state.year : MONTHS[state.month] + ' ' + state.year)], ['عدد الدورات', sorted.length], ['مجموع المشاركين', att], ['مجموع المحاضرين', sorted.reduce(function (a, c) { return a + lectCount(c); }, 0)], ['متوسط الحضور', sorted.length ? Math.round(att / sorted.length) : 0], [], ['التصنيف', 'عدد الدورات', 'الحضور']]
       .concat(CATS.map(function (k) { var l = sorted.filter(function (c) { return c.cat === k; }); return [k, l.length, l.reduce(function (a, c) { return a + num(c.att); }, 0)]; }))
+      .concat([[], ['النشاط', 'العدد', 'المشاركون', 'ذكور', 'إناث']].concat([['الدورات', sc], ['الورش', sw], ['المجموع', sorted]].map(function (r) { var g = r[1].reduce(function (a, c) { var x = gCount(c); a.m += x.m; a.f += x.f; return a; }, { m: 0, f: 0 }); return [r[0], r[1].length, r[1].reduce(function (a, c) { return a + num(c.att); }, 0), g.m, g.f]; })))
       .concat([[], ['نوع الدورة', 'عدد الدورات'], ['مجانية', sorted.filter(function (c) { return c.fee === 'مجانية'; }).length], ['غير مجانية', sorted.filter(function (c) { return c.fee === 'غير مجانية'; }).length], ['غير محدد', sorted.filter(function (c) { return !c.fee; }).length]]);
-    var ws2 = XLSX.utils.aoa_to_sheet(st); ws2['!cols'] = [{ wch: 22 }, { wch: 16 }, { wch: 12 }];
+    var ws2 = XLSX.utils.aoa_to_sheet(st); ws2['!cols'] = [{ wch: 22 }, { wch: 16 }, { wch: 12 }, { wch: 10 }, { wch: 10 }];
     XLSX.utils.book_append_sheet(wb, ws2, 'إحصائيات');
     var L = lecturers().map(function (l) { return [l.name, l.courses.length, l.att, l.courses.map(function (c) { return c.name; }).join(' ، ')]; });
     var ws3 = XLSX.utils.aoa_to_sheet([['المحاضر', 'عدد الدورات', 'مجموع المشاركين', 'الدورات']].concat(L)); ws3['!cols'] = [{ wch: 34 }, { wch: 12 }, { wch: 16 }, { wch: 70 }];
@@ -702,7 +880,7 @@
       if (k === 'lect') c.lect = el.value.split('\n').map(function (s) { return s.trim(); }).filter(Boolean);
       else c[k] = el.value.trim();
     });
-    c.num = digits(c.num); c.date = digits(c.date); c.cdate = digits(c.cdate); c.att = digits(c.att); c.lc = digits(c.lc);
+    c.num = digits(c.num); c.date = digits(c.date); c.cdate = digits(c.cdate); c.att = digits(c.att); c.lc = digits(c.lc); if (c.male !== undefined) c.male = digits(c.male); if (c.female !== undefined) c.female = digits(c.female);
   }
   function refreshTitle() {
     var c = state.draft, t = TONES[c.cat] || ['#FFFFFF', '#E8EEFB', '#1E3A8A'];
@@ -730,6 +908,10 @@
     }
     if (d.rtype) { sfx.tap(); state.rtype = d.rtype; render(); return; }
     if (d.lect) { state.lecturer = d.lect; go('lecturer'); return; }
+    if (d.kind) { sfx.tap(); state.kind = d.kind; settings.lastKind = d.kind; saveSettings(); render(); return; }
+    if (d.dkind) { sfx.tap(); readForm(); state.draft.kind = d.dkind; render(); return; }
+    if (d.ktab) { sfx.tap(); state.ktab = d.ktab; render(); return; }
+    if (d.pg !== undefined) { readForm(); var pp = state.draft.parts[+d.pg]; if (pp) { pp.g = pp.g === 'm' ? 'f' : pp.g === 'f' ? '?' : 'm'; sfx.tap(); render(); } return; }
     if (d.theme) { sfx.tap(); settings.theme = d.theme; saveSettings(); applyTheme(); render(); toast(d.theme === 'seal' ? 'تمت استعادة الألوان الأصلية' : 'تم تغيير ألوان التطبيق'); return; }
     if (d.display) { sfx.tap(); settings.display = d.display; saveSettings(); applyScale(); render(); return; }
     if (d.lsort) { sfx.tap(); state.lsort = d.lsort; render(); initScrub(); return; }
@@ -738,8 +920,20 @@
     switch (d.act) {
       case 'camera': sfx.shutter(); document.getElementById('in-camera').click(); break;
       case 'gallery': sfx.tap(); document.getElementById('in-gallery').click(); break;
+      case 'c-login': {
+        var em = document.getElementById('c-email').value.trim(), pw = document.getElementById('c-pass').value;
+        if (!em || !pw) { sfx.err(); toast('اكتب البريد وكلمة المرور'); break; }
+        toast('جارٍ تسجيل الدخول…');
+        cloud.signIn(em, pw).then(function () { sfx.ok(); toast('تم تسجيل الدخول — المزامنة مفعّلة'); render(); }, function (er) { sfx.err(); toast(er.message); });
+        break;
+      }
+      case 'c-logout': confirmBox('تسجيل الخروج يوقف المزامنة على هذا الجهاز، وتبقى البيانات الحالية محفوظة عليه.', 'تسجيل الخروج', function () { cloud.signOut().then(function () { sfx.back(); render(); }); }); break;
+      case 'c-push': sfx.tap(); toast('تم رفع ' + cloud.pushAll() + ' دورة'); break;
       case 'attach': sfx.tap(); document.getElementById('in-attach').click(); break;
       case 'manual': state.image = null; state.draft = draftFrom({}, null); go('review'); break;
+      case 'parts-cam': sfx.shutter(); document.getElementById('in-parts-cam').click(); break;
+      case 'parts-gal': sfx.tap(); document.getElementById('in-parts').click(); break;
+      case 'parts-clear': confirmBox('حذف قائمة الأسماء من هذه ' + kname(state.draft, 'الدورة', 'الورشة') + '؟', 'حذف', function () { readForm(); state.draft.parts = []; render(); }); break;
       case 'replay': showSplash(); break;
       case 'cancel-scan': abortRead(); go('home'); break;
       case 'back': goBack(); break;
@@ -750,16 +944,18 @@
         var dup = courses.find(function (x) { return x.num && x.num === c2.num && x.id !== c2.id; });
         var doSave = function () {
           var rec = Object.assign({}, c2); delete rec.suggested; delete rec.doubt; rec.updatedAt = now;
-          if (state.attach) { rec.hasImage = true; idb.put(rec.id, state.attach.full).catch(function () { toast('تعذّر حفظ صورة الكتاب'); }); state.attach = null; }
-          if (state.screen === 'review' && state.image) { rec.hasImage = true; var full = state.image.full; idb.put(rec.id, full).catch(function () { rec.hasImage = false; saveCourses(); toast('تعذّر حفظ صورة الكتاب'); }); state.image = null; }
+          if (rec.parts && rec.parts.length) { var gc = gCount(rec); rec.male = String(gc.m); rec.female = String(gc.f); }
+          if (state.attach) { rec.hasImage = true; idb.put(rec.id, state.attach.full).catch(function () { toast('تعذّر حفظ صورة الكتاب'); }); cloud.putImage(rec.id, state.attach.full); state.attach = null; }
+          if (state.screen === 'review' && state.image) { rec.hasImage = true; var full = state.image.full; idb.put(rec.id, full).catch(function () { rec.hasImage = false; saveCourses(); toast('تعذّر حفظ صورة الكتاب'); }); cloud.putImage(rec.id, full); state.image = null; }
           var i = courses.findIndex(function (x) { return x.id === rec.id; });
           if (i === -1) { rec.createdAt = now; courses.push(rec); } else courses[i] = rec;
+          cloud.put(rec);
           if (saveCourses()) { sfx.save(); toast(i === -1 ? 'تم الحفظ في الأرشيف' : 'تم حفظ التعديلات'); history = ['home']; go('archive', { silent: true, replace: true }); }
         };
         if (dup && state.screen === 'review') confirmBox('يوجد في الأرشيف كتاب بالعدد نفسه (' + c2.num + '). هل تريد حفظه مع ذلك؟', 'حفظ', doSave); else doSave();
         break;
       }
-      case 'delete': confirmBox('هل تريد حذف هذه الدورة من الأرشيف نهائياً؟', 'حذف', function () { courses = courses.filter(function (x) { return x.id !== state.editId; }); saveCourses(); idb.del(state.editId).catch(function () {}); sfx.back(); toast('تم حذف الدورة'); go('archive', { silent: true, replace: true }); }); break;
+      case 'delete': confirmBox('هل تريد حذف هذه الدورة من الأرشيف نهائياً؟', 'حذف', function () { courses = courses.filter(function (x) { return x.id !== state.editId; }); saveCourses(); cloud.del(state.editId); idb.del(state.editId).catch(function () {}); sfx.back(); toast('تم حذف الدورة'); go('archive', { silent: true, replace: true }); }); break;
       case 'export': exportExcel(); break;
       case 'view-image': viewImage(); break;
       case 'backup': backup(); break;
@@ -789,12 +985,13 @@
     if (e.target.dataset && e.target.dataset.sort) { state.sort = e.target.value; sfx.tap(); document.getElementById('list').innerHTML = listHTML(filtered()); return; }
     if (e.target.id === 'in-restore') { var rf = e.target.files && e.target.files[0]; e.target.value = ''; if (rf) restore(rf); }
     if (e.target.id === 'in-attach') { var fa = e.target.files && e.target.files[0]; e.target.value = ''; if (fa) readImage(fa).then(function (img) { if (state.screen === 'review') state.image = img; else state.attach = img; sfx.save(); render(); toast('تم إرفاق صورة الكتاب — احفظ لتثبيتها'); }, function (er) { toast(er.message); }); return; }
+    if (e.target.id === 'in-parts' || e.target.id === 'in-parts-cam') { var fp = e.target.files && e.target.files[0]; e.target.value = ''; readParts(fp); return; }
     if (e.target.id === 'in-camera' || e.target.id === 'in-gallery') { var f = e.target.files && e.target.files[0]; e.target.value = ''; startRead(f); }
   });
 
   /* ---------- صورة الكتاب ---------- */
   function viewImage() {
-    var src = state.attach ? Promise.resolve(state.attach.full) : state.screen === 'review' && state.image ? Promise.resolve(state.image.full) : idb.get(state.draft.id);
+    var src = state.attach ? Promise.resolve(state.attach.full) : state.screen === 'review' && state.image ? Promise.resolve(state.image.full) : getImage(state.draft.id);
     src.then(function (data) {
       if (!data) { toast('صورة الكتاب غير متوفرة'); return; }
       var v = document.createElement('div'); v.className = 'viewer'; v.setAttribute('role', 'dialog'); v.setAttribute('aria-label', 'صورة الكتاب الأصلية');
@@ -825,9 +1022,10 @@
       var data; try { data = JSON.parse(fr.result); } catch (e) { sfx.err(); toast('الملف ليس نسخة احتياطية صالحة'); return; }
       if (!data || data.app !== 'wathiq' || !Array.isArray(data.courses)) { sfx.err(); toast('الملف ليس نسخة احتياطية من وثيق'); return; }
       confirmBox('استعادة ' + data.courses.length + ' دورة من نسخة ' + String(data.exportedAt || '').slice(0, 10) + '؟ تُدمج مع الدورات الحالية، والدورة الموجودة نفسها تُستبدل بنسختها المحفوظة.', 'استعادة', function () {
-        data.courses.forEach(function (c) { if (!c || !c.id) return; var i = courses.findIndex(function (x) { return x.id === c.id; }); if (i === -1) courses.push(c); else courses[i] = c; });
+        data.courses.forEach(function (c) { if (!c || !c.id) return; var i = courses.findIndex(function (x) { return x.id === c.id; }); if (i === -1) courses.push(c); else courses[i] = c; cloud.put(c); });
         saveCourses();
         var imgs = data.images || {};
+        Object.keys(imgs).forEach(function (k) { cloud.putImage(k, imgs[k]); });
         Promise.all(Object.keys(imgs).map(function (k) { return idb.put(k, imgs[k]); })).catch(function () {}).then(function () { sfx.save(); toast('تمت استعادة ' + data.courses.length + ' دورة'); render(); });
       });
     };
@@ -1020,6 +1218,7 @@
 
   /* ---------- البدء ---------- */
   render();
+  cloud.init(); document.addEventListener('focusout', function () { setTimeout(cloud.flush, 300); });
   applyTheme(); applyScale(); window.addEventListener('resize', applyScale);
   showSplash();
   var P = window.Capacitor && window.Capacitor.Plugins;
