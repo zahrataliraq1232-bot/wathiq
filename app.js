@@ -479,7 +479,8 @@
     }).join('') + '</div>';
     if (P.length) h += '<p class="note">اضغط على أي اسم لتغيير تصنيفه.</p>';
     h += '<div class="p-acts">' + (hasImg ? '<button class="btn-sec press" data-act="qr-letter" style="margin:0">' + (P.length ? '🔄 إعادة قراءة الأسماء من رمز الكتاب' : 'قراءة الأسماء من رمز QR في صورة الكتاب') + '</button>' : '<p class="note">تُقرأ أسماء الحضور تلقائياً من رمز QR عند تصوير الكتاب.</p>') +
-      (c.sheet && !hasImg ? '<button class="btn-sec press" data-act="parts-sync" style="margin:0">🔄 تحديث الأسماء من الجدول المرتبط</button>' : '') +
+      (c.sheet ? '<button class="btn-sec press" data-act="parts-sync" style="margin:0">🔄 إعادة قراءة الأسماء من الجدول المرتبط</button>' : '') +
+      '<button class="mini-link press" data-act="names-file">أو استيراد ملف Excel لأسماء الحضور من الموبايل</button>' +
       (P.length ? '<button class="mini-link press" data-act="parts-clear">حذف القائمة والإدخال يدوياً</button>' : '') + '</div>';
     return h + '</div>';
   }
@@ -612,7 +613,7 @@
       '<button class="btn-sec press" data-act="export" style="width:100%">تصدير Excel</button></div>' +
       '<div class="panel"><h2>قفل التطبيق</h2><p class="note">' + (settings.pinHash ? 'القفل مفعّل: يُطلب الرمز عند فتح التطبيق، وبعد دقيقة من الخروج منه.' : 'احمِ بيانات الدورات برمز من 4 إلى 6 أرقام يُطلب عند فتح التطبيق.') + '</p>' +
       (settings.pinHash ? '<div class="grid2"><button class="btn-sec press" data-act="pin-change">تغيير الرمز</button><button class="btn-sec press" data-act="pin-off">إيقاف القفل</button></div>' : '<button class="btn-main press" data-act="pin-on">تفعيل القفل برمز</button>') + '</div>' +
-      '<div class="panel"><h2>عن التطبيق</h2><p class="note">وثيق — أرشيف الدورات الذكي، الإصدار 3.5<br>مركز التعليم المستمر · شعبة التدريب · جامعة الأنبار<br>م.م.تيسير سمير الراوي</p></div>' +
+      '<div class="panel"><h2>عن التطبيق</h2><p class="note">وثيق — أرشيف الدورات الذكي، الإصدار 3.6<br>مركز التعليم المستمر · شعبة التدريب · جامعة الأنبار<br>م.م.تيسير سمير الراوي</p></div>' +
       '</div></div>';
   }
 
@@ -848,7 +849,7 @@
   }
   /* جدول Google Sheets المرتبط برمز QR */
   function sheetInfo(url) {
-    var m = String(url).match(/docs\.google\.com\/spreadsheets\/d\/([\w-]+)/); if (!m) return null;
+    var m = String(url).match(/docs\.google\.com\/spreadsheets\/d\/([\w-]+)/) || String(url).match(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?[^#]*id=)([\w-]+)/); if (!m) return null;
     var g = String(url).match(/[#&?]gid=(\d+)/);
     return { id: m[1], gid: g ? g[1] : '' };
   }
@@ -896,7 +897,10 @@
       if (i >= tries.length) return Promise.reject(new Error('تعذّر فتح جدول الأسماء — تأكد أن مشاركته «أي شخص لديه الرابط» وأن الإنترنت متصل'));
       return tries[i++]().then(function (t) { if (!t || /^\s*</.test(t) || !/[؀-ۿ]/.test(t)) throw 0; return t; }).catch(next);
     };
-    return next().then(function (t) {
+    return next().then(namesFromCSV);
+  }
+  function namesFromCSV(t) {
+    {
       var rows = parseCSV(t).filter(function (r) { return r.some(Boolean); });
       var hi = rows.findIndex(function (r) { return r.some(function (c) { return /^(ال)?اسم|الاسم الثلاثي|اسم المشارك|الاسم الكامل/.test(c); }); });
       var head = hi >= 0 ? rows[hi] : [];
@@ -911,14 +915,39 @@
         return { n: n, g: g, w: wc >= 0 ? r[wc] || '' : '', r: rc >= 0 ? r[rc] || '' : '' };
       }).filter(Boolean);
       return { list: list, title: hi > 0 ? rows[0].filter(Boolean).join(' ') : '' };
-    });
+    }
   }
   function importSheet(url) {
     var info = sheetInfo(url); if (!info) return Promise.reject(new Error('رابط غير مدعوم'));
     toast('جارٍ جلب أسماء المشاركين من الجدول…');
-    return fetchSheet(info).then(function (res) {
+    state.draft.sheet = url;
+    return fetchSheet(info).then(mergeList, function () {
+      noAccess();
+      return Promise.reject(new Error(''));
+    });
+  }
+  function noAccess() {
+    sfx.err();
+    confirmBox('قُرئ رمز QR، لكن جدول الأسماء المرتبط به غير مشارك للعامة، فلا يستطيع التطبيق فتحه.\n\nالحل: يفتح صاحب الجدول الملف في Google Drive ← مشاركة ← الوصول العام: «أي شخص لديه الرابط» بصلاحية «عارض». بعدها اضغط «إعادة قراءة الأسماء».\n\nأو استورد ملف Excel للأسماء من الموبايل الآن.', 'استيراد ملف Excel', function () { document.getElementById('in-names').click(); });
+  }
+  function importNamesFile(file) {
+    if (!file) return;
+    readForm(); toast('جارٍ قراءة ملف الأسماء…');
+    file.arrayBuffer().then(function (buf) {
+      var u = new Uint8Array(buf), t;
+      if (u[0] === 0x50 && u[1] === 0x4B || /\.xlsx?$/i.test(file.name)) {
+        if (!window.XLSX) throw new Error('مكتبة Excel غير متوفرة');
+        var wb = XLSX.read(u, { type: 'array' }), best = '', bn = -1;
+        wb.SheetNames.forEach(function (n) { var csv = XLSX.utils.sheet_to_csv(wb.Sheets[n]); var c = (csv.match(/[\u0600-\u06FF]{2,}\s+[\u0600-\u06FF]{2,}/g) || []).length; if (c > bn) { bn = c; best = csv; } });
+        t = best;
+      } else t = new TextDecoder('utf-8').decode(u);
+      return mergeList(namesFromCSV(t));
+    }).then(function (n) { sfx.ok(); toast(n ? 'أُضيف ' + n + ' اسماً من الملف' : 'الأسماء موجودة مسبقاً'); render(); }, function (e) { sfx.err(); toast(e.message || 'تعذّرت قراءة الملف'); });
+  }
+  function mergeList(res) {
+    {
       if (!res.list.length) throw new Error('لم يُعثر على عمود الأسماء في الجدول');
-      var d = state.draft; d.sheet = url;
+      var d = state.draft;
       var have = {}; (d.parts || []).forEach(function (x) { have[x.n] = x; });
       var fresh = res.list.filter(function (x) { return !have[x.n]; });
       res.list.forEach(function (x) { var o = have[x.n]; if (o) { if (x.w) o.w = x.w; if (x.r) o.r = x.r; if (x.g !== '?') o.g = x.g; } });
@@ -930,7 +959,7 @@
         if (!num(d.att) || num(d.att) < d.parts.length) d.att = String(d.parts.length);
         return fresh.length;
       });
-    });
+    }
   }
   function genderize(names) {
     var plain = names.map(function (n) { return { n: n, g: '?' }; });
@@ -969,7 +998,7 @@
   function readQRText(txt) {
     {
       if (sheetInfo(txt)) {
-        importSheet(txt.trim()).then(function (n) { sfx.ok(); toast(n ? 'أُضيف ' + n + ' اسماً من جدول المشاركين' : 'الأسماء موجودة مسبقاً — تم تحديث بياناتها'); render(); }, function (e) { sfx.err(); toast(e.message); });
+        importSheet(txt.trim()).then(function (n) { sfx.ok(); toast(n ? 'أُضيف ' + n + ' اسماً من جدول المشاركين' : 'الأسماء موجودة مسبقاً — تم تحديث بياناتها'); render(); }, function (e) { if (e.message) { sfx.err(); toast(e.message); } });
         return;
       }
       if (/^https?:\/\//i.test(txt.trim()) && namesFromText(txt).length === 0) {
@@ -1011,7 +1040,7 @@
         reading = null; laserStop(); sfx.ok();
         state.draft = draftFrom(r, img); go('review', { silent: true });
         decodeQR(file).then(function (txt) {
-          if (txt && sheetInfo(txt)) { importSheet(txt.trim()).then(function (n) { if (n && state.screen === 'review') { toast('جُلبت ' + n + ' أسماء من جدول المشاركين المرتبط برمز QR'); render(); } }, function () {}); return; }
+          if (txt && sheetInfo(txt)) { importSheet(txt.trim()).then(function (n) { if (n && state.screen === 'review') { toast('جُلبت ' + n + ' أسماء من جدول المشاركين المرتبط برمز QR'); render(); } }, function () { if (state.screen === 'review') render(); }); return; }
           var names = txt ? namesFromText(txt) : [];
           if (names.length) addNames(names).then(function (n) { if (n && state.screen === 'review') { toast('قُرئت ' + n + ' أسماء من رمز QR في الكتاب'); render(); } });
         }, function () {});
@@ -1126,7 +1155,8 @@
       case 'c-push': sfx.tap(); toast('تم رفع ' + cloud.pushAll() + ' دورة'); break;
       case 'attach': sfx.tap(); document.getElementById('in-attach').click(); break;
       case 'manual': state.image = null; state.draft = draftFrom({}, null); go('review'); break;
-      case 'parts-sync': sfx.tap(); readForm(); importSheet(state.draft.sheet).then(function (n) { sfx.ok(); toast(n ? 'أُضيف ' + n + ' اسماً جديداً' : 'القائمة محدّثة'); render(); }, function (e) { sfx.err(); toast(e.message); }); break;
+      case 'parts-sync': sfx.tap(); readForm(); importSheet(state.draft.sheet).then(function (n) { sfx.ok(); toast(n ? 'أُضيف ' + n + ' اسماً جديداً' : 'القائمة محدّثة'); render(); }, function (e) { if (e.message) { sfx.err(); toast(e.message); } }); break;
+      case 'names-file': sfx.tap(); document.getElementById('in-names').click(); break;
       case 'qr-letter': sfx.tap(); readForm(); qrFromLetter(); break;
       case 'parts-cam': sfx.shutter(); document.getElementById('in-parts-cam').click(); break;
       case 'parts-gal': sfx.tap(); document.getElementById('in-parts').click(); break;
@@ -1182,6 +1212,7 @@
     if (e.target.dataset && e.target.dataset.sort) { state.sort = e.target.value; sfx.tap(); document.getElementById('list').innerHTML = listHTML(filtered()); return; }
     if (e.target.id === 'in-restore') { var rf = e.target.files && e.target.files[0]; e.target.value = ''; if (rf) restore(rf); }
     if (e.target.id === 'in-attach') { var fa = e.target.files && e.target.files[0]; e.target.value = ''; if (fa) readImage(fa).then(function (img) { if (state.screen === 'review') state.image = img; else state.attach = img; sfx.save(); render(); toast('تم إرفاق صورة الكتاب — احفظ لتثبيتها'); }, function (er) { toast(er.message); }); return; }
+    if (e.target.id === 'in-names') { var fn = e.target.files && e.target.files[0]; e.target.value = ''; importNamesFile(fn); return; }
     if (e.target.id === 'in-qr') { var fq = e.target.files && e.target.files[0]; e.target.value = ''; readQR(fq); return; }
     if (e.target.id === 'in-parts' || e.target.id === 'in-parts-cam') { var fp = e.target.files && e.target.files[0]; e.target.value = ''; readParts(fp); return; }
     if (e.target.id === 'in-camera' || e.target.id === 'in-gallery') { var f = e.target.files && e.target.files[0]; e.target.value = ''; startRead(f); }
