@@ -598,7 +598,7 @@
       '<button class="btn-sec press" data-act="export" style="width:100%">تصدير Excel</button></div>' +
       '<div class="panel"><h2>قفل التطبيق</h2><p class="note">' + (settings.pinHash ? 'القفل مفعّل: يُطلب الرمز عند فتح التطبيق، وبعد دقيقة من الخروج منه.' : 'احمِ بيانات الدورات برمز من 4 إلى 6 أرقام يُطلب عند فتح التطبيق.') + '</p>' +
       (settings.pinHash ? '<div class="grid2"><button class="btn-sec press" data-act="pin-change">تغيير الرمز</button><button class="btn-sec press" data-act="pin-off">إيقاف القفل</button></div>' : '<button class="btn-main press" data-act="pin-on">تفعيل القفل برمز</button>') + '</div>' +
-      '<div class="panel"><h2>عن التطبيق</h2><p class="note">وثيق — أرشيف الدورات الذكي، الإصدار 3.3<br>مركز التعليم المستمر · شعبة التدريب · جامعة الأنبار<br>م.م.تيسير سمير الراوي</p></div>' +
+      '<div class="panel"><h2>عن التطبيق</h2><p class="note">وثيق — أرشيف الدورات الذكي، الإصدار 3.4<br>مركز التعليم المستمر · شعبة التدريب · جامعة الأنبار<br>م.م.تيسير سمير الراوي</p></div>' +
       '</div></div>';
   }
 
@@ -842,13 +842,36 @@
     if (cur || row.length) { row.push(cur); rows.push(row); }
     return rows.map(function (r) { return r.map(function (x) { return x.trim(); }); });
   }
+  function httpGet(url, binary) {
+    var P = window.Capacitor && window.Capacitor.Plugins;
+    if (P && P.CapacitorHttp && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()) {
+      return P.CapacitorHttp.get({ url: url, responseType: binary ? 'arraybuffer' : 'text', headers: { 'User-Agent': 'Mozilla/5.0' } }).then(function (r) {
+        if (r.status >= 400) throw new Error('HTTP ' + r.status);
+        if (!binary) return typeof r.data === 'string' ? r.data : JSON.stringify(r.data);
+        var b = atob(String(r.data)), a = new Uint8Array(b.length); for (var k = 0; k < b.length; k++) a[k] = b.charCodeAt(k); return a;
+      });
+    }
+    return fetch(url, { credentials: 'omit' }).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return binary ? r.arrayBuffer().then(function (x) { return new Uint8Array(x); }) : r.text(); });
+  }
+  function xlsxToCSV(bytes) {
+    if (!window.XLSX || !bytes || bytes[0] !== 0x50 || bytes[1] !== 0x4B) throw new Error('not xlsx');
+    var wb = XLSX.read(bytes, { type: 'array' }), best = '', bn = -1;
+    wb.SheetNames.forEach(function (n) { var csv = XLSX.utils.sheet_to_csv(wb.Sheets[n]); var c = (csv.match(/[؀-ۿ]{2,}\s+[؀-ۿ]{2,}/g) || []).length; if (c > bn) { bn = c; best = csv; } });
+    return best;
+  }
   function fetchSheet(info) {
-    var base = 'https://docs.google.com/spreadsheets/d/' + info.id;
-    var urls = [base + '/gviz/tq?tqx=out:csv&headers=0' + (info.gid ? '&gid=' + info.gid : ''), base + '/export?format=csv' + (info.gid ? '&gid=' + info.gid : '')];
+    var base = 'https://docs.google.com/spreadsheets/d/' + info.id, gid = info.gid ? '&gid=' + info.gid : '';
+    var tries = [
+      function () { return httpGet(base + '/gviz/tq?tqx=out:csv&headers=0' + gid, false); },
+      function () { return httpGet(base + '/export?format=csv' + gid, false); },
+      function () { return httpGet(base + '/export?format=xlsx', true).then(xlsxToCSV); },
+      function () { return httpGet('https://drive.google.com/uc?export=download&id=' + info.id, true).then(xlsxToCSV); },
+      function () { return httpGet('https://drive.usercontent.google.com/download?export=download&id=' + info.id, true).then(xlsxToCSV); }
+    ];
     var i = 0;
     var next = function () {
-      if (i >= urls.length) return Promise.reject(new Error('تعذّر فتح جدول الأسماء — تأكد أن مشاركته «أي شخص لديه الرابط» وأن الإنترنت متصل'));
-      return fetch(urls[i++], { credentials: 'omit' }).then(function (r) { if (!r.ok) throw 0; return r.text(); }).then(function (t) { if (/^\s*</.test(t)) throw 0; return t; }).catch(next);
+      if (i >= tries.length) return Promise.reject(new Error('تعذّر فتح جدول الأسماء — تأكد أن مشاركته «أي شخص لديه الرابط» وأن الإنترنت متصل'));
+      return tries[i++]().then(function (t) { if (!t || /^\s*</.test(t) || !/[؀-ۿ]/.test(t)) throw 0; return t; }).catch(next);
     };
     return next().then(function (t) {
       var rows = parseCSV(t).filter(function (r) { return r.some(Boolean); });
