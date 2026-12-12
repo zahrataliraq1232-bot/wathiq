@@ -440,3 +440,6 @@ body.tablet .screen, body.tablet .scan { min-height: calc(100vh / var(--z, 1)); 
 .gtab td{text-align:center;padding:7px 4px;border-top:1px solid #EEF1F7;font-weight:700}.gtab td:first-child{text-align:right;font-weight:600}
 .gtab .gm{color:#2F4FA8}.gtab .gf{color:#B4457A}
 .gbar{height:10px;border-radius:6px;background:#B4457A;overflow:hidden}.gbar i{display:block;height:100%;background:#2F4FA8}
+
+.qr-btn{min-height:50px;background:linear-gradient(160deg,#2F4FA8,#3C3F94 60%,#5A3E80);color:#fff}
+.qr-btn svg{stroke:#fff}

@@ -477,8 +477,9 @@
     var tot = g.m + g.f + g.u;
     if (tot && num(c.att) && tot !== num(c.att)) h += '<div class="doubt-note" role="note">⚠ مجموع الذكور والإناث (' + tot + ') لا يساوي عدد الحضور (' + num(c.att) + ').</div>';
     if (P.length) h += '<div class="plist">' + P.map(function (x, i) { return '<div class="prow' + (x.g === '?' ? ' dbt' : '') + '"><span class="pn">' + (i + 1) + '</span><span class="pnm">' + esc(x.n) + '</span><button class="gt ' + (x.g === 'm' ? 'm' : x.g === 'f' ? 'f' : 'u') + ' press" data-pg="' + i + '" aria-label="تغيير جنس ' + esc(x.n) + '">' + (x.g === 'm' ? '♂ ذكر' : x.g === 'f' ? '♀ أنثى' : '؟ حدّد') + '</button></div>'; }).join('') + '</div>';
-    h += '<div class="grid2" style="padding:0"><button class="btn-sec press" data-act="parts-cam" style="margin:0">📷 تصوير قائمة الأسماء</button><button class="btn-sec press" data-act="parts-gal" style="margin:0">🖼 من الاستوديو</button></div>' +
-      (P.length ? '<button class="mini-link press" data-act="parts-clear">حذف قائمة الأسماء والإدخال يدوياً</button>' : '<p class="note">صوّر صفحة أسماء المشاركين، فيستخرج التطبيق الأسماء ويحدد الذكور والإناث تلقائياً. يمكن تصوير أكثر من صفحة.</p>');
+    h += '<button class="btn-main qr-btn press" data-act="parts-qr" style="margin:0"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 7V4h3M18 4h3v3M21 17v3h-3M6 20H3v-3"/><rect x="7" y="7" width="4" height="4"/><rect x="13" y="13" width="4" height="4"/><path d="M13 7h4v3M7 13v4h3"/></svg>قراءة رمز QR للأسماء بالكاميرا</button>' +
+      '<div class="grid2" style="padding:0"><button class="btn-sec press" data-act="parts-cam" style="margin:0">📷 تصوير قائمة الأسماء</button><button class="btn-sec press" data-act="parts-gal" style="margin:0">🖼 من الاستوديو</button></div>' +
+      (P.length ? '<button class="mini-link press" data-act="parts-clear">حذف قائمة الأسماء والإدخال يدوياً</button>' : '<p class="note">وجّه الكاميرا إلى رمز QR في الكتاب فتُقرأ الأسماء ويُحدَّد الذكور والإناث تلقائياً، أو صوّر صفحة الأسماء نفسها. يمكن الجمع بين أكثر من صفحة.</p>');
     return h + '</div>';
   }
   function floaters() {
@@ -596,7 +597,7 @@
       '<button class="btn-sec press" data-act="export" style="width:100%">تصدير Excel</button></div>' +
       '<div class="panel"><h2>قفل التطبيق</h2><p class="note">' + (settings.pinHash ? 'القفل مفعّل: يُطلب الرمز عند فتح التطبيق، وبعد دقيقة من الخروج منه.' : 'احمِ بيانات الدورات برمز من 4 إلى 6 أرقام يُطلب عند فتح التطبيق.') + '</p>' +
       (settings.pinHash ? '<div class="grid2"><button class="btn-sec press" data-act="pin-change">تغيير الرمز</button><button class="btn-sec press" data-act="pin-off">إيقاف القفل</button></div>' : '<button class="btn-main press" data-act="pin-on">تفعيل القفل برمز</button>') + '</div>' +
-      '<div class="panel"><h2>عن التطبيق</h2><p class="note">وثيق — أرشيف الدورات الذكي، الإصدار 3.1<br>مركز التعليم المستمر · شعبة التدريب · جامعة الأنبار<br>م.م.تيسير سمير الراوي</p></div>' +
+      '<div class="panel"><h2>عن التطبيق</h2><p class="note">وثيق — أرشيف الدورات الذكي، الإصدار 3.2<br>مركز التعليم المستمر · شعبة التدريب · جامعة الأنبار<br>م.م.تيسير سمير الراوي</p></div>' +
       '</div></div>';
   }
 
@@ -795,6 +796,74 @@
       kind: state.kind === 'ws' ? 'ws' : 'course', parts: partsFrom(r),
       doubt: (Array.isArray(r.uncertain) ? r.uncertain : []).map(function (k) { return { lecturers: 'lect', attendees: 'att', category: 'cat' }[k] || k; }).filter(function (k) { return ['num', 'date', 'name', 'cdate', 'dur', 'place', 'lect', 'att', 'cat'].indexOf(k) !== -1; }) };
   }
+  /* ---------- قراءة رمز QR / الباركود ---------- */
+  function loadImg(file) {
+    return new Promise(function (res, rej) { var u = URL.createObjectURL(file), im = new Image(); im.onload = function () { res(im); }; im.onerror = function () { rej(new Error('تعذّر فتح الصورة')); }; im.src = u; });
+  }
+  function decodeQR(file) {
+    return loadImg(file).then(function (im) {
+      var tryBD = window.BarcodeDetector ? new window.BarcodeDetector({ formats: ['qr_code', 'data_matrix', 'pdf417', 'aztec', 'code_128'] }).detect(im).then(function (r) { return r && r[0] ? r[0].rawValue : null; }, function () { return null; }) : Promise.resolve(null);
+      return tryBD.then(function (v) {
+        if (v || !window.jsQR) return v;
+        var sizes = [1800, 1200, 800, 2600], cv = document.createElement('canvas'), cx = cv.getContext('2d', { willReadFrequently: true });
+        for (var i = 0; i < sizes.length; i++) {
+          var sc = Math.min(1, sizes[i] / Math.max(im.width, im.height));
+          cv.width = Math.round(im.width * sc); cv.height = Math.round(im.height * sc);
+          cx.drawImage(im, 0, 0, cv.width, cv.height);
+          var d = cx.getImageData(0, 0, cv.width, cv.height), r = window.jsQR(d.data, cv.width, cv.height, { inversionAttempts: 'attemptBoth' });
+          if (r && r.data) return r.data;
+        }
+        return null;
+      });
+    });
+  }
+  function namesFromText(t) {
+    t = String(t || '').trim();
+    try { var j = JSON.parse(t); var arr = Array.isArray(j) ? j : (j.participants || j.names || j.attendees || []); if (Array.isArray(arr) && arr.length) return arr.map(function (x) { return typeof x === 'string' ? x : (x.name || x.n || x['الاسم'] || ''); }).map(String).filter(Boolean); } catch (e) {}
+    return t.split(/\r?\n|;|؛|\|/).map(function (x) { return x.replace(/^[\s\d٠-٩\-\.\)\(ـ:]+/, '').replace(/\s+/g, ' ').trim(); }).filter(function (x) { return x.length >= 3 && /[\u0600-\u06FF]/.test(x); });
+  }
+  function genderize(names) {
+    var plain = names.map(function (n) { return { n: n, g: '?' }; });
+    if (settings.provider !== 'gemini' || !settings.geminiKey) return Promise.resolve(plain);
+    var model = encodeURIComponent(settings.geminiModel || DEFAULT_GEMINI);
+    return fetch('https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent', {
+      method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': settings.geminiKey },
+      body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: 'حدّد جنس كل اسم عربي من الأسماء التالية حسب الاسم الأول واللقب: "m" للذكر و"f" للأنثى و"?" إن لم يمكن التحديد. أعد JSON فقط بالشكل {"participants":[{"name":"...","gender":"m"}]} وبالترتيب نفسه:\n' + names.join('\n') }] }],
+        generationConfig: { temperature: 0, responseMimeType: 'application/json' } })
+    }).then(function (r) { return r.json(); }).then(function (j) {
+      var parts = (j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts) || [];
+      var got = partsFrom(parseJSON(parts.map(function (x) { return x.text || ''; }).join('')));
+      return names.map(function (n, i) { var m = got.find(function (x) { return x.n === n; }) || got[i]; return { n: n, g: m ? m.g : '?' }; });
+    }).catch(function () { return plain; });
+  }
+  function addNames(names) {
+    var d = state.draft; if (!d) return Promise.resolve(0);
+    var have = {}; (d.parts || []).forEach(function (x) { have[x.n] = 1; });
+    names = names.filter(function (n) { return !have[n]; });
+    if (!names.length) return Promise.resolve(0);
+    return genderize(names).then(function (P) {
+      if (state.draft !== d) return 0;
+      d.parts = (d.parts || []).concat(P);
+      if (!num(d.att) || num(d.att) < d.parts.length) d.att = String(d.parts.length);
+      return P.length;
+    });
+  }
+  function readQR(file) {
+    if (!file) return;
+    readForm(); toast('جارٍ قراءة الرمز…');
+    decodeQR(file).then(function (txt) {
+      if (!txt) { sfx.err(); toast('لم يُعثر على رمز QR — قرّب الكاميرا من الرمز وأعد التصوير'); return; }
+      if (/^https?:\/\//i.test(txt.trim()) && namesFromText(txt).length === 0) {
+        sfx.err();
+        confirmBox('الرمز يحتوي رابطاً وليس قائمة أسماء:\n' + txt.trim() + '\nيمكن فتح الرابط، ثم تصوير صفحة الأسماء بزر «تصوير قائمة الأسماء».', 'فتح الرابط', function () { window.open(txt.trim(), '_blank'); });
+        return;
+      }
+      var names = namesFromText(txt);
+      if (!names.length) { sfx.err(); toast('قُرئ الرمز لكنه لا يحتوي أسماء'); return; }
+      toast('قُرئ ' + names.length + ' اسماً — جارٍ تحديد الذكور والإناث…');
+      addNames(names).then(function (n) { sfx.ok(); toast(n ? 'أُضيف ' + n + ' اسماً من رمز QR' : 'الأسماء موجودة مسبقاً'); render(); });
+    }, function (e) { sfx.err(); toast(e.message); });
+  }
   function readParts(file) {
     if (!file) return;
     if (!activeKey()) { toast('اضبط مفتاح القراءة من الإعدادات أولاً'); return; }
@@ -822,6 +891,10 @@
       aiRead(img.full).then(function (r) {
         reading = null; laserStop(); sfx.ok();
         state.draft = draftFrom(r, img); go('review', { silent: true });
+        if (!(state.draft.parts || []).length) decodeQR(file).then(function (txt) {
+          var names = txt ? namesFromText(txt) : [];
+          if (names.length) addNames(names).then(function (n) { if (n && state.screen === 'review') { toast('قُرئت ' + n + ' أسماء من رمز QR في الكتاب'); render(); } });
+        }, function () {});
       }, function (e) {
         reading = null; laserStop(); if (state.screen !== 'scan') return; sfx.err();
         confirmBox('تعذّرت القراءة: ' + e.message + '. هل تريد إدخال البيانات يدوياً؟', 'إدخال يدوي', function () { state.draft = draftFrom({}, img); go('review'); }, function () { go('home'); });
@@ -931,6 +1004,7 @@
       case 'c-push': sfx.tap(); toast('تم رفع ' + cloud.pushAll() + ' دورة'); break;
       case 'attach': sfx.tap(); document.getElementById('in-attach').click(); break;
       case 'manual': state.image = null; state.draft = draftFrom({}, null); go('review'); break;
+      case 'parts-qr': sfx.shutter(); document.getElementById('in-qr').click(); break;
       case 'parts-cam': sfx.shutter(); document.getElementById('in-parts-cam').click(); break;
       case 'parts-gal': sfx.tap(); document.getElementById('in-parts').click(); break;
       case 'parts-clear': confirmBox('حذف قائمة الأسماء من هذه ' + kname(state.draft, 'الدورة', 'الورشة') + '؟', 'حذف', function () { readForm(); state.draft.parts = []; render(); }); break;
@@ -985,6 +1059,7 @@
     if (e.target.dataset && e.target.dataset.sort) { state.sort = e.target.value; sfx.tap(); document.getElementById('list').innerHTML = listHTML(filtered()); return; }
     if (e.target.id === 'in-restore') { var rf = e.target.files && e.target.files[0]; e.target.value = ''; if (rf) restore(rf); }
     if (e.target.id === 'in-attach') { var fa = e.target.files && e.target.files[0]; e.target.value = ''; if (fa) readImage(fa).then(function (img) { if (state.screen === 'review') state.image = img; else state.attach = img; sfx.save(); render(); toast('تم إرفاق صورة الكتاب — احفظ لتثبيتها'); }, function (er) { toast(er.message); }); return; }
+    if (e.target.id === 'in-qr') { var fq = e.target.files && e.target.files[0]; e.target.value = ''; readQR(fq); return; }
     if (e.target.id === 'in-parts' || e.target.id === 'in-parts-cam') { var fp = e.target.files && e.target.files[0]; e.target.value = ''; readParts(fp); return; }
     if (e.target.id === 'in-camera' || e.target.id === 'in-gallery') { var f = e.target.files && e.target.files[0]; e.target.value = ''; startRead(f); }
   });
