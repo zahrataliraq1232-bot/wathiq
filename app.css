@@ -497,3 +497,15 @@ textarea.lect{background:#fff;border:1px solid #E7EBF3;border-inline-start:1px s
 .gl{font-size:12px;font-weight:700;padding:4px 10px;border-radius:99px}
 .gl.m{background:#E6EEFB;color:#2F4FA8}.gl.f{background:#FBE7F1;color:#B4457A}
 .p-acts{display:flex;flex-direction:column;gap:8px}
+
+
+/* v3.7 الترويسة */
+.uoa-big{left:14px;top:calc(14px + var(--safe-top));width:136px;height:158px}
+.uoa-credit{position:absolute;left:4px;top:calc(176px + var(--safe-top));width:156px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:1px;font-size:11px;line-height:1.5;color:#DBE3FF;pointer-events:none}
+.uoa-credit span{white-space:nowrap}
+.seal-row{align-items:center}
+.seal-row b{font-size:15px}
+.uoa-big{top:calc(12px + var(--safe-top));height:142px;width:124px;left:20px}
+.uoa-credit{top:calc(156px + var(--safe-top))}
+.home-head .stats3{margin-top:14px}
+.uoa-credit{left:0;width:144px;align-items:flex-start;text-align:right}

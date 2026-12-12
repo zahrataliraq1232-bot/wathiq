@@ -405,8 +405,8 @@
     var last = courses.slice().sort(function (a, b) { return (b.updatedAt || 0) - (a.updatedAt || 0); })[0];
     return '<div class="screen">' +
       '<header class="band home-head">' + glyphSVG() +
-      '<img class="uoa-big" src="img/uoa-white.png" alt="شعار جامعة الأنبار">' +
-      '<div class="seal-row"><img src="img/clc-white.png" alt="شعار مركز التعليم المستمر" width="64" height="64"><div><b>مركز التعليم المستمر</b><span>شعبة التدريب</span><span style="display:block">بإشراف أ.د.معاذ هلال جاسم</span><span style="display:block">إعداد : م.م.تيسير سمير الراوي</span></div></div>' +
+      '<img class="uoa-big" src="img/uoa-white.png" alt="شعار جامعة الأنبار"><div class="uoa-credit"><span>بإشراف أ.د.معاذ هلال جاسم</span><span>إعداد : م.م.تيسير سمير الراوي</span></div>' +
+      '<div class="seal-row"><img src="img/clc-white.png" alt="شعار مركز التعليم المستمر" width="64" height="64"><div><b>مركز التعليم المستمر</b><span>شعبة التدريب</span></div></div>' +
       '<div style="display:flex;flex-direction:column"><h1 style="margin:0"><button class="glyph-btn press" data-act="replay" aria-label="وثيق — إعادة عرض الافتتاحية"><span class="sr">وثيق</span></button></h1>' +
       '<div class="tag-row"><p>أرشيف الدورات الذكي</p></div></div>' +
       '<div class="stats3"><button class="press" data-go="archive"><strong>' + courses.filter(function (c) { return !isWS(c); }).length + '</strong><small>دورة · ' + courses.filter(isWS).length + ' ورش ‹</small></button>' +
@@ -613,7 +613,7 @@
       '<button class="btn-sec press" data-act="export" style="width:100%">تصدير Excel</button></div>' +
       '<div class="panel"><h2>قفل التطبيق</h2><p class="note">' + (settings.pinHash ? 'القفل مفعّل: يُطلب الرمز عند فتح التطبيق، وبعد دقيقة من الخروج منه.' : 'احمِ بيانات الدورات برمز من 4 إلى 6 أرقام يُطلب عند فتح التطبيق.') + '</p>' +
       (settings.pinHash ? '<div class="grid2"><button class="btn-sec press" data-act="pin-change">تغيير الرمز</button><button class="btn-sec press" data-act="pin-off">إيقاف القفل</button></div>' : '<button class="btn-main press" data-act="pin-on">تفعيل القفل برمز</button>') + '</div>' +
-      '<div class="panel"><h2>عن التطبيق</h2><p class="note">وثيق — أرشيف الدورات الذكي، الإصدار 3.6<br>مركز التعليم المستمر · شعبة التدريب · جامعة الأنبار<br>م.م.تيسير سمير الراوي</p></div>' +
+      '<div class="panel"><h2>عن التطبيق</h2><p class="note">وثيق — أرشيف الدورات الذكي، الإصدار 3.8<br>مركز التعليم المستمر · شعبة التدريب · جامعة الأنبار<br>م.م.تيسير سمير الراوي</p></div>' +
       '</div></div>';
   }
 
@@ -869,7 +869,7 @@
   function httpGet(url, binary) {
     var P = window.Capacitor && window.Capacitor.Plugins;
     if (P && P.CapacitorHttp && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()) {
-      return P.CapacitorHttp.get({ url: url, responseType: binary ? 'arraybuffer' : 'text', headers: { 'User-Agent': 'Mozilla/5.0' } }).then(function (r) {
+      return P.CapacitorHttp.get({ url: url, responseType: binary ? 'arraybuffer' : 'text' }).then(function (r) {
         if (r.status >= 400) throw new Error('HTTP ' + r.status);
         if (!binary) return typeof r.data === 'string' ? r.data : JSON.stringify(r.data);
         var b = atob(String(r.data)), a = new Uint8Array(b.length); for (var k = 0; k < b.length; k++) a[k] = b.charCodeAt(k); return a;
@@ -892,10 +892,11 @@
       function () { return httpGet('https://drive.google.com/uc?export=download&id=' + info.id, true).then(xlsxToCSV); },
       function () { return httpGet('https://drive.usercontent.google.com/download?export=download&id=' + info.id, true).then(xlsxToCSV); }
     ];
-    var i = 0;
+    var i = 0, diag = [];
     var next = function () {
-      if (i >= tries.length) return Promise.reject(new Error('تعذّر فتح جدول الأسماء — تأكد أن مشاركته «أي شخص لديه الرابط» وأن الإنترنت متصل'));
-      return tries[i++]().then(function (t) { if (!t || /^\s*</.test(t) || !/[؀-ۿ]/.test(t)) throw 0; return t; }).catch(next);
+      if (i >= tries.length) { var er = new Error('تعذّر فتح جدول الأسماء'); er.diag = diag.join(' | '); return Promise.reject(er); }
+      var k = i;
+      return tries[i++]().then(function (t) { if (!t) throw new Error('فارغ'); if (/^\s*</.test(t)) throw new Error('HTML'); if (!/[\u0600-\u06FF]/.test(t)) throw new Error('بلا أسماء'); return t; }).catch(function (e) { diag.push((k + 1) + ':' + ((e && e.message) || 'CORS')); return next(); });
     };
     return next().then(namesFromCSV);
   }
@@ -921,14 +922,34 @@
     var info = sheetInfo(url); if (!info) return Promise.reject(new Error('رابط غير مدعوم'));
     toast('جارٍ جلب أسماء المشاركين من الجدول…');
     state.draft.sheet = url;
-    return fetchSheet(info).then(mergeList, function () {
-      noAccess();
-      return Promise.reject(new Error(''));
+    return fetchSheet(info).then(mergeList, function (e1) {
+      toast('جارٍ قراءة الجدول عبر Gemini…');
+      return geminiSheet(url, info).then(mergeList, function (e2) {
+        noAccess((e1 && e1.diag || '') + ' | G:' + ((e2 && e2.message) || ''));
+        return Promise.reject(new Error(''));
+      });
     });
   }
-  function noAccess() {
+  function geminiSheet(url, info) {
+    if (settings.provider !== 'gemini' || !settings.geminiKey) return Promise.reject(new Error('بلا مفتاح'));
+    var exp = 'https://docs.google.com/spreadsheets/d/' + info.id + '/export?format=csv' + (info.gid ? '&gid=' + info.gid : '');
+    var model = encodeURIComponent(settings.geminiModel || DEFAULT_GEMINI);
+    return fetch('https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent', {
+      method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': settings.geminiKey },
+      body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: 'افتح هذا الرابط لجدول أسماء المشاركين في دورة تدريبية واقرأ كل الصفوف:\n' + exp + '\n(أو الرابط الأصلي: ' + url + ')\nاستخرج كل اسم من عمود الاسم بالترتيب (دون العنوان ورؤوس الأعمدة)، ومكان العمل إن وُجد، وحدّد الجنس من الاسم الأول: "m" للذكر و"f" للأنثى و"?" إن لم يمكن التحديد. أعد JSON فقط دون أي شرح بالشكل: {"participants":[{"name":"...","gender":"m","work":"..."}]}' }] }],
+        tools: [{ url_context: {} }], generationConfig: { temperature: 0 } })
+    }).then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error((j.error && j.error.message) || ('HTTP ' + r.status)); return j; }); }).then(function (j) {
+      var parts = (j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts) || [];
+      var r = parseJSON(parts.map(function (x) { return x.text || ''; }).join(''));
+      var raw = Array.isArray(r.participants) ? r.participants : [];
+      var list = partsFrom(r).map(function (x, i) { var o = raw[i] || {}; return { n: x.n, g: x.g, w: String(o.work || o.w || '').trim(), r: '' }; });
+      if (!list.length) throw new Error('لم يُرجع أسماء');
+      return { list: list, title: '' };
+    });
+  }
+  function noAccess(diag) {
     sfx.err();
-    confirmBox('قُرئ رمز QR، لكن جدول الأسماء المرتبط به غير مشارك للعامة، فلا يستطيع التطبيق فتحه.\n\nالحل: يفتح صاحب الجدول الملف في Google Drive ← مشاركة ← الوصول العام: «أي شخص لديه الرابط» بصلاحية «عارض». بعدها اضغط «إعادة قراءة الأسماء».\n\nأو استورد ملف Excel للأسماء من الموبايل الآن.', 'استيراد ملف Excel', function () { document.getElementById('in-names').click(); });
+    confirmBox('قُرئ رمز QR، لكن جدول الأسماء المرتبط به غير مشارك للعامة، فلا يستطيع التطبيق فتحه.\n\nالحل: يفتح صاحب الجدول الملف في Google Drive ← مشاركة ← الوصول العام: «أي شخص لديه الرابط» بصلاحية «عارض». بعدها اضغط «إعادة قراءة الأسماء».\n\nأو استورد ملف Excel للأسماء من الموبايل الآن.' + (diag ? '\n\n(تفاصيل للدعم: ' + diag + ')' : ''), 'استيراد ملف Excel', function () { document.getElementById('in-names').click(); });
   }
   function importNamesFile(file) {
     if (!file) return;
