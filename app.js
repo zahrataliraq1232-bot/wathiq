@@ -613,7 +613,7 @@
       '<button class="btn-sec press" data-act="export" style="width:100%">تصدير Excel</button></div>' +
       '<div class="panel"><h2>قفل التطبيق</h2><p class="note">' + (settings.pinHash ? 'القفل مفعّل: يُطلب الرمز عند فتح التطبيق، وبعد دقيقة من الخروج منه.' : 'احمِ بيانات الدورات برمز من 4 إلى 6 أرقام يُطلب عند فتح التطبيق.') + '</p>' +
       (settings.pinHash ? '<div class="grid2"><button class="btn-sec press" data-act="pin-change">تغيير الرمز</button><button class="btn-sec press" data-act="pin-off">إيقاف القفل</button></div>' : '<button class="btn-main press" data-act="pin-on">تفعيل القفل برمز</button>') + '</div>' +
-      '<div class="panel"><h2>عن التطبيق</h2><p class="note">وثيق — أرشيف الدورات الذكي، الإصدار 3.8<br>مركز التعليم المستمر · شعبة التدريب · جامعة الأنبار<br>م.م.تيسير سمير الراوي</p></div>' +
+      '<div class="panel"><h2>عن التطبيق</h2><p class="note">وثيق — أرشيف الدورات الذكي، الإصدار 3.9<br>مركز التعليم المستمر · شعبة التدريب · جامعة الأنبار<br>م.م.تيسير سمير الراوي</p></div>' +
       '</div></div>';
   }
 
@@ -825,20 +825,37 @@
   function loadImg(file) {
     return new Promise(function (res, rej) { var u = URL.createObjectURL(file), im = new Image(); im.onload = function () { res(im); }; im.onerror = function () { rej(new Error('تعذّر فتح الصورة')); }; im.src = u; });
   }
+  function pickQR(list) {
+    /* في الكتاب رمزان: رمز قائمة المشاركين (يمين الصفحة) ورمز التذييل (أسفلها) — نختار رمز الأسماء */
+    var uniq = []; list.forEach(function (c) { if (c && c.t && !uniq.some(function (u) { return u.t === c.t; })) uniq.push(c); });
+    var score = function (c) { var t = c.t.trim(); return (sheetInfo(t) ? 100 : 0) + (namesFromText(t).length > 1 ? 60 : 0) + (c.y != null && c.y < 0.85 ? 10 : 0) - (c.y != null && c.y >= 0.85 ? 30 : 0); };
+    uniq.sort(function (a, b) { return score(b) - score(a); });
+    return uniq.length ? uniq[0].t : null;
+  }
   function decodeQR(file) {
     return loadImg(file).then(function (im) {
-      var tryBD = window.BarcodeDetector ? new window.BarcodeDetector({ formats: ['qr_code', 'data_matrix', 'pdf417', 'aztec', 'code_128'] }).detect(im).then(function (r) { return r && r[0] ? r[0].rawValue : null; }, function () { return null; }) : Promise.resolve(null);
-      return tryBD.then(function (v) {
-        if (v || !window.jsQR) return v;
-        var sizes = [1800, 1200, 800, 2600], cv = document.createElement('canvas'), cx = cv.getContext('2d', { willReadFrequently: true });
-        for (var i = 0; i < sizes.length; i++) {
-          var sc = Math.min(1, sizes[i] / Math.max(im.width, im.height));
-          cv.width = Math.round(im.width * sc); cv.height = Math.round(im.height * sc);
-          cx.drawImage(im, 0, 0, cv.width, cv.height);
-          var d = cx.getImageData(0, 0, cv.width, cv.height), r = window.jsQR(d.data, cv.width, cv.height, { inversionAttempts: 'attemptBoth' });
-          if (r && r.data) return r.data;
-        }
-        return null;
+      var W = im.width, H = im.height, found = [];
+      var bd = window.BarcodeDetector ? new window.BarcodeDetector({ formats: ['qr_code'] }).detect(im).then(function (r) {
+        (r || []).forEach(function (x) { var bb = x.boundingBox || {}; found.push({ t: x.rawValue, y: H ? (bb.y + bb.height / 2) / H : null }); });
+      }, function () {}) : Promise.resolve();
+      return bd.then(function () {
+        if (found.some(function (c) { return sheetInfo(c.t) || namesFromText(c.t).length > 1; }) || !window.jsQR) return pickQR(found);
+        var cv = document.createElement('canvas'), cx = cv.getContext('2d', { willReadFrequently: true });
+        var scan = function (x0, y0, w0, h0, max) {
+          var sc = Math.min(2.5, max / Math.max(w0, h0));
+          cv.width = Math.round(w0 * sc); cv.height = Math.round(h0 * sc);
+          cx.imageSmoothingEnabled = true; cx.drawImage(im, x0, y0, w0, h0, 0, 0, cv.width, cv.height);
+          var r = window.jsQR(cx.getImageData(0, 0, cv.width, cv.height).data, cv.width, cv.height, { inversionAttempts: 'attemptBoth' });
+          if (r && r.data) { var cy = r.location ? (y0 + (r.location.topLeftCorner.y + r.location.bottomLeftCorner.y) / 2 / sc) / H : (y0 + h0 / 2) / H; found.push({ t: r.data, y: cy }); return r.data; }
+          return null;
+        };
+        var good = function () { return found.some(function (c) { return sheetInfo(c.t) || namesFromText(c.t).length > 1; }); };
+        /* 1) الصفحة دون التذييل  2) النصف الأيمن من وسط الصفحة  3) مربعات متداخلة  4) الصفحة كاملة */
+        var regions = [[0, 0, W, H * 0.84, 1800], [W * 0.45, H * 0.3, W * 0.55, H * 0.55, 1400]];
+        for (var gy = 0; gy < 3; gy++) for (var gx = 0; gx < 2; gx++) regions.push([gx * W * 0.45, gy * H * 0.28, W * 0.55, H * 0.44, 1400]);
+        regions.push([0, 0, W, H, 2000]);
+        for (var k = 0; k < regions.length && !good(); k++) scan.apply(null, regions[k]);
+        return pickQR(found);
       });
     });
   }
