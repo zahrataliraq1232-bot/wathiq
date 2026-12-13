@@ -475,13 +475,19 @@
       '<div class="g t"><span>∑</span><b>' + (g.m + g.f + g.u) + '</b><small>المجموع' + (g.u ? ' · ' + g.u + ' بلا تحديد' : '') + '</small></div></div>';
     var tot = g.m + g.f + g.u;
     if (tot && num(c.att) && tot !== num(c.att)) h += '<p class="note warn">مجموع الأسماء (' + tot + ') لا يساوي عدد الحضور (' + num(c.att) + ').</p>';
+    P.forEach(function (x) { if (x.g !== 'm' && x.g !== 'f') x.g = guessGender(x.n); });
+    g = gCount(c);
     if (P.length) h += '<div class="plist">' + P.map(function (x, i) {
+      return '<div class="prow"><span class="pn">' + (i + 1) + '</span><span class="pnm">' + esc(x.n) + (x.w ? '<small>' + esc(x.w) + '</small>' : '') + '</span>' +
+        '<button class="gl ' + x.g + ' press" data-pflip="' + i + '" aria-label="تغيير جنس ' + esc(x.n) + '">' + (x.g === 'm' ? '♂ ذكر' : '♀ أنثى') + '</button></div>';
+    }).join('') + '</div>';
+    if (false) h += '<div>' + P.map(function (x, i) {
       var open = x.g === '?' || state.pedit === i;
       return '<div class="prow' + (x.g === '?' ? ' dbt' : '') + '"><span class="pn">' + (i + 1) + '</span><button class="pnm press" data-pedit="' + i + '" aria-label="تعديل جنس ' + esc(x.n) + '">' + esc(x.n) + (x.w ? '<small>' + esc(x.w) + '</small>' : '') + '</button>' +
         (open ? '<span class="gpick"><button class="press m" data-pset="' + i + ':m">ذكر</button><button class="press f" data-pset="' + i + ':f">أنثى</button></span>'
           : '<span class="gl ' + x.g + '">' + (x.g === 'm' ? 'ذكر' : 'أنثى') + '</span>') + '</div>';
     }).join('') + '</div>';
-    if (P.length) h += '<p class="note">اضغط على أي اسم لتغيير تصنيفه.</p>';
+    if (P.length) h += '<p class="note">صُنّفت الأسماء تلقائياً — اضغط على «ذكر» أو «أنثى» بجانب أي اسم لتغييره.</p>';
     h += '<div class="p-acts">' + (hasImg ? '<button class="btn-sec press" data-act="qr-letter" style="margin:0">' + (P.length ? '🔄 إعادة قراءة الأسماء من رمز الكتاب' : 'قراءة الأسماء من رمز QR في صورة الكتاب') + '</button>' : '<p class="note">تُقرأ أسماء الحضور تلقائياً من رمز QR عند تصوير الكتاب.</p>') +
       (c.sheet ? '<button class="btn-sec press" data-act="parts-sync" style="margin:0">🔄 إعادة قراءة الأسماء من الجدول المرتبط</button>' : '') +
       '<button class="mini-link press" data-act="names-file">أو استيراد ملف Excel لأسماء الحضور من الموبايل</button>' +
@@ -617,7 +623,7 @@
       '<button class="btn-sec press" data-act="export" style="width:100%">تصدير Excel</button></div>' +
       '<div class="panel"><h2>قفل التطبيق</h2><p class="note">' + (settings.pinHash ? 'القفل مفعّل: يُطلب الرمز عند فتح التطبيق، وبعد دقيقة من الخروج منه.' : 'احمِ بيانات الدورات برمز من 4 إلى 6 أرقام يُطلب عند فتح التطبيق.') + '</p>' +
       (settings.pinHash ? '<div class="grid2"><button class="btn-sec press" data-act="pin-change">تغيير الرمز</button><button class="btn-sec press" data-act="pin-off">إيقاف القفل</button></div>' : '<button class="btn-main press" data-act="pin-on">تفعيل القفل برمز</button>') + '</div>' +
-      '<div class="panel"><h2>عن التطبيق</h2><p class="note">وثيق — أرشيف الدورات الذكي، الإصدار 4.0<br>مركز التعليم المستمر · شعبة التدريب · جامعة الأنبار<br>م.م.تيسير سمير الراوي</p></div>' +
+      '<div class="panel"><h2>عن التطبيق</h2><p class="note">وثيق — أرشيف الدورات الذكي، الإصدار 4.1<br>مركز التعليم المستمر · شعبة التدريب · جامعة الأنبار<br>م.م.تيسير سمير الراوي</p></div>' +
       '</div></div>';
   }
 
@@ -817,7 +823,8 @@
     return (Array.isArray(r && r.participants) ? r.participants : []).map(function (x) {
       if (typeof x === 'string') return { n: x.trim(), g: '?' };
       var g = String(x.gender || x.g || '?').toLowerCase(); g = g[0] === 'm' || g === 'ذ' ? 'm' : g[0] === 'f' || g === 'أ' ? 'f' : '?';
-      return { n: String(x.name || x.n || '').trim(), g: g };
+      var nm = String(x.name || x.n || '').trim();
+      return { n: nm, g: g === '?' ? guessGender(nm) : g };
     }).filter(function (x) { return x.n; });
   }
   function gCount(c) {
@@ -1006,6 +1013,7 @@
       var need = fresh.filter(function (x) { return x.g === '?'; }).map(function (x) { return x.n; });
       return (need.length ? genderize(need) : Promise.resolve([])).then(function (G) {
         G.forEach(function (g) { var x = fresh.find(function (f) { return f.n === g.n; }); if (x) x.g = g.g; });
+        fresh.forEach(function (x) { if (x.g !== 'm' && x.g !== 'f') x.g = guessGender(x.n); });
         if (state.draft !== d) return 0;
         d.parts = (d.parts || []).concat(fresh);
         if (!num(d.att) || num(d.att) < d.parts.length) d.att = String(d.parts.length);
@@ -1013,8 +1021,27 @@
       });
     }
   }
+  /* ---------- تحديد الجنس من الاسم العربي (محلياً) ---------- */
+  var F_NAMES = ('فاطمه زينب مريم ساره نور هدي الاء علا عذراء دعاء اسراء اسيا ميساء ذكري اسيل رغد شهد رنا ريم رشا لمي دينا هبه سجي تبارك نبا رسل زهراء فرح بان ورود وسن ناديه سهاد ابتهال بيداء شيماء لمياء هيفاء عبير اخلاص ايمان حنان جنان افنان وجدان سوسن شذي غاده ميس مها نهي هاله رحاب رباب ازهار امل تغريد حلا حوراء خديجه خلود دلال رواء زينه سحر سعاد سلوي سميره سهي شروق صبا ضحي عائشه عايشه عبله عفاف غدير فاتن فدوي لبني لقاء لينا ماجده مروه منار مني مياده نجلاء نسرين نغم نوال هديل هناء وداد ولاء يسري ياسمين اسماء بشري تقي جيهان رفل روان سري شيرين علياء عهود ندي هيام وئام الق وفاء صفاء رجاء سناء نداء ضياء? انتصار ازل ايات اية ايه بتول بلقيس جميله حياه خالده دنيا ذكاء راويه ربا رحمه رقيه رهف ريام زهره زهور سلمي سماح سمر سميه سهام شيماء صابرين ضفاف عالیه عاليه عبيرة غفران فائزه فريال قمر كوثر لبنا لمياء ليلي مها ميسون ناديا نادين نبراس? نجاه نجوي نسمه نهله هاجر هيا ورقاء يقين انعام انوار? اشواق اطياف امنه امنة باسمه بسمه تهاني ثناء جيان حلاء حنين خلود دانه ديما رؤي رزان ريام زمن سرور سوزان سيماء شيماء صبا عروبه غيداء فرقان? لهيب مآب مروج ميعاد نبأ نسيبه هبه هند وسام? ولاء').split(' ').filter(function (x) { return x && x.indexOf('?') < 0; });
+  var M_EXC = ('حمزه اسامه عبيده طلحه عطيه معاويه قتيبه عروه جبله خليفه علاء ضياء بهاء زكرياء مصطفي موسي عيسي يحيي مرتضي مجتبي مثني مرتجي هادي').split(' ');
+  function normAr(x) { return String(x || '').replace(/[\u064B-\u0652\u0640]/g, '').replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').trim(); }
+  function guessGender(name) {
+    var raw = String(name || '').trim();
+    if (/^(السيده|السيدة|الست|الانسه|الآنسة|الانسة|الدكتوره|الدكتورة|المهندسه|المهندسة|الاستاذه|الأستاذة|المدرسه|المدرسة|السيدات)\s/.test(raw)) return 'f';
+    var t = normAr(raw).split(/\s+/).filter(function (w) { return !/\./.test(w) && !/^(د|م|ا|أ|السيد|الدكتور|المهندس|الاستاذ|المدرس|الحاج|الشيخ|ست|السيده|الست)$/.test(w); });
+    var f = t[0] || ''; if (!f) return 'm';
+    if (f === 'عبد' || f.indexOf('عبد') === 0 || f === 'ابو') return 'm';
+    if (f === 'ام') return 'f';
+    var b = f.indexOf('ال') === 0 && f.length > 4 ? f.slice(2) : f;
+    if (F_NAMES.indexOf(f) >= 0 || F_NAMES.indexOf(b) >= 0) return 'f';
+    if (M_EXC.indexOf(f) >= 0 || M_EXC.indexOf(b) >= 0) return 'm';
+    if (/ه$/.test(b) && b.length > 2) return 'f';
+    if (/اء$/.test(b) && b.length > 3) return 'f';
+    if (/ي$/.test(b) && /^(هد|مني|سلم|ليل|نه|لبن|بشر|ذكر|سلو|رو|ند|شذ|فدو|نجو|يسر|ضح|تق|سج|لم)/.test(b)) return 'f';
+    return 'm';
+  }
   function genderize(names) {
-    var plain = names.map(function (n) { return { n: n, g: '?' }; });
+    var plain = names.map(function (n) { return { n: n, g: guessGender(n) }; });
     if (settings.provider !== 'gemini' || !settings.geminiKey) return Promise.resolve(plain);
     var model = encodeURIComponent(settings.geminiModel || DEFAULT_GEMINI);
     return fetch('https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent', {
@@ -1024,7 +1051,7 @@
     }).then(function (r) { return r.json(); }).then(function (j) {
       var parts = (j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts) || [];
       var got = partsFrom(parseJSON(parts.map(function (x) { return x.text || ''; }).join('')));
-      return names.map(function (n, i) { var m = got.find(function (x) { return x.n === n; }) || got[i]; return { n: n, g: m ? m.g : '?' }; });
+      return names.map(function (n, i) { var m = got.find(function (x) { return x.n === n; }) || got[i]; return { n: n, g: m && m.g !== '?' ? m.g : guessGender(n) }; });
     }).catch(function () { return plain; });
   }
   function addNames(names) {
@@ -1187,6 +1214,7 @@
     if (d.kind) { sfx.tap(); state.kind = d.kind; settings.lastKind = d.kind; saveSettings(); render(); return; }
     if (d.dkind) { sfx.tap(); readForm(); state.draft.kind = d.dkind; render(); return; }
     if (d.ktab) { sfx.tap(); state.ktab = d.ktab; render(); return; }
+    if (d.pflip !== undefined) { readForm(); var pf = state.draft.parts[+d.pflip]; if (pf) { pf.g = pf.g === 'm' ? 'f' : 'm'; sfx.tap(); var sy = window.scrollY; render(); window.scrollTo(0, sy); } return; }
     if (d.pset) { readForm(); var ps = d.pset.split(':'), pp = state.draft.parts[+ps[0]]; if (pp) { pp.g = ps[1]; state.pedit = null; sfx.tap(); render(); } return; }
     if (d.pedit !== undefined) { readForm(); state.pedit = state.pedit === +d.pedit ? null : +d.pedit; sfx.tap(); render(); return; }
     if (d.act === 'ftoggle') { sfx.tap(); var fp = document.querySelector('.fpanel'); var op = !fp.classList.contains('open'); fp.classList.toggle('open', op); b.setAttribute('aria-expanded', op); state[state.screen === 'lecturers' ? 'lfopen' : 'fopen'] = op; return; }
