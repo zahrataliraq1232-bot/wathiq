@@ -451,7 +451,14 @@
       '<div class="card-title' + dc('name') + '" id="title-card" style="background:' + t[0] + '"><div class="strip" id="title-strip" style="background:' + t[1] + ';color:' + t[2] + '"><span style="display:flex;gap:6px;align-items:center"><b id="t-cat" class="tag">' + esc(c.cat || 'بدون تصنيف') + '</b><span id="t-fee">' + (c.fee ? '<span class="pill ' + (c.fee === 'مجانية' ? 'free' : 'paid') + '">' + esc(c.fee) + '</span>' : '') + '</span></span><span>' + numDate(c) + '</span></div>' +
       '<label class="sr" for="f-name">اسم الدورة</label><input id="f-name" data-f="name" value="' + esc(c.name) + '" placeholder="' + kname(c, 'اسم الدورة', 'اسم الورشة') + '"></div>' +
       '<div class="sheet s1"><h2>بيانات الكتاب و' + kname(c, 'الدورة', 'الورشة') + '</h2><div class="grid2">' +
-      fields.map(function (f) { return '<div class="frow' + (f[2] ? ' wide' : '') + dc(f[0] === 'lc' ? 'lect' : f[0]) + '"><label for="f-' + f[0] + '">' + f[1] + '</label><input id="f-' + f[0] + '" data-f="' + f[0] + '" value="' + esc(f[0] === 'lc' ? (c.lc === '' && !(c.lect || []).length ? '' : lectCount(c)) : c[f[0]]) + '"></div>'; }).join('') +
+      fields.map(function (f) {
+        var k = f[0], v = k === 'lc' ? (c.lc === '' && !(c.lect || []).length ? '' : String(lectCount(c))) : (c[k] || '');
+        var ctl = '<input id="f-' + k + '" data-f="' + k + '" value="' + esc(v) + '">';
+        if (k === 'num') { var np = numParts(v); ctl = '<input type="hidden" id="f-num" data-f="num" value="' + esc(v) + '"><button class="numf press" data-pick="num" aria-label="تعديل العدد"><b id="v-num">' + esc(np[0] || '—') + '</b><span>' + esc(np[1]) + '</span></button>'; }
+        if (k === 'date' || k === 'cdate') ctl = '<input type="hidden" id="f-' + k + '" data-f="' + k + '" value="' + esc(v) + '"><button class="datef press" data-pick="' + k + '" aria-label="اختيار ' + f[1] + '">' + ICON_CAL + '<span id="v-' + k + '">' + esc(v || 'اختر') + '</span></button>';
+        if (k === 'lc' || k === 'att') ctl = '<input type="hidden" id="f-' + k + '" data-f="' + k + '" value="' + esc(v) + '"><div class="stp"><button class="press" data-step="' + k + ':-1" aria-label="إنقاص">−</button><button class="stv press" data-pick="' + k + '" id="v-' + k + '">' + esc(v || '0') + '</button><button class="press" data-step="' + k + ':1" aria-label="زيادة">+</button></div>';
+        return '<div class="frow' + (f[2] ? ' wide' : '') + dc(k === 'lc' ? 'lect' : k) + '"><label for="f-' + k + '">' + f[1] + '</label>' + ctl + '</div>';
+      }).join('') +
       '</div><label class="sr" for="f-lect">أسماء المحاضرين</label><textarea id="f-lect" rows="' + Math.max(2, (c.lect || []).length + 1) + '" class="lect' + dc('lect') + '" data-f="lect" placeholder="أسماء المحاضرين — اسم في كل سطر">' + esc((c.lect || []).join('\n')) + '</textarea></div>' +
       partsSheet(c) +
       '<div class="sheet s2"><h2>التصنيف ونوع ' + kname(c, 'الدورة', 'الورشة') + '<small>' + (isNew && c.suggested ? 'اقتراح تلقائي: ' + esc(c.suggested) : 'اختيار يدوي') + '</small></h2>' +
@@ -506,6 +513,71 @@
       if (!txt) { if (d.sheet) return importSheet(d.sheet).then(function (n) { if (!n) toast('القائمة محدّثة'); render(); }); PG.close(); sfx.err(); toast('لم يُقرأ الرمز من الصورة المحفوظة — اختر صورة أوضح للكتاب'); setTimeout(function () { document.getElementById('in-qr').click(); }, 900); return; }
       readQRText(txt);
     }).catch(function (e) { PG.close(); if (e && e.message) { sfx.err(); toast(e.message); } });
+  }
+  var ICON_CAL = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>';
+  function numParts(v) { v = digits(v || ''); var m = v.match(/^\s*(\d+)\s*(.*)$/); if (!m) return ['', v ? v : '/م.ت.م']; var sfx2 = m[2].trim(); return [m[1], sfx2 || '/م.ت.م']; }
+  function setField(k, v) {
+    var h = document.getElementById('f-' + k); if (h) h.value = v;
+    var shown = document.getElementById('v-' + k);
+    if (shown) shown.textContent = k === 'num' ? (numParts(v)[0] || '—') : (v || (k === 'att' || k === 'lc' ? '0' : 'اختر'));
+    var row = shown && shown.closest('.frow'); if (row) row.classList.remove('doubt');
+  }
+  function openSheet(inner, mount) {
+    var wrap = document.createElement('div'); wrap.className = 'psheet';
+    wrap.innerHTML = '<div class="shade"></div><div class="bsheet" role="dialog"><div class="grab"></div>' + inner + '</div>';
+    document.body.appendChild(wrap); sfx.nav();
+    var close = function () { wrap.classList.add('out'); setTimeout(function () { wrap.remove(); }, 220); };
+    wrap.querySelector('.shade').onclick = close;
+    mount(wrap.querySelector('.bsheet'), close);
+  }
+  function makeWheel(el, items, idx, onChange) {
+    el.innerHTML = '<div class="wpad"></div>' + items.map(function (t) { return '<span>' + t + '</span>'; }).join('') + '<div class="wpad"></div>';
+    var H = 44, cur = -1, tmo;
+    var mark = function () { var i = Math.max(0, Math.min(items.length - 1, Math.round(el.scrollTop / H))); if (i !== cur) { cur = i; Array.from(el.querySelectorAll('span')).forEach(function (s2, k) { s2.className = k === i ? 'on' : Math.abs(k - i) === 1 ? 's1' : ''; }); blip(900, 0, 0.008, 0.03); onChange(i); } };
+    el.addEventListener('scroll', function () { mark(); clearTimeout(tmo); tmo = setTimeout(function () { el.scrollTo({ top: cur * H, behavior: 'smooth' }); }, 90); });
+    var api = { set: function (i, smooth) { el.scrollTo({ top: i * H, behavior: smooth ? 'smooth' : 'auto' }); cur = -1; mark(); }, get: function () { return cur; } };
+    requestAnimationFrame(function () { api.set(idx, false); });
+    return api;
+  }
+  var WDAYS = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+  function pickDate(k, title) {
+    var cur = parseDate(document.getElementById('f-' + k).value) || (function () { var t = new Date(); return { y: t.getFullYear(), m: t.getMonth() + 1, d: t.getDate() }; })();
+    var Y0 = Math.min(cur.y, new Date().getFullYear()) - 6, YS = []; for (var y = Y0; y <= Y0 + 14; y++) YS.push(y);
+    var MS = []; for (var m = 1; m <= 12; m++) MS.push(m);
+    var DS = []; for (var d = 1; d <= 31; d++) DS.push(d);
+    var sel = { y: cur.y, m: cur.m, d: cur.d };
+    openSheet('<div class="bsh"><div><b>' + esc(title) + '</b><small id="pk-sub"></small></div><button class="today press">اليوم</button></div>' +
+      '<div class="wheels w3"><div class="wband"></div><div class="whc"><small>اليوم</small><div class="whl" id="wd"></div></div><div class="whc"><small>الشهر</small><div class="whl" id="wm"></div></div><div class="whc"><small>السنة</small><div class="whl" id="wy"></div></div></div>' +
+      '<button class="okb press">تأكيد</button>', function (sh, close) {
+      var dim = function () { return new Date(sel.y, sel.m, 0).getDate(); };
+      var sub = function () { if (sel.d > dim()) { sel.d = dim(); wd.set(sel.d - 1, true); } var w = new Date(sel.y, sel.m - 1, sel.d).getDay(); sh.querySelector('#pk-sub').textContent = WDAYS[w] + ' ' + sel.y + '/' + sel.m + '/' + sel.d; };
+      var wd = makeWheel(sh.querySelector('#wd'), DS, sel.d - 1, function (i) { sel.d = i + 1; sub(); });
+      makeWheel(sh.querySelector('#wm'), MS, sel.m - 1, function (i) { sel.m = i + 1; sub(); });
+      var wy = makeWheel(sh.querySelector('#wy'), YS, Math.max(0, YS.indexOf(sel.y)), function (i) { sel.y = YS[i]; sub(); });
+      var wmApi = null;
+      sh.querySelector('.today').onclick = function () { var t = new Date(); sel = { y: t.getFullYear(), m: t.getMonth() + 1, d: t.getDate() }; wy.set(YS.indexOf(sel.y), true); makeWheel(sh.querySelector('#wm'), MS, sel.m - 1, function (i) { sel.m = i + 1; sub(); }); wd.set(sel.d - 1, true); sub(); };
+      sh.querySelector('.okb').onclick = function () { setField(k, sel.y + '/' + sel.m + '/' + sel.d); sfx.ok(); close(); };
+      sub();
+    });
+  }
+  function pickNum() {
+    var np = numParts(document.getElementById('f-num').value), val = np[0], sufx = np[1];
+    openSheet('<div class="bsh"><div><b>العدد</b><small>اكتب رقم الكتاب فقط — اللاحقة تُضاف تلقائياً</small></div></div><div class="bigv"><b id="nv"></b><span>' + esc(sufx) + '</span></div>' +
+      '<div class="kp">' + ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'c', '0', 'b'].map(function (x) { return '<button class="press' + (x === 'c' || x === 'b' ? ' fn' : '') + '" data-k="' + x + '">' + (x === 'c' ? 'مسح' : x === 'b' ? '⌫' : x) + '</button>'; }).join('') + '</div><button class="okb press">تأكيد</button>', function (sh, close) {
+      var show = function () { sh.querySelector('#nv').textContent = val || '0'; };
+      sh.querySelector('.kp').onclick = function (e) { var b2 = e.target.closest('button'); if (!b2) return; var x = b2.dataset.k; sfx.tap(); if (x === 'c') val = ''; else if (x === 'b') val = val.slice(0, -1); else if (val.length < 8) val += x; show(); };
+      sh.querySelector('.okb').onclick = function () { setField('num', val ? val + sufx : ''); sfx.ok(); close(); };
+      show();
+    });
+  }
+  function pickCount(k, title) {
+    var v = num(document.getElementById('f-' + k).value), MAX = k === 'lc' ? 50 : 500, L = []; for (var i = 0; i <= MAX; i++) L.push(i);
+    openSheet('<div class="bsh"><div><b>' + esc(title) + '</b><small>اسحب العدّاد أو اختر رقماً سريعاً</small></div></div><div class="wheels w1"><div class="wband"></div><div class="whc"><div class="whl" id="wc"></div></div></div>' +
+      '<div class="qk">' + [-10, -1, 1, 10].map(function (q) { return '<button class="press" data-q="' + q + '">' + (q > 0 ? '+' : '−') + Math.abs(q) + '</button>'; }).join('') + '</div><button class="okb press">تأكيد</button>', function (sh, close) {
+      var sel = Math.min(v, MAX), w = makeWheel(sh.querySelector('#wc'), L, sel, function (i) { sel = i; });
+      sh.querySelector('.qk').onclick = function (e) { var b2 = e.target.closest('button'); if (!b2) return; sel = Math.max(0, Math.min(MAX, sel + +b2.dataset.q)); w.set(sel, true); };
+      sh.querySelector('.okb').onclick = function () { setField(k, String(sel)); sfx.ok(); close(); };
+    });
   }
   function fitTA(t) { t.style.height = 'auto'; t.style.height = (t.scrollHeight + 4) + 'px'; }
   function floaters() {
@@ -625,7 +697,7 @@
       '<button class="btn-sec press" data-act="export" style="width:100%">تصدير Excel</button></div>' +
       '<div class="panel"><h2>قفل التطبيق</h2><p class="note">' + (settings.pinHash ? 'القفل مفعّل: يُطلب الرمز عند فتح التطبيق، وبعد دقيقة من الخروج منه.' : 'احمِ بيانات الدورات برمز من 4 إلى 6 أرقام يُطلب عند فتح التطبيق.') + '</p>' +
       (settings.pinHash ? '<div class="grid2"><button class="btn-sec press" data-act="pin-change">تغيير الرمز</button><button class="btn-sec press" data-act="pin-off">إيقاف القفل</button></div>' : '<button class="btn-main press" data-act="pin-on">تفعيل القفل برمز</button>') + '</div>' +
-      '<div class="panel"><h2>عن التطبيق</h2><p class="note">وثيق — أرشيف الدورات الذكي، الإصدار 4.3<br>مركز التعليم المستمر · شعبة التدريب · جامعة الأنبار<br>م.م.تيسير سمير الراوي</p></div>' +
+      '<div class="panel"><h2>عن التطبيق</h2><p class="note">وثيق — أرشيف الدورات الذكي، الإصدار 4.4<br>مركز التعليم المستمر · شعبة التدريب · جامعة الأنبار<br>م.م.تيسير سمير الراوي</p></div>' +
       '</div></div>';
   }
 
@@ -1279,6 +1351,8 @@
     if (d.kind) { sfx.tap(); state.kind = d.kind; settings.lastKind = d.kind; saveSettings(); render(); return; }
     if (d.dkind) { sfx.tap(); readForm(); state.draft.kind = d.dkind; render(); return; }
     if (d.ktab) { sfx.tap(); state.ktab = d.ktab; render(); return; }
+    if (d.pick) { var lbl = (b.closest('.frow') && b.closest('.frow').querySelector('label')) ? b.closest('.frow').querySelector('label').textContent : ''; if (d.pick === 'num') pickNum(); else if (d.pick === 'date' || d.pick === 'cdate') pickDate(d.pick, lbl); else pickCount(d.pick, lbl === 'الحضور' ? 'عدد الحضور' : 'عدد المحاضرين'); return; }
+    if (d.step) { var st2 = d.step.split(':'), he = document.getElementById('f-' + st2[0]); if (he) { setField(st2[0], String(Math.max(0, num(he.value) + +st2[1]))); sfx.tap(); } return; }
     if (d.pflip !== undefined) {
       var pf = state.draft && state.draft.parts && state.draft.parts[+d.pflip];
       if (pf) {
