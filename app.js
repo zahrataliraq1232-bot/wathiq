@@ -497,14 +497,14 @@
   function qrFromLetter() {
     var d = state.draft;
     var src = state.attach ? Promise.resolve(state.attach.full) : (state.screen === 'review' && state.image) ? Promise.resolve(state.image.full) : getImage(d.id);
-    toast('جارٍ قراءة رمز QR من صورة الكتاب…');
+    PG.open().stage(0, 'جارٍ قراءة رمز QR من الكتاب…', 'من صورة الكتاب المحفوظة').creep(14);
     src.then(function (data) {
       if (!data) throw new Error('لا توجد صورة محفوظة لهذا الكتاب');
       return fetch(data).then(function (r) { return r.blob(); });
     }).then(function (blob) { return decodeQR(blob); }).then(function (txt) {
-      if (!txt) { if (d.sheet) return importSheet(d.sheet).then(function (n) { sfx.ok(); toast(n ? 'أُضيف ' + n + ' اسماً' : 'القائمة محدّثة'); render(); }); sfx.err(); toast('لم يُقرأ الرمز من الصورة المحفوظة — اختر صورة أوضح للكتاب'); setTimeout(function () { document.getElementById('in-qr').click(); }, 900); return; }
+      if (!txt) { if (d.sheet) return importSheet(d.sheet).then(function (n) { if (!n) toast('القائمة محدّثة'); render(); }); PG.close(); sfx.err(); toast('لم يُقرأ الرمز من الصورة المحفوظة — اختر صورة أوضح للكتاب'); setTimeout(function () { document.getElementById('in-qr').click(); }, 900); return; }
       readQRText(txt);
-    }).catch(function (e) { sfx.err(); toast(e.message || 'تعذّرت القراءة'); });
+    }).catch(function (e) { PG.close(); if (e && e.message) { sfx.err(); toast(e.message); } });
   }
   function floaters() {
     var D = { doc: 'M6 3h8l4 4v14H6z M14 3v4h4 M9 12h6 M9 16h6', stack: 'M8 3h10v14H8z M5 6v15h11', folder: 'M3 7h6l2 2h10v10H3z', box: 'M3 4h18v5H3z M5 9v11h14V9 M10 13h4', cabinet: 'M5 3h14v18H5z M5 12h14 M10 7h4 M10 16h4', check: 'M6 3h12v18H6z M9 12l2 2 4-4' };
@@ -623,7 +623,7 @@
       '<button class="btn-sec press" data-act="export" style="width:100%">تصدير Excel</button></div>' +
       '<div class="panel"><h2>قفل التطبيق</h2><p class="note">' + (settings.pinHash ? 'القفل مفعّل: يُطلب الرمز عند فتح التطبيق، وبعد دقيقة من الخروج منه.' : 'احمِ بيانات الدورات برمز من 4 إلى 6 أرقام يُطلب عند فتح التطبيق.') + '</p>' +
       (settings.pinHash ? '<div class="grid2"><button class="btn-sec press" data-act="pin-change">تغيير الرمز</button><button class="btn-sec press" data-act="pin-off">إيقاف القفل</button></div>' : '<button class="btn-main press" data-act="pin-on">تفعيل القفل برمز</button>') + '</div>' +
-      '<div class="panel"><h2>عن التطبيق</h2><p class="note">وثيق — أرشيف الدورات الذكي، الإصدار 4.1<br>مركز التعليم المستمر · شعبة التدريب · جامعة الأنبار<br>م.م.تيسير سمير الراوي</p></div>' +
+      '<div class="panel"><h2>عن التطبيق</h2><p class="note">وثيق — أرشيف الدورات الذكي، الإصدار 4.2<br>مركز التعليم المستمر · شعبة التدريب · جامعة الأنبار<br>م.م.تيسير سمير الراوي</p></div>' +
       '</div></div>';
   }
 
@@ -956,13 +956,68 @@
       return { list: list, title: hi > 0 ? rows[0].filter(Boolean).join(' ') : '' };
     }
   }
+  /* ---------- مؤشر التقدم الدائري ---------- */
+  var PG = (function () {
+    var el = null, cur = 0, cap = 0, timer = null, stepI = 0, C1 = 2 * Math.PI * 86, C2 = 2 * Math.PI * 80;
+    var STEPS = ['رمز QR', 'الجدول', 'التصنيف', 'الحفظ'];
+    function draw() {
+      if (!el) return;
+      el.querySelector('.a1').setAttribute('stroke-dasharray', (C1 * cur / 100) + ' ' + C1);
+      el.querySelector('.a2').setAttribute('stroke-dasharray', (C2 * cur / 100) + ' ' + C2);
+      el.querySelector('.pnum').textContent = Math.round(cur);
+      el.querySelector('.ring').setAttribute('aria-valuenow', Math.round(cur));
+      el.querySelector('.psteps').innerHTML = STEPS.map(function (x, i) { return '<span class="' + (i < stepI ? 'done' : i === stepI ? 'on' : '') + '">' + (i < stepI ? '✓ ' : '') + x + '</span>'; }).join('');
+    }
+    var api = {
+      open: function () {
+        if (el) return api;
+        cur = 0; cap = 0; stepI = 0;
+        el = document.createElement('div'); el.className = 'pov'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'جارٍ استدعاء الأسماء');
+        el.innerHTML = '<div class="pcard"><div class="ring" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><svg viewBox="0 0 200 200" aria-hidden="true"><defs><linearGradient id="pgG" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#6A4FE0"/><stop offset=".55" stop-color="#6E8FE8"/><stop offset="1" stop-color="#6FE7DD"/></linearGradient></defs>' +
+          '<circle cx="100" cy="100" r="86" fill="none" stroke="#202A3B" stroke-width="20"/><circle class="a1" cx="100" cy="100" r="86" fill="none" stroke="url(#pgG)" stroke-width="20" stroke-dasharray="0 540"/><circle class="a2" cx="100" cy="100" r="80" fill="none" stroke="rgba(255,255,255,.22)" stroke-width="5" stroke-dasharray="0 540"/></svg>' +
+          '<div class="disc"></div><div class="pn2"><b><span class="pnum">0</span><sup>%</sup></b><i></i></div></div><div class="pstage"></div><div class="psub"></div><div class="psteps"></div></div>';
+        document.body.appendChild(el); draw();
+        timer = setInterval(function () { if (cur < cap) { cur = Math.min(cap, cur + Math.max(0.15, (cap - cur) * 0.06)); draw(); } }, 80);
+        return api;
+      },
+      on: function () { return !!el; },
+      stage: function (i, title, sub) { if (!el) api.open(); stepI = i; el.querySelector('.pstage').textContent = title; el.querySelector('.psub').textContent = sub || ''; draw(); return api; },
+      sub: function (t) { if (el) el.querySelector('.psub').textContent = t; return api; },
+      to: function (v) { cur = Math.max(cur, v); cap = Math.max(cap, v); draw(); return api; },
+      creep: function (v) { cap = Math.max(cap, v); return api; },
+      done: function (sub) {
+        if (!el) return Promise.resolve();
+        stepI = 4; cur = cap = 100; el.querySelector('.pstage').textContent = 'اكتمل الاستدعاء ✓'; el.querySelector('.psub').textContent = sub || ''; draw(); sfx.ok();
+        return new Promise(function (r) { setTimeout(function () { api.close(); r(); }, 1200); });
+      },
+      close: function () { if (timer) clearInterval(timer); timer = null; if (el) { var e = el; e.classList.add('out'); setTimeout(function () { e.remove(); }, 250); } el = null; }
+    };
+    return api;
+  })();
+  function classifyWithProgress(list, from, to) {
+    /* يمرّ على الأسماء اسماً اسماً ويحدّث العدّاد */
+    var i = 0, N = list.length;
+    return new Promise(function (res) {
+      (function step() {
+        var end = Math.min(N, i + Math.max(1, Math.ceil(N / 25)));
+        for (; i < end; i++) { var x = list[i]; if (x.g !== 'm' && x.g !== 'f') x.g = guessGender(x.n); }
+        PG.to(from + (to - from) * (i / (N || 1))).sub(i + ' من ' + N + ' اسماً');
+        if (i < N) setTimeout(step, 28); else res();
+      })();
+    });
+  }
+  function finishNames(d, added) {
+    var g = gCount(d);
+    return PG.done((d.parts || []).length + ' اسماً · ' + g.m + ' ذكور · ' + g.f + ' إناث').then(function () { return added; });
+  }
   function importSheet(url) {
     var info = sheetInfo(url); if (!info) return Promise.reject(new Error('رابط غير مدعوم'));
-    toast('جارٍ جلب أسماء المشاركين من الجدول…');
     state.draft.sheet = url;
+    PG.open().to(15).stage(1, 'جارٍ جلب جدول الأسماء…', 'من Google Sheets').creep(50);
     return fetchSheet(info).then(mergeList, function (e1) {
-      toast('جارٍ قراءة الجدول عبر Gemini…');
+      PG.sub('عبر Gemini').creep(54);
       return geminiSheet(url, info).then(mergeList, function (e2) {
+        PG.close();
         noAccess((e1 && e1.diag || '') + ' | G:' + ((e2 && e2.message) || ''));
         return Promise.reject(new Error(''));
       });
@@ -1011,13 +1066,16 @@
       var fresh = res.list.filter(function (x) { return !have[x.n]; });
       res.list.forEach(function (x) { var o = have[x.n]; if (o) { if (x.w) o.w = x.w; if (x.r) o.r = x.r; if (x.g !== '?') o.g = x.g; } });
       var need = fresh.filter(function (x) { return x.g === '?'; }).map(function (x) { return x.n; });
+      PG.open().to(55).stage(2, 'جارٍ تصنيف الذكور والإناث…', '0 من ' + fresh.length + ' اسماً').creep(78);
       return (need.length ? genderize(need) : Promise.resolve([])).then(function (G) {
         G.forEach(function (g) { var x = fresh.find(function (f) { return f.n === g.n; }); if (x) x.g = g.g; });
-        fresh.forEach(function (x) { if (x.g !== 'm' && x.g !== 'f') x.g = guessGender(x.n); });
-        if (state.draft !== d) return 0;
+        PG.to(80);
+        return classifyWithProgress(fresh, 80, 99);
+      }).then(function () {
+        if (state.draft !== d) { PG.close(); return 0; }
         d.parts = (d.parts || []).concat(fresh);
         if (!num(d.att) || num(d.att) < d.parts.length) d.att = String(d.parts.length);
-        return fresh.length;
+        return finishNames(d, fresh.length);
       });
     }
   }
@@ -1058,37 +1116,39 @@
     var d = state.draft; if (!d) return Promise.resolve(0);
     var have = {}; (d.parts || []).forEach(function (x) { have[x.n] = 1; });
     names = names.filter(function (n) { return !have[n]; });
-    if (!names.length) return Promise.resolve(0);
-    return genderize(names).then(function (P) {
-      if (state.draft !== d) return 0;
+    if (!names.length) { PG.close(); return Promise.resolve(0); }
+    PG.open().to(55).stage(2, 'جارٍ تصنيف الذكور والإناث…', '0 من ' + names.length + ' اسماً').creep(78);
+    var P;
+    return genderize(names).then(function (r) { P = r; PG.to(80); return classifyWithProgress(P, 80, 99); }).then(function () {
+      if (state.draft !== d) { PG.close(); return 0; }
       d.parts = (d.parts || []).concat(P);
       if (!num(d.att) || num(d.att) < d.parts.length) d.att = String(d.parts.length);
-      return P.length;
+      return finishNames(d, P.length);
     });
   }
   function readQR(file) {
     if (!file) return;
-    readForm(); toast('جارٍ قراءة الرمز…');
+    readForm();
+    PG.open().stage(0, 'جارٍ قراءة رمز QR من الكتاب…', 'البحث عن رمز قائمة المشاركين').creep(14);
     decodeQR(file).then(function (txt) {
-      if (!txt) { sfx.err(); toast('لم يُعثر على رمز QR في الصورة — صوّر الكتاب بوضوح'); return; }
+      if (!txt) { PG.close(); sfx.err(); toast('لم يُعثر على رمز QR في الصورة — صوّر الكتاب بوضوح'); return; }
       readQRText(txt);
-    }, function (e) { sfx.err(); toast(e.message); });
+    }, function (e) { PG.close(); sfx.err(); toast(e.message); });
   }
   function readQRText(txt) {
     {
       if (sheetInfo(txt)) {
-        importSheet(txt.trim()).then(function (n) { sfx.ok(); toast(n ? 'أُضيف ' + n + ' اسماً من جدول المشاركين' : 'الأسماء موجودة مسبقاً — تم تحديث بياناتها'); render(); }, function (e) { if (e.message) { sfx.err(); toast(e.message); } });
+        importSheet(txt.trim()).then(function (n) { if (!n) toast('الأسماء موجودة مسبقاً — تم تحديث بياناتها'); render(); }, function (e) { PG.close(); if (e.message) { sfx.err(); toast(e.message); } });
         return;
       }
       if (/^https?:\/\//i.test(txt.trim()) && namesFromText(txt).length === 0) {
-        sfx.err();
+        PG.close(); sfx.err();
         confirmBox('الرمز يحتوي رابطاً وليس قائمة أسماء:\n' + txt.trim() + '\nيمكن فتح الرابط، ثم تصوير صفحة الأسماء بزر «تصوير قائمة الأسماء».', 'فتح الرابط', function () { window.open(txt.trim(), '_blank'); });
         return;
       }
       var names = namesFromText(txt);
-      if (!names.length) { sfx.err(); toast('قُرئ الرمز لكنه لا يحتوي أسماء'); return; }
-      toast('قُرئ ' + names.length + ' اسماً — جارٍ تحديد الذكور والإناث…');
-      addNames(names).then(function (n) { sfx.ok(); toast(n ? 'أُضيف ' + n + ' اسماً من رمز QR' : 'الأسماء موجودة مسبقاً'); render(); });
+      if (!names.length) { PG.close(); sfx.err(); toast('قُرئ الرمز لكنه لا يحتوي أسماء'); return; }
+      addNames(names).then(function (n) { toast(n ? 'أُضيف ' + n + ' اسماً من رمز QR' : 'الأسماء موجودة مسبقاً'); render(); });
     }
   }
   function readParts(file) {
@@ -1118,11 +1178,13 @@
       aiRead(img.full).then(function (r) {
         reading = null; laserStop(); sfx.ok();
         state.draft = draftFrom(r, img); go('review', { silent: true });
+        PG.open().stage(0, 'جارٍ قراءة رمز QR من الكتاب…', 'البحث عن رمز قائمة المشاركين').creep(14);
         decodeQR(file).then(function (txt) {
-          if (txt && sheetInfo(txt)) { importSheet(txt.trim()).then(function (n) { if (n && state.screen === 'review') { toast('جُلبت ' + n + ' أسماء من جدول المشاركين المرتبط برمز QR'); render(); } }, function () { if (state.screen === 'review') render(); }); return; }
+          if (txt && sheetInfo(txt)) { importSheet(txt.trim()).then(function () { if (state.screen === 'review') render(); }, function () { PG.close(); if (state.screen === 'review') render(); }); return; }
           var names = txt ? namesFromText(txt) : [];
-          if (names.length) addNames(names).then(function (n) { if (n && state.screen === 'review') { toast('قُرئت ' + n + ' أسماء من رمز QR في الكتاب'); render(); } });
-        }, function () {});
+          if (names.length) addNames(names).then(function () { if (state.screen === 'review') render(); });
+          else PG.close();
+        }, function () { PG.close(); });
       }, function (e) {
         reading = null; laserStop(); if (state.screen !== 'scan') return; sfx.err();
         confirmBox('تعذّرت القراءة: ' + e.message + '. هل تريد إدخال البيانات يدوياً؟', 'إدخال يدوي', function () { state.draft = draftFrom({}, img); go('review'); }, function () { go('home'); });
@@ -1237,7 +1299,7 @@
       case 'c-push': sfx.tap(); toast('تم رفع ' + cloud.pushAll() + ' دورة'); break;
       case 'attach': sfx.tap(); document.getElementById('in-attach').click(); break;
       case 'manual': state.image = null; state.draft = draftFrom({}, null); go('review'); break;
-      case 'parts-sync': sfx.tap(); readForm(); importSheet(state.draft.sheet).then(function (n) { sfx.ok(); toast(n ? 'أُضيف ' + n + ' اسماً جديداً' : 'القائمة محدّثة'); render(); }, function (e) { if (e.message) { sfx.err(); toast(e.message); } }); break;
+      case 'parts-sync': sfx.tap(); readForm(); importSheet(state.draft.sheet).then(function (n) { if (!n) toast('القائمة محدّثة'); render(); }, function (e) { if (e.message) { sfx.err(); toast(e.message); } }); break;
       case 'names-file': sfx.tap(); document.getElementById('in-names').click(); break;
       case 'qr-letter': sfx.tap(); readForm(); qrFromLetter(); break;
       case 'parts-cam': sfx.shutter(); document.getElementById('in-parts-cam').click(); break;
