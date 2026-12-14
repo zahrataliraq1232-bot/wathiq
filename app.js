@@ -1384,10 +1384,11 @@
         document.body.appendChild(el); sfx.nav();
         var img = el.querySelector('img'), wrap = el.querySelector('.cwrap'), poly = el.querySelector('polygon'), hs = Array.from(el.querySelectorAll('.hd'));
         var stageEl = el.querySelector('.cstage');
-        var fit = function () { var r = stageEl.getBoundingClientRect(), s = Math.min(r.width / im.width, r.height / im.height); img.style.width = Math.round(im.width * s) + 'px'; img.style.height = Math.round(im.height * s) + 'px'; draw(); };
-        var scl = function () { return img.clientWidth / im.width || 1; };
+        var ds = 1;
+        var fit = function () { var r = stageEl.getBoundingClientRect(); if (!r.width || !r.height) { requestAnimationFrame(fit); return; } ds = Math.min(r.width / im.width, r.height / im.height); var w = Math.round(im.width * ds), h = Math.round(im.height * ds); wrap.style.width = w + 'px'; wrap.style.height = h + 'px'; draw(); };
+        var scl = function () { return ds; };
         var draw = function () { var s = scl(); poly.setAttribute('points', q.map(function (p) { return (p[0] * s) + ',' + (p[1] * s); }).join(' ')); hs.forEach(function (h, k) { h.style.left = (q[k][0] * s) + 'px'; h.style.top = (q[k][1] * s) + 'px'; }); };
-        img.onload = fit; img.src = URL.createObjectURL(file);
+        img.src = URL.createObjectURL(file); requestAnimationFrame(fit);
         var drag = -1;
         hs.forEach(function (h, k) { h.addEventListener('pointerdown', function (e) { drag = k; h.setPointerCapture(e.pointerId); e.preventDefault(); }); });
         el.addEventListener('pointermove', function (e) { if (drag < 0) return; var r = wrap.getBoundingClientRect(), s = scl(); q[drag] = [Math.max(0, Math.min(im.width, (e.clientX - r.left) / s)), Math.max(0, Math.min(im.height, (e.clientY - r.top) / s))]; draw(); });
