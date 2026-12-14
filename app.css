@@ -573,3 +573,18 @@ textarea.lect{background:#fff;border:1px solid #E7EBF3;border-inline-start:1px s
 .psteps span.done{background:rgba(127,240,230,.14);color:#7FF0E6}
 .psteps span.on{background:linear-gradient(90deg,#6A5AE0,#5FD4D8);color:#fff}
 .psteps{flex-wrap:nowrap;gap:5px}.psteps span{padding:3px 7px;white-space:nowrap;font-size:10px}
+
+/* ===== v4.3 ===== */
+textarea.lect{min-height:0;resize:none;overflow:hidden}
+.pfold{border-radius:16px;background:#fff;border:1px solid #E7EBF3;overflow:hidden}
+.ptoggle{width:100%;display:flex;align-items:center;gap:10px;border:0;background:#fff;padding:13px 14px;font-family:inherit;font-size:14px;font-weight:700;color:var(--blue);text-align:right}
+.ptoggle span{flex:1}
+.ptoggle i{font-style:normal;font-size:12px;background:#EEF1FB;color:var(--blue);padding:2px 10px;border-radius:99px}
+.ptoggle svg{transition:transform .25s;color:var(--muted)}
+.pfold.open .ptoggle svg{transform:rotate(180deg)}
+.pwrap{display:grid;grid-template-rows:0fr;transition:grid-template-rows .3s ease}
+.pfold.open .pwrap{grid-template-rows:1fr}
+.pin{overflow:hidden;min-height:0}
+.pfold .plist{padding:0 10px 6px}
+.pfold .note{padding:0 12px 10px;margin:0}
+.gl,.gl:active,.prow .press:active{transform:none!important;animation:none!important}

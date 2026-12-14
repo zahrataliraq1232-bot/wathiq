@@ -452,7 +452,7 @@
       '<label class="sr" for="f-name">اسم الدورة</label><input id="f-name" data-f="name" value="' + esc(c.name) + '" placeholder="' + kname(c, 'اسم الدورة', 'اسم الورشة') + '"></div>' +
       '<div class="sheet s1"><h2>بيانات الكتاب و' + kname(c, 'الدورة', 'الورشة') + '</h2><div class="grid2">' +
       fields.map(function (f) { return '<div class="frow' + (f[2] ? ' wide' : '') + dc(f[0] === 'lc' ? 'lect' : f[0]) + '"><label for="f-' + f[0] + '">' + f[1] + '</label><input id="f-' + f[0] + '" data-f="' + f[0] + '" value="' + esc(f[0] === 'lc' ? (c.lc === '' && !(c.lect || []).length ? '' : lectCount(c)) : c[f[0]]) + '"></div>'; }).join('') +
-      '</div><label class="sr" for="f-lect">أسماء المحاضرين</label><textarea id="f-lect" class="lect' + dc('lect') + '" data-f="lect" placeholder="أسماء المحاضرين — اسم في كل سطر">' + esc((c.lect || []).join('\n')) + '</textarea></div>' +
+      '</div><label class="sr" for="f-lect">أسماء المحاضرين</label><textarea id="f-lect" rows="' + Math.max(2, (c.lect || []).length + 1) + '" class="lect' + dc('lect') + '" data-f="lect" placeholder="أسماء المحاضرين — اسم في كل سطر">' + esc((c.lect || []).join('\n')) + '</textarea></div>' +
       partsSheet(c) +
       '<div class="sheet s2"><h2>التصنيف ونوع ' + kname(c, 'الدورة', 'الورشة') + '<small>' + (isNew && c.suggested ? 'اقتراح تلقائي: ' + esc(c.suggested) : 'اختيار يدوي') + '</small></h2>' +
       '<div class="seg two" role="group" aria-label="نوع الدورة">' + FEES.map(function (f) { return '<button class="press' + (c.fee === f ? ' on' : '') + '" data-fee="' + f + '" aria-pressed="' + (c.fee === f) + '">' + f + '</button>'; }).join('') + '</div>' +
@@ -468,6 +468,7 @@
   }
 
   function partsSheet(c) {
+    (c.parts || []).forEach(function (x) { if (x.g !== 'm' && x.g !== 'f') x.g = guessGender(x.n); });
     var P = c.parts || [], g = gCount(c), id = c.id, hasImg = c.hasImage || (state.screen === 'review' && state.image) || state.attach;
     var h = '<div class="sheet s4"><h2>الحضور — ذكور وإناث<small>' + (P.length ? P.length + ' اسماً' : 'من رمز QR في الكتاب') + '</small></h2>';
     h += '<div class="gbox"><div class="g m"><span>♂</span><b>' + (P.length ? g.m : '<input id="f-male" data-f="male" inputmode="numeric" aria-label="عدد الذكور" value="' + esc(c.male || '') + '" placeholder="0">') + '</b><small>ذكور</small></div>' +
@@ -477,17 +478,17 @@
     if (tot && num(c.att) && tot !== num(c.att)) h += '<p class="note warn">مجموع الأسماء (' + tot + ') لا يساوي عدد الحضور (' + num(c.att) + ').</p>';
     P.forEach(function (x) { if (x.g !== 'm' && x.g !== 'f') x.g = guessGender(x.n); });
     g = gCount(c);
-    if (P.length) h += '<div class="plist">' + P.map(function (x, i) {
+    if (P.length) h += '<div class="pfold' + (state.plistOpen ? ' open' : '') + '"><button class="ptoggle press" data-act="ptoggle" aria-expanded="' + !!state.plistOpen + '"><span>قائمة أسماء الحضور</span><i>' + P.length + '</i><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><div class="pwrap"><div class="pin"><div class="plist">' + P.map(function (x, i) {
       return '<div class="prow"><span class="pn">' + (i + 1) + '</span><span class="pnm">' + esc(x.n) + (x.w ? '<small>' + esc(x.w) + '</small>' : '') + '</span>' +
         '<button class="gl ' + x.g + ' press" data-pflip="' + i + '" aria-label="تغيير جنس ' + esc(x.n) + '">' + (x.g === 'm' ? '♂ ذكر' : '♀ أنثى') + '</button></div>';
-    }).join('') + '</div>';
+    }).join('') + '</div><p class="note">صُنّفت الأسماء تلقائياً — اضغط على «ذكر» أو «أنثى» بجانب أي اسم لتغييره.</p></div></div></div>';
     if (false) h += '<div>' + P.map(function (x, i) {
       var open = x.g === '?' || state.pedit === i;
       return '<div class="prow' + (x.g === '?' ? ' dbt' : '') + '"><span class="pn">' + (i + 1) + '</span><button class="pnm press" data-pedit="' + i + '" aria-label="تعديل جنس ' + esc(x.n) + '">' + esc(x.n) + (x.w ? '<small>' + esc(x.w) + '</small>' : '') + '</button>' +
         (open ? '<span class="gpick"><button class="press m" data-pset="' + i + ':m">ذكر</button><button class="press f" data-pset="' + i + ':f">أنثى</button></span>'
           : '<span class="gl ' + x.g + '">' + (x.g === 'm' ? 'ذكر' : 'أنثى') + '</span>') + '</div>';
     }).join('') + '</div>';
-    if (P.length) h += '<p class="note">صُنّفت الأسماء تلقائياً — اضغط على «ذكر» أو «أنثى» بجانب أي اسم لتغييره.</p>';
+
     h += '<div class="p-acts">' + (hasImg ? '<button class="btn-sec press" data-act="qr-letter" style="margin:0">' + (P.length ? '🔄 إعادة قراءة الأسماء من رمز الكتاب' : 'قراءة الأسماء من رمز QR في صورة الكتاب') + '</button>' : '<p class="note">تُقرأ أسماء الحضور تلقائياً من رمز QR عند تصوير الكتاب.</p>') +
       (c.sheet ? '<button class="btn-sec press" data-act="parts-sync" style="margin:0">🔄 إعادة قراءة الأسماء من الجدول المرتبط</button>' : '') +
       '<button class="mini-link press" data-act="names-file">أو استيراد ملف Excel لأسماء الحضور من الموبايل</button>' +
@@ -506,6 +507,7 @@
       readQRText(txt);
     }).catch(function (e) { PG.close(); if (e && e.message) { sfx.err(); toast(e.message); } });
   }
+  function fitTA(t) { t.style.height = 'auto'; t.style.height = (t.scrollHeight + 4) + 'px'; }
   function floaters() {
     var D = { doc: 'M6 3h8l4 4v14H6z M14 3v4h4 M9 12h6 M9 16h6', stack: 'M8 3h10v14H8z M5 6v15h11', folder: 'M3 7h6l2 2h10v10H3z', box: 'M3 4h18v5H3z M5 9v11h14V9 M10 13h4', cabinet: 'M5 3h14v18H5z M5 12h14 M10 7h4 M10 16h4', check: 'M6 3h12v18H6z M9 12l2 2 4-4' };
     var items = [['folder', 78, 8, 50], ['doc', 6, 14, 40], ['box', 82, 26, 44], ['stack', 10, 34, 48], ['cabinet', 74, 46, 42], ['check', 40, 52, 36], ['doc', 48, 20, 30], ['folder', 16, 60, 38], ['box', 30, 72, 34], ['check', 84, 64, 32], ['stack', 60, 80, 38], ['doc', 8, 86, 36], ['cabinet', 70, 92, 34]];
@@ -623,7 +625,7 @@
       '<button class="btn-sec press" data-act="export" style="width:100%">تصدير Excel</button></div>' +
       '<div class="panel"><h2>قفل التطبيق</h2><p class="note">' + (settings.pinHash ? 'القفل مفعّل: يُطلب الرمز عند فتح التطبيق، وبعد دقيقة من الخروج منه.' : 'احمِ بيانات الدورات برمز من 4 إلى 6 أرقام يُطلب عند فتح التطبيق.') + '</p>' +
       (settings.pinHash ? '<div class="grid2"><button class="btn-sec press" data-act="pin-change">تغيير الرمز</button><button class="btn-sec press" data-act="pin-off">إيقاف القفل</button></div>' : '<button class="btn-main press" data-act="pin-on">تفعيل القفل برمز</button>') + '</div>' +
-      '<div class="panel"><h2>عن التطبيق</h2><p class="note">وثيق — أرشيف الدورات الذكي، الإصدار 4.2<br>مركز التعليم المستمر · شعبة التدريب · جامعة الأنبار<br>م.م.تيسير سمير الراوي</p></div>' +
+      '<div class="panel"><h2>عن التطبيق</h2><p class="note">وثيق — أرشيف الدورات الذكي، الإصدار 4.3<br>مركز التعليم المستمر · شعبة التدريب · جامعة الأنبار<br>م.م.تيسير سمير الراوي</p></div>' +
       '</div></div>';
   }
 
@@ -716,6 +718,7 @@
     var tab = ['home', 'archive', 'lecturers', 'stats', 'settings'].indexOf(s) !== -1;
     app.innerHTML = (s === 'scan' ? '' : floaters()) + '<div class="view ' + state.dir + '">' + html + '</div>' + (tab ? navBar(s) : '');
     if (s === 'lecturers') setTimeout(initScrub, 0);
+    Array.from(document.querySelectorAll('textarea.lect')).forEach(fitTA);
     if (s === 'gallery') Array.from(document.querySelectorAll('img[data-lazy]')).forEach(function (im) { getImage(im.getAttribute('data-lazy')).then(function (d) { if (d) im.src = d; }, function () {}); });
     var th = document.getElementById('doc-thumb');
     if (th && !th.getAttribute('src') && state.draft && state.draft.id) getImage(state.draft.id).then(function (d) { if (d) th.src = d; else { var b = th.closest('.doc-img'); if (b) b.outerHTML = '<div class="doc-none"><span>تعذّر العثور على الصورة</span></div>'; } }, function () {});
@@ -1276,7 +1279,17 @@
     if (d.kind) { sfx.tap(); state.kind = d.kind; settings.lastKind = d.kind; saveSettings(); render(); return; }
     if (d.dkind) { sfx.tap(); readForm(); state.draft.kind = d.dkind; render(); return; }
     if (d.ktab) { sfx.tap(); state.ktab = d.ktab; render(); return; }
-    if (d.pflip !== undefined) { readForm(); var pf = state.draft.parts[+d.pflip]; if (pf) { pf.g = pf.g === 'm' ? 'f' : 'm'; sfx.tap(); var sy = window.scrollY; render(); window.scrollTo(0, sy); } return; }
+    if (d.pflip !== undefined) {
+      var pf = state.draft && state.draft.parts && state.draft.parts[+d.pflip];
+      if (pf) {
+        pf.g = pf.g === 'm' ? 'f' : 'm'; sfx.tap();
+        b.className = 'gl ' + pf.g + ' press'; b.textContent = pf.g === 'm' ? '♂ ذكر' : '♀ أنثى';
+        var gc = gCount(state.draft), gb = document.querySelectorAll('.sheet.s4 .gbox b');
+        if (gb.length >= 3) { gb[0].textContent = gc.m; gb[1].textContent = gc.f; gb[2].textContent = gc.m + gc.f + gc.u; }
+      }
+      return;
+    }
+    if (d.act === 'ptoggle') { var pfo = b.closest('.pfold'); var po = !pfo.classList.contains('open'); pfo.classList.toggle('open', po); b.setAttribute('aria-expanded', po); state.plistOpen = po; sfx.tap(); return; }
     if (d.pset) { readForm(); var ps = d.pset.split(':'), pp = state.draft.parts[+ps[0]]; if (pp) { pp.g = ps[1]; state.pedit = null; sfx.tap(); render(); } return; }
     if (d.pedit !== undefined) { readForm(); state.pedit = state.pedit === +d.pedit ? null : +d.pedit; sfx.tap(); render(); return; }
     if (d.act === 'ftoggle') { sfx.tap(); var fp = document.querySelector('.fpanel'); var op = !fp.classList.contains('open'); fp.classList.toggle('open', op); b.setAttribute('aria-expanded', op); state[state.screen === 'lecturers' ? 'lfopen' : 'fopen'] = op; return; }
@@ -1346,6 +1359,7 @@
       var k = e.target.dataset.f === 'lc' ? 'lect' : e.target.dataset.f; state.draft.doubt = state.draft.doubt.filter(function (x) { return x !== k; });
       var box = e.target.closest('.doubt') || (e.target.classList.contains('doubt') ? e.target : null); if (box) box.classList.remove('doubt');
     }
+    if (e.target.id === 'f-lect') fitTA(e.target);
     if (e.target.id === 'lq') { state.lq = e.target.value; document.getElementById('llist').innerHTML = lecRows(lecList()); return; }
     if (e.target.id === 'q') { state.q = e.target.value; document.getElementById('list').innerHTML = listHTML(filtered()); }
   });
