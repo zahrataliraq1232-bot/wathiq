@@ -626,3 +626,26 @@ textarea.lect{min-height:0;resize:none;overflow:hidden}
 .kp button.fn{background:#EEF1FB;font-size:15px;color:#1E3A8A}
 .qk{display:flex;gap:8px;justify-content:center;margin-bottom:12px;direction:ltr}
 .qk button{border:0;padding:8px 16px;border-radius:99px;background:#F3F5FA;font-weight:700;color:#1E3A8A;font-size:14px;font-family:inherit}
+/* v4.5 — مجلدات السنوات، التقارير، القص، حفظ الصورة */
+.yfolders{margin-top:-30px;padding:0 16px 24px;display:grid;grid-template-columns:1fr 1fr;gap:20px 12px}
+.yfolder{position:relative;border:0;border-radius:6px 18px 18px 18px;padding:16px 14px 14px;display:flex;flex-direction:column;align-items:flex-start;gap:4px;color:#fff;font-family:inherit;text-align:right;box-shadow:0 8px 18px rgba(23,47,110,.18);margin-top:10px}
+.yfolder .mf-tab{position:absolute;top:-9px;right:0;width:46%;height:14px;border-radius:8px 8px 0 0;background:inherit;filter:brightness(.9)}
+.yfolder b{font-size:22px;letter-spacing:.5px}.yfolder small{font-size:12px;opacity:.88}
+.seg.per{grid-template-columns:1fr 1fr;background:#EEF2F9}
+.panel h2+.seg{margin-top:8px}
+.rpage.lh .rsum.n5{grid-template-columns:repeat(5,1fr)}
+.rpage tr.sec td{background:#1E3A8A!important;color:#fff;font-weight:700;text-align:right;padding:6px 10px;font-size:12px}
+.rpage tr.sub td{background:#EAF0FF!important;font-weight:700;color:#1E3A8A}
+.viewer .vsave{min-height:48px;padding:0 22px;border:0;border-radius:16px;background:#fff;color:#1E3A8A;font-family:inherit;font-size:14px;font-weight:700;display:flex;align-items:center;gap:8px}
+.cropper{position:fixed;inset:0;z-index:90;background:#0A1230;display:flex;flex-direction:column;padding:calc(12px + var(--safe-top)) 12px calc(12px + var(--safe-bot));gap:10px;color:#fff}
+.cropper .ct{display:flex;flex-direction:column;gap:2px;text-align:right;padding:0 4px}
+.cropper .ct b{font-size:16px}.cropper .ct small{font-size:12px;color:#C7D2FE}
+.cropper .cstage{flex:1;position:relative;display:flex;align-items:center;justify-content:center;touch-action:none;overflow:hidden}
+.cropper .cwrap{position:relative;line-height:0}
+.cropper .cwrap img{max-width:100%;max-height:100%;display:block;user-select:none;-webkit-user-select:none;pointer-events:none}
+.cropper svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.cropper .hd{position:absolute;width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:50%;background:rgba(124,160,255,.25);border:3px solid #7CA0FF;touch-action:none;box-shadow:0 0 0 2px rgba(0,0,0,.25)}
+.cropper .hd::after{content:'';position:absolute;inset:9px;border-radius:50%;background:#fff}
+.cropper .cacts{display:flex;gap:8px}
+.cropper .cacts button{flex:1;min-height:52px;border:0;border-radius:16px;font-family:inherit;font-size:14px;font-weight:700}
+.cropper .c-ok{background:#7CA0FF;color:#0B1220}.cropper .c-skip{background:rgba(255,255,255,.12);color:#fff}.cropper .c-auto{flex:0 0 auto!important;padding:0 14px;background:rgba(255,255,255,.12);color:#fff}
