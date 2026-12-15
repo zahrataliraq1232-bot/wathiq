@@ -6,6 +6,8 @@ on:
 
 permissions:
   contents: write
+  pages: write
+  id-token: write
 
 jobs:
   build:
@@ -16,7 +18,7 @@ jobs:
       - name: Arrange project files
         run: |
           mkdir -p www/css www/js www/img assets scripts signing
-          mv index.html www/
+          mv index.html manifest.json www/
           mv app.css fonts.css www/css/
           mv app.js www/js/
           mv clc-white.png clc.png uoa-white.png uoa.png wathiq-icon.png www/img/
@@ -40,13 +42,18 @@ jobs:
           npm run prepare-web
           npx cap add android
           M=android/app/src/main/AndroidManifest.xml
-          sed -i 's#<uses-permission android:name="android.permission.INTERNET" />#<uses-permission android:name="android.permission.INTERNET" />\n    <uses-permission android:name="android.permission.CAMERA" />#' $M
+          sed -i 's#<uses-permission android:name="android.permission.INTERNET" />#<uses-permission android:name="android.permission.INTERNET" />\n    <uses-permission android:name="android.permission.CAMERA" />\n    <uses-permission android:name="android.permission.VIBRATE" />#' $M
           npx capacitor-assets generate --android --iconBackgroundColor '#1E8FF0' --splashBackgroundColor '#0A1230' || echo "assets skipped"
           npx cap sync android
           node scripts/icons.js
           grep -n "wathiqKey" android/app/build.gradle
           cd android && chmod +x gradlew && ./gradlew assembleDebug --no-daemon
           cp app/build/outputs/apk/debug/app-debug.apk ../wathiq.apk
+
+      - name: Prepare web version (iPhone)
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: www
 
       - uses: actions/upload-artifact@v4
         with:
@@ -58,3 +65,13 @@ jobs:
           tag_name: build-${{ github.run_number }}
           name: Wathiq build ${{ github.run_number }}
           files: wathiq.apk
+
+  iphone:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4
