@@ -105,7 +105,9 @@
         db.enablePersistence().catch(function () {});
         auth = firebase.auth();
         api.ready = true;
+        if (!settings.noGate) gate('wait');
         auth.onAuthStateChanged(function (u) {
+          if (!settings.noGate) gate(u ? null : 'login');
           api.user = u ? (u.email || 'مستخدم') : null;
           if (u) { migrated = false; api.seen = false; listen(); } else { if (unsub) unsub(); unsub = null; api.status = 'off'; }
           paintDot();
@@ -121,6 +123,7 @@
       });
     };
     api.signOut = function () { return auth ? auth.signOut() : Promise.resolve(); };
+    api.reset = function (email) { return auth ? auth.sendPasswordResetEmail(email) : Promise.reject(new Error('غير متوفر')); };
     api.on = function () { return !!(api.ready && api.user); };
     api.put = function (c) { if (!api.on()) return; db.collection('courses').doc(c.id).set(clean(c)).catch(function (e) { toast('تعذّر رفع الدورة: ' + e.message); }); };
     api.del = function (id) { if (!api.on()) return; db.collection('courses').doc(id).delete().catch(function () {}); db.collection('images').doc(id).delete().catch(function () {}); };
@@ -387,11 +390,15 @@
     opts = opts || {};
     var dir = ORDER.indexOf(screen) >= ORDER.indexOf(state.screen) ? 'fwd' : 'back';
     if (!opts.silent) (dir === 'fwd' ? sfx.nav : sfx.back)();
+    state.mem = state.mem || {};
+    if (!opts.back) state.mem[state.screen] = window.scrollY;
     if (state.screen !== 'scan' && screen !== state.screen && !opts.replace) history.push(state.screen);
     if (state.screen === 'scan' && screen !== 'scan') laserStop();
     state.screen = screen; state.dir = dir;
     render();
-    window.scrollTo(0, 0);
+    var y = opts.back && state.mem[screen] ? state.mem[screen] : 0;
+    window.scrollTo(0, y);
+    if (y) requestAnimationFrame(function () { window.scrollTo(0, y); setTimeout(function () { if (Math.abs(window.scrollY - y) > 40) window.scrollTo(0, y); }, 120); });
   }
   function goBack() {
     if (document.getElementById('modal').classList.contains('show')) { document.getElementById('modal').classList.remove('show'); return true; }
@@ -400,7 +407,7 @@
     if (state.screen === 'gallery' && state.gyear) { sfx.back(); state.gyear = null; render(); return true; }
     var prev = history.pop() || 'home';
     if (prev === 'scan' || prev === 'review' && state.screen === 'review') prev = 'home';
-    go(prev, { replace: true });
+    go(prev, { replace: true, back: true });
     return true;
   }
 
@@ -417,7 +424,7 @@
   function pMatch(c, q) { if (!q) return ''; var nq = normAr(q); var p = (c.parts || []).find(function (x) { return normAr(x.n).indexOf(nq) !== -1; }); return p ? p.n : ''; }
   function courseCard(c, q) {
     var t = TONES[c.cat] || TONES['علمي'], pm = pMatch(c, q);
-    return '<button class="course press' + (state.justId === c.id ? ' just' : '') + '" data-edit="' + esc(c.id) + '" style="background:' + t[0] + '">' +
+    return '<button class="course press' + (state.justId === c.id ? ' just' : '') + '" data-edit="' + esc(c.id) + '" style="--tone:' + t[2] + '">' +
       '<span class="strip" style="background:' + t[1] + ';color:' + t[2] + '"><span style="display:flex;gap:6px;align-items:center">' + (isWS(c) ? '<span class="wsbadge">🛠 ورشة</span>' : '') + '<b class="tag">' + catIcon(c.cat) + esc(c.cat || 'بدون تصنيف') + '</b>' +
       (c.fee ? '<span class="pill ' + (c.fee === 'مجانية' ? 'free' : 'paid') + '">' + esc(c.fee) + '</span>' : '') + '</span><span>' + numDate(c) + '</span></span>' +
       '<span class="body"><span class="name">' + esc(c.name || 'دورة بدون اسم') + '</span><span class="meta">' +
@@ -767,7 +774,7 @@
       '<button class="trash-entry press" data-go="trash"><span>🗑</span><div><b>سلة المهملات</b><small>' + (trash.length ? trash.length + ' عنصر · يمكن الاسترجاع خلال ' + TRASH_DAYS + ' يوماً' : 'فارغة') + '</small></div><i>‹</i></button>' +
       '<div class="panel"><h2>قفل التطبيق</h2><p class="note">' + (settings.pinHash ? 'القفل مفعّل: يُطلب الرمز عند فتح التطبيق، وبعد دقيقة من الخروج منه.' : 'احمِ بيانات الدورات برمز من 4 إلى 6 أرقام يُطلب عند فتح التطبيق.') + '</p>' +
       (settings.pinHash ? '<div class="grid2"><button class="btn-sec press" data-act="pin-change">تغيير الرمز</button><button class="btn-sec press" data-act="pin-off">إيقاف القفل</button></div>' : '<button class="btn-main press" data-act="pin-on">تفعيل القفل برمز</button>') + '</div>' +
-      '<div class="panel"><h2>عن التطبيق</h2><p class="note">وثيق — أرشيف الدورات الذكي، الإصدار 4.8<br>مركز التعليم المستمر · شعبة التدريب · جامعة الأنبار<br>م.م.تيسير سمير الراوي</p></div>' +
+      '<div class="panel"><h2>عن التطبيق</h2><p class="note">وثيق — أرشيف الدورات الذكي، الإصدار 4.9<br>مركز التعليم المستمر · شعبة التدريب · جامعة الأنبار<br>م.م.تيسير سمير الراوي</p></div>' +
       '</div></div>';
   }
 
@@ -833,7 +840,10 @@
       var keys = Object.keys(ys).sort(function (a, b) { return (+b || 0) - (+a || 0); });
       return '<div class="screen no-nav">' + subHeader(title, all.length + ' صورة · ' + keys.length + (keys.length === 1 ? ' مجلد' : ' مجلدات') + ' حسب سنة الكتاب') +
         '<div class="yfolders">' + (keys.length ? keys.map(function (y) {
-          return '<button class="yfolder ' + (ws ? 'mf-w' : 'mf-c') + ' press" data-gyear="' + esc(y) + '"><span class="mf-tab"></span><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h6l2 2h10v10H3z"/></svg><b>' + esc(y) + '</b><small>' + ys[y] + ' كتاب</small></button>';
+          var th = all.filter(function (c) { return galYear(c) === y && c.thumb; }).slice(0, 3);
+          var papers = [0, 1, 2].map(function (i) { return '<span class="yf-p p' + i + '">' + (th[i] ? '<img src="' + th[i].thumb + '" alt="">' : '') + '</span>'; }).join('');
+          return '<button class="yfolder ' + (ws ? 'ws' : 'cs') + ' press" data-gyear="' + esc(y) + '" aria-label="مجلد ' + esc(y) + '، ' + ys[y] + ' كتاب" style="--d:' + keys.indexOf(y) * 70 + 'ms"><span class="yf-back"></span><span class="yf-papers">' + papers + '</span>' +
+            '<span class="yf-front"><b>' + esc(y) + '</b><small>' + ys[y] + ' كتاب</small><i aria-hidden="true">‹</i></span></button>';
         }).join('') : '<div class="empty" style="grid-column:1/-1">لا توجد صور ' + (ws ? 'ورش' : 'دورات') + ' بعد</div>') + '</div></div>';
     }
     var L = all.filter(function (c) { return galYear(c) === state.gyear; }).sort(function (a, b) { return (cDate(b) ? cDate(b).key : 0) - (cDate(a) ? cDate(a).key : 0); });
@@ -888,6 +898,33 @@
     if (state.justId) { var jid = state.justId; setTimeout(function () { if (state.justId === jid) state.justId = null; }, 1600); }
   }
 
+  /* ---------- شاشة تسجيل الدخول الإجباري ---------- */
+  function gate(mode) {
+    var g = document.querySelector('.gate');
+    if (!mode) { if (g) { g.classList.add('out'); setTimeout(function () { g.remove(); }, 450); } return; }
+    if (!g) { g = document.createElement('div'); g.className = 'gate'; g.setAttribute('role', 'dialog'); g.setAttribute('aria-modal', 'true'); g.setAttribute('aria-label', 'تسجيل الدخول'); document.body.appendChild(g); }
+    if (g.dataset.mode === mode) return; g.dataset.mode = mode;
+    var top = '<div class="g-top"><div class="g-logos"><img class="c" src="img/clc-white.png" alt="شعار مركز التعليم المستمر"><img class="u" src="img/uoa-white.png" alt="شعار جامعة الأنبار"></div><h1>وثيق</h1><p>أرشيف الدورات الذكي · شعبة التدريب</p></div>';
+    if (mode === 'wait') { g.innerHTML = top + '<div class="g-card g-wait"><span class="g-spin"></span>جارٍ التحقق من الحساب…</div>'; return; }
+    g.innerHTML = top + '<form class="g-card" novalidate><h2>🔒 تسجيل الدخول للمتابعة</h2><p>هذا التطبيق خاص بمركز التعليم المستمر — جامعة الأنبار</p>' +
+      '<label for="g-em">البريد الإلكتروني</label><input id="g-em" type="email" autocomplete="username" inputmode="email" dir="ltr" placeholder="name@example.com" value="' + esc(settings.lastEmail || '') + '">' +
+      '<label for="g-pw">كلمة المرور</label><div class="g-pw"><input id="g-pw" type="password" autocomplete="current-password" dir="ltr" placeholder="••••••••"><button type="button" class="g-eye" aria-label="إظهار كلمة المرور">👁</button></div>' +
+      '<p class="g-err" role="alert"></p><button type="submit" class="g-btn press">دخول</button><button type="button" class="g-fg">نسيت كلمة المرور؟</button></form>' +
+      '<div class="g-note"><span>ℹ️</span><div>لا يوجد تسجيل جديد من هنا — <b>الحسابات يضيفها مسؤول شعبة التدريب فقط</b>. بعد أول دخول يعمل التطبيق حتى دون إنترنت.</div></div>';
+    var f = g.querySelector('form'), em = g.querySelector('#g-em'), pw = g.querySelector('#g-pw'), er = g.querySelector('.g-err'), bt = g.querySelector('.g-btn');
+    g.querySelector('.g-eye').onclick = function () { pw.type = pw.type === 'password' ? 'text' : 'password'; };
+    f.onsubmit = function (e) {
+      e.preventDefault(); er.textContent = '';
+      if (!em.value.trim() || !pw.value) { sfx.err(); er.textContent = 'اكتب البريد وكلمة المرور'; return; }
+      bt.disabled = true; bt.textContent = 'جارٍ الدخول…';
+      cloud.signIn(em.value.trim(), pw.value).then(function () { settings.lastEmail = em.value.trim(); saveSettings(); sfx.ok(); haptic(20); toast('مرحباً — تم تسجيل الدخول والمزامنة مفعّلة'); render(); },
+        function (x) { sfx.err(); haptic(30); er.textContent = x.message; bt.disabled = false; bt.textContent = 'دخول'; g.querySelector('.g-card').classList.remove('shake'); void g.offsetWidth; g.querySelector('.g-card').classList.add('shake'); });
+    };
+    g.querySelector('.g-fg').onclick = function () {
+      var m = em.value.trim(); if (!m) { er.textContent = 'اكتب بريدك أولاً ثم اضغط «نسيت كلمة المرور؟»'; em.focus(); return; }
+      cloud.reset(m).then(function () { er.textContent = ''; toast('أُرسل رابط تعيين كلمة المرور إلى ' + m); }, function () { er.textContent = 'تعذّر الإرسال — تأكد من البريد والاتصال بالإنترنت'; });
+    };
+  }
   function countUp() {
     if (document.querySelector('.splash')) { setTimeout(countUp, 250); return; }
     state.counted = true;
@@ -1692,7 +1729,7 @@
         cloud.signIn(em, pw).then(function () { sfx.ok(); toast('تم تسجيل الدخول — المزامنة مفعّلة'); render(); }, function (er) { sfx.err(); toast(er.message); });
         break;
       }
-      case 'c-logout': confirmBox('تسجيل الخروج يوقف المزامنة على هذا الجهاز، وتبقى البيانات الحالية محفوظة عليه.', 'تسجيل الخروج', function () { cloud.signOut().then(function () { sfx.back(); render(); }); }); break;
+      case 'c-logout': confirmBox('تسجيل الخروج يغلق التطبيق على هذا الجهاز حتى تسجيل الدخول مرة أخرى. البيانات تبقى محفوظة في الأرشيف المشترك.', 'تسجيل الخروج', function () { cloud.signOut().then(function () { sfx.back(); render(); }); }); break;
       case 'c-push': sfx.tap(); toast('تم رفع ' + cloud.pushAll() + ' دورة'); break;
       case 'attach': sfx.tap(); document.getElementById('in-attach').click(); break;
       case 'manual': state.image = null; state.draft = draftFrom({}, null); go('review'); break;
