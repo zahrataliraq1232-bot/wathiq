@@ -3,13 +3,25 @@
   'use strict';
 
   /* ---------- الثوابت ---------- */
-  var CATS = ['علمي', 'إنساني', 'تطبيقي', 'هندسي', 'زراعي', 'طبي'];
+  var CATS = ['علمي', 'إنساني', 'تطبيقي', 'هندسي', 'زراعي', 'طبي', 'قانوني', 'إداري'];
   var FEES = ['مجانية', 'غير مجانية'];
   var TONES = {
     'تطبيقي': ['#D9EEF3', '#BFE2EA', '#0B5563'], 'إنساني': ['#F6EAD9', '#EDD6B6', '#6E4512'],
     'علمي': ['#DCE5F7', '#C3D3F2', '#1E3A8A'], 'هندسي': ['#E4E0F5', '#CFC7EE', '#4A3A8C'],
-    'زراعي': ['#DDF1E2', '#C1E4CB', '#1F5F32'], 'طبي': ['#F6E1E6', '#EDC6D0', '#7F1D3A'], 'متعدد': ['#E3E8EF', '#CAD3E0', '#334155']
+    'زراعي': ['#DDF1E2', '#C1E4CB', '#1F5F32'], 'طبي': ['#F6E1E6', '#EDC6D0', '#7F1D3A'], 'قانوني': ['#F3E7D3', '#E6D0AE', '#7A4A0E'], 'إداري': ['#E1ECEF', '#C6DCE1', '#1D4E5C'], 'متعدد': ['#E3E8EF', '#CAD3E0', '#334155']
   };
+  var CI = {
+ 'علمي':'<path d="M9 3h6"/><path d="M10 3v6.5L5.2 17.8A2 2 0 0 0 7 21h10a2 2 0 0 0 1.8-3.2L14 9.5V3"/><path d="M7.5 15h9"/><circle cx="10.5" cy="17.6" r=".6" fill="currentColor"/><circle cx="13.6" cy="18.4" r=".6" fill="currentColor"/>',
+ 'إنساني':'<path d="M12 6.5C10.3 5 7.8 4.4 4 4.6v13c3.8-.2 6.3.4 8 1.9 1.7-1.5 4.2-2.1 8-1.9v-13c-3.8-.2-6.3.4-8 1.9z"/><path d="M12 6.5v13"/>',
+ 'تطبيقي':'<circle cx="12" cy="12" r="3"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7"/><circle cx="12" cy="12" r="6.6"/>',
+ 'هندسي':'<path d="M3.5 20.5 20.5 3.5v17z"/><path d="M15.5 20.5v-5h5"/><path d="M8 16l1.2 1.2M11 13l1.2 1.2M14 10l1.2 1.2"/>',
+ 'زراعي':'<path d="M12 21V8"/><path d="M12 8c0-2.5 1.2-4.2 3-5 .3 2.4-.8 4.3-3 5z"/><path d="M12 12.5c-2.6.2-4.4-1-5.2-3 2.4-.4 4.3.6 5.2 3zM12 12.5c2.6.2 4.4-1 5.2-3-2.4-.4-4.3.6-5.2 3zM12 17c-2.6.2-4.4-1-5.2-3 2.4-.4 4.3.6 5.2 3zM12 17c2.6.2 4.4-1 5.2-3-2.4-.4-4.3.6-5.2 3z"/>',
+ 'طبي':'<path d="M6 3.5H5a1.5 1.5 0 0 0-1.5 1.5v4a5 5 0 0 0 10 0V5A1.5 1.5 0 0 0 12 3.5h-1"/><path d="M8.5 14v1.5a5 5 0 0 0 10 0V13"/><circle cx="18.5" cy="11" r="2"/>',
+ 'قانوني':'<path d="M12 3.5v17M7.5 20.5h9M5 6.5h14"/><path d="M12 5l0 0"/><path d="M6 6.5 3 13a3 3 0 0 0 6 0zM18 6.5 15 13a3 3 0 0 0 6 0z"/>',
+ 'إداري':'<rect x="3" y="7.5" width="18" height="12.5" rx="2"/><path d="M9 7.5V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5v2"/><path d="M3 12.5h18"/><path d="M10.5 12.5v1.5h3v-1.5"/>'
+};
+  function catIcon(c,sz){var p=CI[c];if(!p)return '';return '<svg class="ci" width="'+(sz||15)+'" height="'+(sz||15)+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+p+'</svg>';}
+
   var MONTHS = ['', 'كانون الثاني', 'شباط', 'آذار', 'نيسان', 'أيار', 'حزيران', 'تموز', 'آب', 'أيلول', 'تشرين الأول', 'تشرين الثاني', 'كانون الأول'];
   var DEFAULT_MODEL = 'claude-sonnet-5-5';
   var DEFAULT_GEMINI = 'gemini-3.6-flash';
@@ -369,7 +381,7 @@
 
   /* ---------- التنقل ---------- */
   var ORDER = ['home', 'gallery', 'scan', 'review', 'archive', 'stats', 'lecturers', 'lecturer', 'report', 'settings', 'trash', 'edit'];
-  var state = { kind: settings.lastKind === 'ws' ? 'ws' : 'course', ktab: 'all', lsort: 'count', lq: '', ltitle: 'الكل', lmin: false, rtype: 'month', screen: 'home', dir: 'fwd', filter: 'الكل', q: '', draft: null, editId: null, image: null, year: 'all', month: 'all', sort: 'new', lecturer: null, compact: !!settings.compact };
+  var state = { kind: settings.lastKind === 'ws' ? 'ws' : 'course', ktab: 'all', lsort: 'count', lq: '', ltitle: 'الكل', lmin: false, rtype: 'month', screen: 'home', dir: 'fwd', filter: 'الكل', q: '', draft: null, editId: null, image: null, year: 'all', month: 'all', sort: 'arch', lecturer: null, compact: !!settings.compact };
   var history = [];
   function go(screen, opts) {
     opts = opts || {};
@@ -406,7 +418,7 @@
   function courseCard(c, q) {
     var t = TONES[c.cat] || TONES['علمي'], pm = pMatch(c, q);
     return '<button class="course press' + (state.justId === c.id ? ' just' : '') + '" data-edit="' + esc(c.id) + '" style="background:' + t[0] + '">' +
-      '<span class="strip" style="background:' + t[1] + ';color:' + t[2] + '"><span style="display:flex;gap:6px;align-items:center">' + (isWS(c) ? '<span class="wsbadge">🛠 ورشة</span>' : '') + '<b class="tag">' + esc(c.cat || 'بدون تصنيف') + '</b>' +
+      '<span class="strip" style="background:' + t[1] + ';color:' + t[2] + '"><span style="display:flex;gap:6px;align-items:center">' + (isWS(c) ? '<span class="wsbadge">🛠 ورشة</span>' : '') + '<b class="tag">' + catIcon(c.cat) + esc(c.cat || 'بدون تصنيف') + '</b>' +
       (c.fee ? '<span class="pill ' + (c.fee === 'مجانية' ? 'free' : 'paid') + '">' + esc(c.fee) + '</span>' : '') + '</span><span>' + numDate(c) + '</span></span>' +
       '<span class="body"><span class="name">' + esc(c.name || 'دورة بدون اسم') + '</span><span class="meta">' +
       '<span><small>' + kname(c, 'تاريخ الدورة', 'تاريخ الورشة') + '</small>' + esc(c.cdate || '—') + '</span><span><small>المحاضرون</small>' + lectCount(c) + '</span><span><small>الحضور' + (function () { var g = gCount(c); return g.m || g.f ? ' ♂' + g.m + ' ♀' + g.f : ''; })() + '</small>' + esc(c.att || '0') + '</span></span>' +
@@ -416,7 +428,7 @@
   }
   function courseRow(c, q) {
     var t = TONES[c.cat] || TONES['علمي'], pm = pMatch(c, q);
-    return '<button class="crow press' + (state.justId === c.id ? ' just' : '') + '" data-edit="' + esc(c.id) + '" style="--cb:' + t[2] + '"><span class="cn"><b>' + (isWS(c) ? '🛠 ' : '') + esc(c.name || 'بدون اسم') + '</b>' + (pm ? '<small>👤 ' + esc(pm) + '</small>' : '') + '</span><span class="cd">' + esc(c.cdate || c.date || '—') + '</span><span class="ca">' + num(c.att) + '<small>حضور</small></span>' + (missing(c).length ? '<i class="cm" title="بيانات ناقصة">!</i>' : '') + '</button>';
+    return '<button class="crow press' + (state.justId === c.id ? ' just' : '') + '" data-edit="' + esc(c.id) + '" style="--cb:' + t[2] + '"><span class="cic" style="color:' + t[2] + ';background:' + t[0] + '">' + (catIcon(c.cat, 18) || '•') + '</span><span class="cn"><b>' + (isWS(c) ? '🛠 ' : '') + esc(c.name || 'بدون اسم') + '</b>' + (pm ? '<small>👤 ' + esc(pm) + '</small>' : '') + '</span><span class="cd">' + esc(c.cdate || c.date || '—') + '</span><span class="ca">' + num(c.att) + '<small>حضور</small></span>' + (missing(c).length ? '<i class="cm" title="بيانات ناقصة">!</i>' : '') + '</button>';
   }
   function glyphSVG() {
     return '<svg class="glyph" viewBox="0 0 110 110" aria-hidden="true"><defs><linearGradient id="hmGlow" gradientUnits="userSpaceOnUse" x1="0" y1="-1.8" x2="0" y2="1.6"><stop offset="0" stop-color="#8FB0FF" stop-opacity="0"/><stop offset="1" stop-color="#8FB0FF" stop-opacity=".6"/></linearGradient></defs>' +
@@ -487,7 +499,7 @@
       '<div class="typebar" role="group" aria-label="نوع النشاط"><button class="press' + (!isWS(c) ? ' on' : '') + '" data-dkind="course">📜 دورة</button><button class="press ws' + (isWS(c) ? ' on' : '') + '" data-dkind="ws">🛠 ورشة عمل</button><small>يمكن تغيير النوع هنا</small></div></header>' +
       '<div class="rv-body">' +
       (dz.length ? '<div class="doubt-note" role="note">⚠ راجع الحقول المظللة بالذهبي؛ لم يتأكد التطبيق من قراءتها بدقة.</div>' : '') +
-      '<div class="card-title' + dc('name') + '" id="title-card" style="background:' + t[0] + '"><div class="strip" id="title-strip" style="background:' + t[1] + ';color:' + t[2] + '"><span style="display:flex;gap:6px;align-items:center"><b id="t-cat" class="tag">' + esc(c.cat || 'بدون تصنيف') + '</b><span id="t-fee">' + (c.fee ? '<span class="pill ' + (c.fee === 'مجانية' ? 'free' : 'paid') + '">' + esc(c.fee) + '</span>' : '') + '</span></span><span>' + numDate(c) + '</span></div>' +
+      '<div class="card-title' + dc('name') + '" id="title-card" style="background:' + t[0] + '"><div class="strip" id="title-strip" style="background:' + t[1] + ';color:' + t[2] + '"><span style="display:flex;gap:6px;align-items:center"><b id="t-cat" class="tag">' + catIcon(c.cat) + esc(c.cat || 'بدون تصنيف') + '</b><span id="t-fee">' + (c.fee ? '<span class="pill ' + (c.fee === 'مجانية' ? 'free' : 'paid') + '">' + esc(c.fee) + '</span>' : '') + '</span></span><span>' + numDate(c) + '</span></div>' +
       '<label class="sr" for="f-name">اسم الدورة</label><input id="f-name" data-f="name" value="' + esc(c.name) + '" placeholder="' + kname(c, 'اسم الدورة', 'اسم الورشة') + '"></div>' +
       (function () { var dp = dupOf(c); return dp ? '<button class="dup-bar press" data-dupopen="' + esc(dp.id) + '"><b>⚠ هذا الكتاب مؤرشف من قبل</b><span>العدد ' + esc(numParts(dp.num)[0]) + ' · «' + esc(dp.name || 'بدون اسم') + '» — اضغط لفتح النسخة المؤرشفة</span></button>' : ''; })() +
       '<div class="sheet s1"><h2>بيانات الكتاب و' + kname(c, 'الدورة', 'الورشة') + '</h2><div class="grid2">' +
@@ -503,13 +515,13 @@
       partsSheet(c) +
       '<div class="sheet s2"><h2>التصنيف ونوع ' + kname(c, 'الدورة', 'الورشة') + '<small>' + (isNew && c.suggested ? 'اقتراح تلقائي: ' + esc(c.suggested) : 'اختيار يدوي') + '</small></h2>' +
       '<div class="seg two" role="group" aria-label="نوع الدورة">' + FEES.map(function (f) { return '<button class="press' + (c.fee === f ? ' on' : '') + '" data-fee="' + f + '" aria-pressed="' + (c.fee === f) + '">' + f + '</button>'; }).join('') + '</div>' +
-      '<div class="seg four" role="group" aria-label="التصنيف">' + CATS.map(function (k) { return '<button class="press' + (c.cat === k ? ' on' : '') + '" data-cat="' + k + '" aria-pressed="' + (c.cat === k) + '">' + k + '</button>'; }).join('') + '</div></div>' +
+      '<div class="seg four" role="group" aria-label="التصنيف">' + CATS.map(function (k) { return '<button class="press' + (c.cat === k ? ' on' : '') + '" data-cat="' + k + '" aria-pressed="' + (c.cat === k) + '">' + catIcon(k, 16) + k + '</button>'; }).join('') + '</div></div>' +
       '<div class="sheet s3"><h2>صورة الكتاب الورقي<small>' + (hasImg || state.attach ? 'اضغط للتكبير' : 'غير مرفقة') + '</small></h2>' +
       (hasImg || state.attach ? '<button class="doc-img press" data-act="view-image" aria-label="عرض صورة الكتاب الأصلية"><img id="doc-thumb" alt="صورة كتاب الأمر"' + ((isNew && state.image) ? ' src="' + state.image.preview + '"' : state.attach ? ' src="' + state.attach.preview + '"' : '') + '><span class="zoom-ic">⤢</span></button>' +
         (isNew ? '' : '<button class="btn-sec press" data-act="attach" style="margin:0">استبدال الصورة</button>')
         : '<div class="doc-none"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h8l4 4v14H6z M14 3v4h4 M9 12h6 M9 16h6"/></svg><span>لا توجد صورة محفوظة لهذا الكتاب</span><button class="btn-sec press" data-act="attach" style="margin:0">إرفاق صورة الكتاب</button></div>') +
       '</div>' +
-      (!isNew && (c.lastBy || c.updatedAt) ? '<p class="lastby">✎ آخر تعديل: <b>' + esc(c.lastBy || 'هذا الجهاز') + '</b> — ' + new Date(c.lastAt || c.updatedAt).toLocaleString('ar-IQ-u-nu-latn', { year: 'numeric', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) + '</p>' : '') +
+      (!isNew && (c.lastAt || c.updatedAt) > 1e12 ? '<p class="lastby">✎ آخر تعديل: <b>' + esc(c.lastBy || 'هذا الجهاز') + '</b> — ' + new Date(c.lastAt || c.updatedAt).toLocaleString('ar-IQ-u-nu-latn', { year: 'numeric', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) + '</p>' : '') +
       (isNew ? '' : '<button class="btn-danger press" data-act="delete" style="margin:12px 0 0">🗑 نقل ' + kname(c, 'الدورة', 'الورشة') + ' إلى سلة المهملات</button>') +
       '</div><div class="foot"><button class="btn-main press" data-act="save">' + ICON.check + (isNew ? 'حفظ في الأرشيف' : 'حفظ التعديلات') + '</button>' +
       '<button class="btn-sec press" data-act="' + (isNew ? 'rescan' : 'back') + '">' + (isNew ? 'إعادة المسح' : 'إلغاء') + '</button></div></div>';
@@ -604,10 +616,12 @@
   }
   function pickNum() {
     var np = numParts(document.getElementById('f-num').value), val = np[0], sufx = np[1];
-    openSheet('<div class="bsh"><div><b>العدد</b><small>اكتب رقم الكتاب فقط — اللاحقة تُضاف تلقائياً</small></div></div><div class="bigv"><b id="nv"></b><span>' + esc(sufx) + '</span></div>' +
+    openSheet('<div class="bsh"><div><b>العدد</b><small>اضغط بين الأرقام لوضع المؤشر، ثم أضف أو احذف رقماً</small></div></div><div class="bigv"><b id="nv"></b><span>' + esc(sufx) + '</span></div>' +
       '<div class="kp">' + ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'c', '0', 'b'].map(function (x) { return '<button class="press' + (x === 'c' || x === 'b' ? ' fn' : '') + '" data-k="' + x + '">' + (x === 'c' ? 'مسح' : x === 'b' ? '⌫' : x) + '</button>'; }).join('') + '</div><button class="okb press">تأكيد</button>', function (sh, close) {
-      var show = function () { sh.querySelector('#nv').textContent = val || '0'; };
-      sh.querySelector('.kp').onclick = function (e) { var b2 = e.target.closest('button'); if (!b2) return; var x = b2.dataset.k; sfx.tap(); if (x === 'c') val = ''; else if (x === 'b') val = val.slice(0, -1); else if (val.length < 8) val += x; show(); };
+      var pos = val.length, nv = sh.querySelector('#nv');
+      var show = function () { var h = ''; for (var i = 0; i <= val.length; i++) { if (i === pos) h += '<i class="ncar"></i>'; if (i < val.length) h += '<span data-i="' + i + '">' + val[i] + '</span>'; } nv.innerHTML = val ? h : '<i class="ncar"></i><span class="ph">0</span>'; };
+      nv.onclick = function (e) { var sp = e.target.closest('span[data-i]'); if (!sp) { pos = val.length; show(); return; } var r = sp.getBoundingClientRect(), i = +sp.dataset.i; pos = e.clientX < r.left + r.width / 2 ? i : i + 1; sfx.tap(); show(); };
+      sh.querySelector('.kp').onclick = function (e) { var b2 = e.target.closest('button'); if (!b2) return; var x = b2.dataset.k; sfx.tap(); if (x === 'c') { val = ''; pos = 0; } else if (x === 'b') { if (pos > 0) { val = val.slice(0, pos - 1) + val.slice(pos); pos--; } } else if (val.length < 8) { val = val.slice(0, pos) + x + val.slice(pos); pos++; } show(); };
       sh.querySelector('.okb').onclick = function () { setField('num', val ? val + sufx : ''); sfx.ok(); close(); };
       show();
     });
@@ -630,8 +644,10 @@
     }).join('') + '</div>';
   }
 
+  function archAt(c) { return c.createdAt || c.updatedAt || 0; }
   function sorter(a, b) {
     var da = cDate(a), db = cDate(b);
+    if (state.sort === 'arch') return archAt(b) - archAt(a);
     if (state.sort === 'att') return num(b.att) - num(a.att);
     if (state.sort === 'num') return num(b.num) - num(a.num);
     var ka = da ? da.key : 0, kb = db ? db.key : 0;
@@ -655,21 +671,22 @@
     return '<div class="screen">' +
       '<header class="band" style="display:flex;flex-direction:column;gap:12px"><div class="band-row"><div><h1><img src="img/wathiq-icon.png" alt="" width="34" height="34">الأرشيف</h1><div class="sub">' + courses.filter(function (c) { return !isWS(c); }).length + ' دورة · ' + courses.filter(isWS).length + ' ورش · اضغط للتعديل</div></div>' +
       '<img src="img/clc-white.png" alt="شعار مركز التعليم المستمر" width="50" height="50"></div>' +
-      '<div class="search">' + ICON.search + '<input id="q" type="search" aria-label="بحث" placeholder="ابحث بالاسم أو العدد أو المحاضر أو المشارك" value="' + esc(state.q) + '">' + '<button class="vtog press" data-act="compact" aria-pressed="' + state.compact + '" aria-label="' + (state.compact ? 'عرض البطاقات' : 'عرض مختصر') + '">' + (state.compact ? '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="4" y="4" width="16" height="7" rx="2"/><rect x="4" y="13" width="16" height="7" rx="2"/></svg>' : '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>') + '</button>' + ftog(state.fopen) + '</div>' +
+      '<div class="search">' + ICON.search + '<input id="q" type="search" aria-label="بحث" placeholder="ابحث بالاسم أو العدد أو المحاضر أو المشارك" value="' + esc(state.q) + '">' + '<button class="vtog press" data-act="compact" aria-pressed="' + state.compact + '" aria-label="' + (state.compact ? 'عرض البطاقات' : 'عرض مختصر') + '">' + (state.compact ? '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="4" y="4" width="16" height="7" rx="2"/><rect x="4" y="13" width="16" height="7" rx="2"/></svg>' : '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>') + '</button>' + ftog(state.fopen, [state.ktab !== 'all', state.filter !== 'الكل', state.year !== 'all', state.month !== 'all'].filter(Boolean).length) + '</div>' +
       '<div class="fpanel' + (state.fopen ? ' open' : '') + '"><div class="fin">' +
       '<div class="kind on-band" role="group" aria-label="نوع النشاط">' + [['all', 'الكل', courses.length], ['course', 'الدورات', courses.filter(function (c) { return !isWS(c); }).length], ['ws', 'الورش', courses.filter(isWS).length]].map(function (o) { return '<button class="press' + (o[0] === 'ws' ? ' ws' : '') + (state.ktab === o[0] ? ' on' : '') + '" data-ktab="' + o[0] + '" aria-pressed="' + (state.ktab === o[0]) + '">' + o[1] + ' <i>' + o[2] + '</i></button>'; }).join('') + '</div>' +
-      '<div class="chips">' + ['الكل'].concat(CATS, FEES, ['ناقصة']).map(function (l) { return '<button class="press' + (state.filter === l ? ' on' : '') + '" data-filter="' + l + '">' + l + '</button>'; }).join('') + '</div>' +
+      '<div class="chips">' + ['الكل'].concat(CATS, FEES, ['ناقصة']).map(function (l) { return '<button class="press' + (state.filter === l ? ' on' : '') + '" data-filter="' + l + '">' + catIcon(l, 14) + l + '</button>'; }).join('') + '</div>' +
       '<div class="tools">' + periodSelects('ap') + '<label class="sr" for="sort">الترتيب</label><select id="sort" data-sort="1">' +
-      [['new', 'الأحدث تاريخاً'], ['old', 'الأقدم تاريخاً'], ['att', 'الأكثر حضوراً'], ['num', 'حسب العدد']].map(function (o) { return '<option value="' + o[0] + '"' + (state.sort === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></div></div></div>' +
+      [['arch', 'الأحدث أرشفة'], ['new', 'الأحدث تاريخاً'], ['old', 'الأقدم تاريخاً'], ['att', 'الأكثر حضوراً'], ['num', 'حسب العدد']].map(function (o) { return '<option value="' + o[0] + '"' + (state.sort === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></div></div></div>' +
       fsummary([state.ktab === 'ws' ? 'الورش' : state.ktab === 'course' ? 'الدورات' : '', state.filter !== 'الكل' ? state.filter : '', state.year !== 'all' ? String(state.year) : '', state.month !== 'all' ? MONTHS[state.month] : '']) + '</header>' +
       (function () { var n = courses.filter(function (c) { return missing(c).length; }).length; return n && state.filter !== 'ناقصة' ? '<button class="warn-bar press" data-filter="ناقصة">⚠ ' + n + ' ' + (n === 1 ? 'دورة بياناتها ناقصة' : 'دورات بياناتها ناقصة') + ' — اضغط لعرضها</button>' : ''; })() +
       '<div class="list" id="list">' + listHTML(list) + '</div></div>';
   }
   function listHTML(list) {
-    var q = digits(state.q.trim()), lastK = null, byMonth = state.sort === 'new' || state.sort === 'old';
+    var q = digits(state.q.trim()), lastK = null, byMonth = state.sort === 'new' || state.sort === 'old' || state.sort === 'arch', byArch = state.sort === 'arch';
+    var mk = function (x) { if (byArch) { var at = archAt(x); if (!at) return 0; var dd = new Date(at); return dd.getFullYear() * 100 + dd.getMonth() + 1; } var dx = cDate(x); return dx ? dx.y * 100 + dx.m : 0; };
     var items = list.map(function (c) {
       var h = '';
-      if (byMonth) { var d = cDate(c), k = d ? d.y * 100 + d.m : 0; if (k !== lastK) { lastK = k; var n = list.filter(function (x) { var dx = cDate(x); return (dx ? dx.y * 100 + dx.m : 0) === k; }).length; h = '<div class="mhead"><span>' + (k ? MONTHS[k % 100] + ' ' + Math.floor(k / 100) : 'بدون تاريخ') + '</span><i>' + n + '</i></div>'; } }
+      if (byMonth) { var k = mk(c); if (k !== lastK) { lastK = k; var n = list.filter(function (x) { return mk(x) === k; }).length; h = '<div class="mhead"><span>' + (k ? (byArch ? 'أُرشفت في ' : '') + MONTHS[k % 100] + ' ' + Math.floor(k / 100) : (byArch ? 'تاريخ الأرشفة غير معروف' : 'بدون تاريخ')) + '</span><i>' + n + '</i></div>'; } }
       return h + (state.compact ? courseRow(c, q) : courseCard(c, q));
     }).join('');
     return (list.length ? '<div class="' + (state.compact ? 'clist' : 'cards') + '">' + items + '</div>' : '<div class="empty">' + (courses.length ? 'لا توجد دورات مطابقة' : 'الأرشيف فارغ حالياً') + '</div>') +
@@ -750,7 +767,7 @@
       '<button class="trash-entry press" data-go="trash"><span>🗑</span><div><b>سلة المهملات</b><small>' + (trash.length ? trash.length + ' عنصر · يمكن الاسترجاع خلال ' + TRASH_DAYS + ' يوماً' : 'فارغة') + '</small></div><i>‹</i></button>' +
       '<div class="panel"><h2>قفل التطبيق</h2><p class="note">' + (settings.pinHash ? 'القفل مفعّل: يُطلب الرمز عند فتح التطبيق، وبعد دقيقة من الخروج منه.' : 'احمِ بيانات الدورات برمز من 4 إلى 6 أرقام يُطلب عند فتح التطبيق.') + '</p>' +
       (settings.pinHash ? '<div class="grid2"><button class="btn-sec press" data-act="pin-change">تغيير الرمز</button><button class="btn-sec press" data-act="pin-off">إيقاف القفل</button></div>' : '<button class="btn-main press" data-act="pin-on">تفعيل القفل برمز</button>') + '</div>' +
-      '<div class="panel"><h2>عن التطبيق</h2><p class="note">وثيق — أرشيف الدورات الذكي، الإصدار 4.7<br>مركز التعليم المستمر · شعبة التدريب · جامعة الأنبار<br>م.م.تيسير سمير الراوي</p></div>' +
+      '<div class="panel"><h2>عن التطبيق</h2><p class="note">وثيق — أرشيف الدورات الذكي، الإصدار 4.8<br>مركز التعليم المستمر · شعبة التدريب · جامعة الأنبار<br>م.م.تيسير سمير الراوي</p></div>' +
       '</div></div>';
   }
 
@@ -778,13 +795,13 @@
     });
     return out;
   }
-  function ftog(open) {
-    return '<button class="ftog press" data-act="ftoggle" aria-label="خيارات الفرز والتصفية" aria-expanded="' + !!open + '"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>';
+  function ftog(open, n) {
+    return '<button class="ftog press" data-act="ftoggle" aria-label="خيارات الفرز والتصفية" aria-expanded="' + !!open + '"><span>فلترة</span>' + (n ? '<i>' + n + '</i>' : '') + '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>';
   }
   function fsummary(items, always) {
     items = items.filter(Boolean);
     if (!items.length) return '';
-    return '<button class="fsum press" data-act="ftoggle" aria-label="تعديل الفلتر">' + items.map(function (x) { return '<span>' + esc(x) + '</span>'; }).join('') + '</button>';
+    return '<div class="fsrow"><button class="fsum press" data-act="ftoggle" aria-label="تعديل الفلتر">' + items.map(function (x) { return '<span>' + esc(x) + '</span>'; }).join('') + '</button>' + (always ? '' : '<button class="fclr press" data-act="fclear" aria-label="إلغاء كل الفلاتر">✕</button>') + '</div>';
   }
   function vLecturers() {
     var L = lecList(), all = lecturers();
@@ -946,7 +963,7 @@
     '- place: مكان إقامة الدورة كما ورد بعد كلمة "المقامة في"\n' +
     '- lecturers: قائمة أسماء المحاضرين مع ألقابهم العلمية كما وردت تحت "المحاضرون"\n' +
     '- attendees: عدد المشاركين كرقم، وهو آخر رقم تسلسل في عبارة قائمة المشاركين (تبدأ بالتسلسل 1 وتنتهي بالتسلسل N)\n' +
-    '- category: أنسب تصنيف للدورة من هذه القائمة فقط: علمي، إنساني، تطبيقي، هندسي، زراعي، طبي\n' +
+    '- category: أنسب تصنيف للدورة من هذه القائمة فقط: علمي، إنساني، تطبيقي، هندسي، زراعي، طبي، قانوني، إداري (قانوني للدورات القانونية والتشريعية، وإداري لدورات الإدارة والمخاطبات والموارد البشرية)\n' +
     '- uncertain: قائمة بأسماء المفاتيح السابقة التي لم تتأكد من قراءتها بدقة (مثلاً رقم أو تاريخ مكتوب بخط اليد، أو نص غير واضح أو مقطوع)، وقائمة فارغة إن كنت متأكداً من الجميع\n' +
     'إذا لم تجد حقلاً فاتركه نصاً فارغاً. أعد كائن JSON واحداً فقط بهذه المفاتيح دون أي شرح.';
   var PROMPT_LIST = 'هذه صورة صفحة فيها قائمة أسماء المشاركين في دورة أو ورشة تدريبية (قد تكون مطبوعة أو بخط اليد، وقد تكون جزءاً من كتاب أمر جامعي أو استمارة حضور). استخرج كل الأسماء بالترتيب، وحدّد جنس كل مشارك من اسمه الأول ولقبه: "m" للذكر و"f" للأنثى و"?" إن لم يمكن التحديد. أعد كائن JSON واحداً فقط بهذا الشكل دون أي شرح: {"participants":[{"name":"...","gender":"m"}]}';
@@ -1609,7 +1626,7 @@
     var card = document.getElementById('title-card'), strip = document.getElementById('title-strip');
     if (!card) return;
     card.style.background = t[0]; strip.style.background = t[1]; strip.style.color = t[2];
-    document.getElementById('t-cat').textContent = c.cat || 'بدون تصنيف';
+    document.getElementById('t-cat').innerHTML = catIcon(c.cat) + esc(c.cat || 'بدون تصنيف');
     document.getElementById('t-fee').innerHTML = c.fee ? '<span class="pill ' + (c.fee === 'مجانية' ? 'free' : 'paid') + '">' + esc(c.fee) + '</span>' : '';
   }
 
@@ -1626,7 +1643,7 @@
     if (d.purge) { confirmBox('حذف هذه الدورة نهائياً؟ لا يمكن التراجع عن ذلك.', 'حذف نهائي', function () { purgeCourse(d.purge); haptic(30); sfx.back(); toast('حُذفت نهائياً'); render(); }); return; }
     if (d.glist) { sfx.tap(); genderList(d.glist); return; }
     if (d.dupopen) { var dpid = d.dupopen; confirmBox('فتح النسخة المؤرشفة؟ ستُلغى قراءة هذا الكتاب الجديد.', 'فتح المؤرشف', function () { state.image = null; openCourse(dpid); }); return; }
-    if (d.filter) { sfx.tap(); state.filter = d.filter; app.querySelectorAll('.chips button').forEach(function (x) { x.classList.toggle('on', x.dataset.filter === d.filter); }); document.getElementById('list').innerHTML = listHTML(filtered()); return; }
+    if (d.filter) { sfx.tap(); state.filter = d.filter; state.fopen = false; render(); return; }
     if (d.provider) { sfx.tap(); settings.provider = d.provider; saveSettings(); render(); return; }
     if (d.fee || d.cat) {
       sfx.tap(); readForm();
@@ -1643,7 +1660,7 @@
     if (d.gimg) { viewImage(d.gimg); return; }
     if (d.kind) { sfx.tap(); state.kind = d.kind; settings.lastKind = d.kind; saveSettings(); render(); return; }
     if (d.dkind) { sfx.tap(); readForm(); state.draft.kind = d.dkind; render(); return; }
-    if (d.ktab) { sfx.tap(); state.ktab = d.ktab; render(); return; }
+    if (d.ktab) { sfx.tap(); state.ktab = d.ktab; state.fopen = false; render(); return; }
     if (d.pick) { var lbl = (b.closest('.frow') && b.closest('.frow').querySelector('label')) ? b.closest('.frow').querySelector('label').textContent : ''; if (d.pick === 'num') pickNum(); else if (d.pick === 'date' || d.pick === 'cdate') pickDate(d.pick, lbl); else pickCount(d.pick, lbl === 'الحضور' ? 'عدد الحضور' : 'عدد المحاضرين'); return; }
     if (d.step) { var st2 = d.step.split(':'), he = document.getElementById('f-' + st2[0]); if (he) { setField(st2[0], String(Math.max(0, num(he.value) + +st2[1]))); sfx.tap(); } return; }
     if (d.pflip !== undefined) {
@@ -1708,6 +1725,7 @@
       }
       case 'delete': askTrash(state.editId, function () { go('archive', { silent: true, replace: true }); }); break;
       case 'empty-trash': confirmBox('حذف كل ما في السلة (' + trash.length + ') نهائياً؟ لا يمكن التراجع.', 'إفراغ السلة', function () { trash.slice().forEach(function (c) { purgeCourse(c.id); }); haptic(30); sfx.back(); toast('تم إفراغ السلة'); render(); }); break;
+      case 'fclear': sfx.tap(); state.ktab = 'all'; state.filter = 'الكل'; state.year = 'all'; state.month = 'all'; state.fopen = false; render(); break;
       case 'compact': sfx.tap(); state.compact = !state.compact; settings.compact = state.compact; saveSettings(); render(); break;
       case 'export': exportExcel(); break;
       case 'view-image': viewImage(); break;
@@ -2100,12 +2118,6 @@
 
   /* ---------- البدء ---------- */
   render();
-  document.addEventListener('focusin', function (e) {
-    if (e.target.id !== 'q' && e.target.id !== 'lq') return;
-    var fp = document.querySelector('.fpanel'); if (!fp || fp.classList.contains('open')) return;
-    fp.classList.add('open'); state[e.target.id === 'lq' ? 'lfopen' : 'fopen'] = true;
-    var tg = document.querySelector('.ftog'); if (tg) tg.setAttribute('aria-expanded', 'true');
-  });
   purgeOld();
   cloud.init(); document.addEventListener('focusout', function () { setTimeout(cloud.flush, 300); });
   applyTheme(); applyScale(); window.addEventListener('resize', applyScale);
