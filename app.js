@@ -438,7 +438,13 @@
     return '<button class="crow press' + (state.justId === c.id ? ' just' : '') + '" data-edit="' + esc(c.id) + '" style="--cb:' + t[2] + '"><span class="cic" style="color:' + t[2] + ';background:' + t[0] + '">' + (catIcon(c.cat, 18) || '•') + '</span><span class="cn"><b>' + (isWS(c) ? '🛠 ' : '') + esc(c.name || 'بدون اسم') + '</b>' + (pm ? '<small>👤 ' + esc(pm) + '</small>' : '') + '</span><span class="cd">' + esc(c.cdate || c.date || '—') + '</span><span class="ca">' + num(c.att) + '<small>حضور</small></span>' + (missing(c).length ? '<i class="cm" title="بيانات ناقصة">!</i>' : '') + '</button>';
   }
   function glyphSVG() {
-    return '<span class="glyph gnew" aria-hidden="true"><i class="gl-halo"></i><img src="img/wathiq-icon.png" alt=""></span>';
+    return '<svg class="glyph" viewBox="0 0 110 110" aria-hidden="true"><defs><linearGradient id="hmGlow" gradientUnits="userSpaceOnUse" x1="0" y1="-1.8" x2="0" y2="1.6"><stop offset="0" stop-color="#8FB0FF" stop-opacity="0"/><stop offset="1" stop-color="#8FB0FF" stop-opacity=".6"/></linearGradient></defs>' +
+      '<g transform="translate(55 44) rotate(45) scale(20)">' +
+      '<line x1=".45" y1="-4" x2=".45" y2="5" stroke="#fff" stroke-opacity=".22" stroke-width=".04"/><line x1="1" y1="-4" x2="1" y2="5" stroke="#fff" stroke-opacity=".22" stroke-width=".04"/>' +
+      '<rect class="hm-glow" x=".45" y="-1.8" width=".55" height="3.4" fill="url(#hmGlow)" opacity="0"/>' +
+      '<path class="hm-head" d="M-1 -1H1V1H-1Z M-.25 -.25V.25H.25V-.25Z" fill="#fff" fill-rule="evenodd"/>' +
+      '<rect class="hm-outline" x="-1" y="-1" width="2" height="2" fill="none" stroke="#fff" stroke-width=".05" stroke-dasharray="8" opacity="0"/>' +
+      '<g class="hm-slide"><rect class="hm-tail" x=".45" y="1" width=".55" height="1.4" fill="#6E98FF"/><g transform="translate(.725 1.7) rotate(-45) scale(.02)"><polygon class="hm-play" points="-6,-9 -6,9 10,0" fill="#FFC828" opacity="0"/></g></g></g></svg>';
   }
 
   function folderHTML(att) {
@@ -768,7 +774,7 @@
       '<button class="trash-entry press" data-go="trash"><span>🗑</span><div><b>سلة المهملات</b><small>' + (trash.length ? trash.length + ' عنصر · يمكن الاسترجاع خلال ' + TRASH_DAYS + ' يوماً' : 'فارغة') + '</small></div><i>‹</i></button>' +
       '<div class="panel"><h2>قفل التطبيق</h2><p class="note">' + (settings.pinHash ? 'القفل مفعّل: يُطلب الرمز عند فتح التطبيق، وبعد دقيقة من الخروج منه.' : 'احمِ بيانات الدورات برمز من 4 إلى 6 أرقام يُطلب عند فتح التطبيق.') + '</p>' +
       (settings.pinHash ? '<div class="grid2"><button class="btn-sec press" data-act="pin-change">تغيير الرمز</button><button class="btn-sec press" data-act="pin-off">إيقاف القفل</button></div>' : '<button class="btn-main press" data-act="pin-on">تفعيل القفل برمز</button>') + '</div>' +
-      '<div class="panel"><h2>عن التطبيق</h2><p class="note">وثيق — أرشيف الدورات الذكي، الإصدار 5.0<br>مركز التعليم المستمر · شعبة التدريب · جامعة الأنبار<br>م.م.تيسير سمير الراوي</p></div>' +
+      '<div class="panel"><h2>عن التطبيق</h2><p class="note">وثيق — أرشيف الدورات الذكي، الإصدار 5.1<br>مركز التعليم المستمر · شعبة التدريب · جامعة الأنبار<br>م.م.تيسير سمير الراوي</p></div>' +
       '</div></div>';
   }
 
@@ -2016,7 +2022,15 @@
   function showSplash() {
     var old = document.querySelector('.splash'); if (old) old.remove();
     var el = document.createElement('div'); el.className = 'splash'; el.setAttribute('aria-hidden', 'true');
-    el.innerHTML = '<div class="sp-blue"></div><div class="sp-new"><span class="sp-ring r1"></span><span class="sp-ring r2"></span><span class="sp-ring r3"></span><img src="img/wathiq-icon.png" alt=""></div>' +
+    el.innerHTML = '<div class="sp-blue"></div>' +
+      '<svg viewBox="0 0 390 844"><defs><linearGradient id="spB" gradientUnits="userSpaceOnUse" x1="0" y1="-1.6" x2="0" y2="1.5"><stop offset="0" stop-color="#3E6BE0" stop-opacity="0"/><stop offset="1" stop-color="#3E6BE0" stop-opacity=".55"/></linearGradient></defs>' +
+      '<g class="sp-grid"><line x1="-400" y1="356.5" x2="800" y2="356.5" stroke="#fff" stroke-opacity=".18"/><line x1="195" y1="-200" x2="195" y2="1000" stroke="#fff" stroke-opacity=".18"/></g>' +
+      '<g transform="translate(195 356.5) rotate(45) scale(48)">' +
+      '<g class="sp-grid"><line x1="-1" y1="-12" x2="-1" y2="12" stroke="#fff" stroke-opacity=".3" stroke-width=".025"/><line x1="1" y1="-12" x2="1" y2="12" stroke="#fff" stroke-opacity=".3" stroke-width=".025"/><line x1="-12" y1="-1" x2="12" y2="-1" stroke="#fff" stroke-opacity=".3" stroke-width=".025"/><line x1="-12" y1="1" x2="12" y2="1" stroke="#fff" stroke-opacity=".3" stroke-width=".025"/></g>' +
+      '<g class="sp-beam"><rect x=".45" y="-1.6" width=".55" height="3.1" fill="url(#spB)"/><line x1=".45" y1="-12" x2=".45" y2="12" stroke="#fff" stroke-opacity=".22" stroke-width=".02"/><line x1="1" y1="-12" x2="1" y2="12" stroke="#fff" stroke-opacity=".22" stroke-width=".02"/></g>' +
+      '<path class="sp-head" d="M-1 -1H1V1H-1Z M-.25 -.25V.25H.25V-.25Z" fill="#fff" fill-rule="evenodd" stroke="#fff" stroke-width=".04"/>' +
+      '<g class="sp-slide"><rect class="sp-tail" x=".45" y="1" width=".55" height="1.4" fill="#3E6BE0" stroke="#8FB0FF" stroke-width=".04"/></g></g></svg>' +
+      '<div class="sp-menu"><div>waTheq</div><div>SHARE</div><div style="color:#8E9AC2">EDIT</div></div>' +
       '<div class="brand"><b>وثيق</b><small>WATHIQ</small></div><button class="skip">تخطي</button>';
     document.body.appendChild(el);
     sfx.intro();
