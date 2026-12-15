@@ -21,8 +21,8 @@ jobs:
           mv index.html manifest.json www/
           mv app.css fonts.css www/css/
           mv app.js www/js/
-          mv clc-white.png clc.png uoa-white.png uoa.png wathiq-icon.png www/img/
-          mv icon-only.png splash.png splash-dark.png assets/
+          mv clc-white.png clc.png uoa-white.png uoa.png wathiq-icon.png apple-touch-icon.png www/img/
+          mv icon-only.png icon-round.png splash.png splash-dark.png assets/
           mv prepare-web.js icons.js scripts/
           mv debug.keystore signing/
           find . -path ./.git -prune -o -type f -print

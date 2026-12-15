@@ -12,7 +12,13 @@
  "icons": [
   {
    "src": "img/wathiq-icon.png",
-   "sizes": "256x256",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "img/apple-touch-icon.png",
+   "sizes": "180x180",
    "type": "image/png",
    "purpose": "any"
   }

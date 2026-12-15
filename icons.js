@@ -8,6 +8,7 @@ async function icons() {
   let sharp;
   try { sharp = require('sharp'); } catch (e) { console.warn('sharp not available, keeping generated icons'); return; }
   const src = path.join(root, 'assets', 'icon-only.png');
+  const srcR = fs.existsSync(path.join(root, 'assets', 'icon-round.png')) ? path.join(root, 'assets', 'icon-round.png') : src;
   const sizes = { mdpi: 48, hdpi: 72, xhdpi: 96, xxhdpi: 144, xxxhdpi: 192 };
   for (const [d, s] of Object.entries(sizes)) {
     const dir = path.join(res, 'mipmap-' + d);
@@ -15,7 +16,7 @@ async function icons() {
     const sq = Buffer.from(`<svg width="${s}" height="${s}"><rect width="${s}" height="${s}" rx="${Math.round(s * 0.22)}"/></svg>`);
     const rd = Buffer.from(`<svg width="${s}" height="${s}"><circle cx="${s / 2}" cy="${s / 2}" r="${s / 2}"/></svg>`);
     await sharp(src).resize(s, s).composite([{ input: sq, blend: 'dest-in' }]).png().toFile(path.join(dir, 'ic_launcher.png'));
-    await sharp(src).resize(s, s).composite([{ input: rd, blend: 'dest-in' }]).png().toFile(path.join(dir, 'ic_launcher_round.png'));
+    await sharp(srcR).resize(s, s).composite([{ input: rd, blend: 'dest-in' }]).png().toFile(path.join(dir, 'ic_launcher_round.png'));
     await sharp(src).resize(Math.round(s * 2.25), Math.round(s * 2.25)).png().toFile(path.join(dir, 'ic_launcher_foreground.png'));
   }
   fs.rmSync(path.join(res, 'mipmap-anydpi-v26'), { recursive: true, force: true });
