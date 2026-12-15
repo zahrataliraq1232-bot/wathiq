@@ -42,7 +42,7 @@ jobs:
           npm run prepare-web
           npx cap add android
           M=android/app/src/main/AndroidManifest.xml
-          sed -i 's#<uses-permission android:name="android.permission.INTERNET" />#<uses-permission android:name="android.permission.INTERNET" />\n    <uses-permission android:name="android.permission.CAMERA" />#' $M
+          sed -i 's#<uses-permission android:name="android.permission.INTERNET" />#<uses-permission android:name="android.permission.INTERNET" />\n    <uses-permission android:name="android.permission.CAMERA" />\n    <uses-permission android:name="android.permission.VIBRATE" />#' $M
           npx capacitor-assets generate --android --iconBackgroundColor '#1E8FF0' --splashBackgroundColor '#0A1230' || echo "assets skipped"
           npx cap sync android
           node scripts/icons.js
