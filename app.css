@@ -727,3 +727,31 @@ body.scrolled .minibar{transform:none}
 @keyframes ptrSpin{to{transform:rotate(360deg)}}
 .course.sw-r::before,.crow.sw-r::before{content:'🖼';position:absolute;left:-44px;top:50%;transform:translateY(-50%);font-size:22px}
 .screen:not(.no-nav){padding-bottom:calc(175px + var(--safe-bot))}
+/* ===== تصميم الحاسبة (شاشات عريضة) ===== */
+body.desk{background:linear-gradient(180deg,#EEF2FA,#E6ECF7)}
+body.desk #app,body.desk .floaters{max-width:none}
+body.desk #app{padding-right:252px}
+body.desk .view>.screen{max-width:1180px;margin:0 auto;width:100%}
+body.desk .band{border-radius:0 0 28px 28px}
+body.desk .nav{top:16px;bottom:16px;right:16px;left:auto;transform:none;width:220px;max-width:none;grid-template-columns:1fr;grid-auto-rows:58px;align-content:start;gap:6px;padding:132px 12px 12px;border-radius:26px;overflow:visible}
+body.desk .nav::before{content:'وثيق';position:absolute;top:22px;right:0;left:0;text-align:center;font-size:30px;font-weight:800;color:var(--blue);letter-spacing:.5px}
+body.desk .nav::after{content:'أرشيف الدورات الذكي';position:absolute;top:70px;right:0;left:0;text-align:center;font-size:12px;color:var(--muted);border-bottom:1px solid #E6EBF5;padding-bottom:18px;margin:0 18px}
+body.desk .nav button{flex-direction:row;justify-content:flex-start;gap:14px;padding:0 16px;font-size:15px;border-radius:16px;min-height:52px}
+body.desk .nav button.on{background:var(--tint,#EEF3FD)!important}
+body.desk .nav .blob{display:none}
+body.desk .fab{left:auto;right:calc(252px + 24px);bottom:28px;width:auto;height:56px;flex-direction:row;gap:8px;padding:0 22px;border-radius:18px}
+body.desk .fab small{font-size:14px;margin:0}
+body.desk .minibar{display:none}
+body.desk .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:16px;align-items:start}
+body.desk .cards .mhead,body.desk .clist .mhead{grid-column:1/-1}
+body.desk .clist{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+body.desk .screen:not(.no-nav){padding-bottom:110px}
+body.desk .home-head .stats3{max-width:760px;margin-inline:auto}
+body.desk .dstats{display:grid!important;grid-template-columns:1fr 1fr;align-items:start}
+body.desk .dstats>.panel:first-child,body.desk .dstats>.grid2,body.desk .dstats>.topc{grid-column:1/-1}
+body.desk .rv-body{display:grid;grid-template-columns:minmax(0,1fr) 440px;column-gap:20px;align-items:start;max-width:1180px;margin-inline:auto;width:100%}
+body.desk .rv-body>*{grid-column:1}
+body.desk .rv-body>.sheet.s3{grid-column:2;grid-row:1/span 6;position:sticky;top:20px;margin-top:0}
+body.desk .rv-body>.sheet.s3 img{max-height:72vh;object-fit:contain}
+body.desk .yfolders{grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}
+body.desk .gal-grid{grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}
