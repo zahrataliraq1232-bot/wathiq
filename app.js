@@ -794,7 +794,7 @@
       '<button class="trash-entry press" data-go="trash"><span>🗑</span><div><b>سلة المهملات</b><small>' + (trash.length ? trash.length + ' عنصر · يمكن الاسترجاع خلال ' + TRASH_DAYS + ' يوماً' : 'فارغة') + '</small></div><i>‹</i></button>' +
       '<div class="panel"><h2>قفل التطبيق</h2><p class="note">' + (settings.pinHash ? 'القفل مفعّل: يُطلب الرمز عند فتح التطبيق، وبعد دقيقة من الخروج منه.' : 'احمِ بيانات الدورات برمز من 4 إلى 6 أرقام يُطلب عند فتح التطبيق.') + '</p>' +
       (settings.pinHash ? '<div class="grid2"><button class="btn-sec press" data-act="pin-change">تغيير الرمز</button><button class="btn-sec press" data-act="pin-off">إيقاف القفل</button></div>' : '<button class="btn-main press" data-act="pin-on">تفعيل القفل برمز</button>') + '</div>' +
-      '<div class="panel"><h2>عن التطبيق</h2><p class="note">وثيق — أرشيف الدورات الذكي، الإصدار 5.3<br>مركز التعليم المستمر · شعبة التدريب · جامعة الأنبار<br>م.م.تيسير سمير الراوي</p></div>' +
+      '<div class="panel"><h2>عن التطبيق</h2><p class="note">وثيق — أرشيف الدورات الذكي، الإصدار 5.4<br>مركز التعليم المستمر · شعبة التدريب · جامعة الأنبار<br>م.م.تيسير سمير الراوي</p></div>' +
       '</div></div>';
   }
 
@@ -1629,6 +1629,36 @@
     var s0 = 0; for (k = 1; k < 4; k++) if (hull[k][0] + hull[k][1] < hull[s0][0] + hull[s0][1]) s0 = k;
     return [0, 1, 2, 3].map(function (j) { return hull[(s0 + j) % 4]; });
   }
+  /* تحديد دقيق لزوايا الورقة بالذكاء الاصطناعي (Gemini) — يفهم أن الورقة تشمل الشعارات أعلاها وأسفلها */
+  var CORNER_PROMPT = 'This photo shows a printed official letter (one paper sheet) lying on a surface such as a table, cloth or a metal board. Locate the four physical corners of the WHOLE paper sheet: its outer edges, including the printed header with logos at the top and the footer with logos at the bottom. Do NOT return the inner text area, the green lines, or the board/background under the paper. Return JSON only: {"tl":{"x":0,"y":0},"tr":{"x":0,"y":0},"br":{"x":0,"y":0},"bl":{"x":0,"y":0}} with x and y normalized from 0 to 1000 relative to the image width and height (tl = top-left corner of the page as it appears in the photo). If no paper sheet is visible return {"none":true}.';
+  function aiCorners(im) {
+    if (settings.provider !== 'gemini' || !settings.geminiKey || navigator.onLine === false) return Promise.resolve(null);
+    var M = 1024, k = Math.min(1, M / Math.max(im.width, im.height)), cv = document.createElement('canvas');
+    cv.width = Math.round(im.width * k); cv.height = Math.round(im.height * k);
+    var cx = cv.getContext('2d'); cx.imageSmoothingQuality = 'high'; cx.drawImage(im, 0, 0, cv.width, cv.height);
+    var data = cv.toDataURL('image/jpeg', 0.82).split(',')[1], ctrl = new AbortController(), timer = setTimeout(function () { ctrl.abort(); }, 15000);
+    var model = encodeURIComponent(settings.geminiModel || DEFAULT_GEMINI);
+    return fetch('https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent', {
+      method: 'POST', signal: ctrl.signal, headers: { 'content-type': 'application/json', 'x-goog-api-key': settings.geminiKey },
+      body: JSON.stringify({ contents: [{ role: 'user', parts: [{ inline_data: { mime_type: 'image/jpeg', data: data } }, { text: CORNER_PROMPT }] }],
+        generationConfig: Object.assign({ temperature: 0, responseMimeType: 'application/json' }, noThink ? {} : { thinkingConfig: { thinkingLevel: 'minimal' } }) })
+    }).then(function (r) { return r.json(); }).then(function (j) {
+      clearTimeout(timer);
+      var parts = (j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts) || [], o = parseJSON(parts.map(function (x) { return x.text || ''; }).join(''));
+      if (!o || o.none) return null;
+      var q = ['tl', 'tr', 'br', 'bl'].map(function (n) { var p = o[n] || {}; return [Math.max(0, Math.min(1000, +p.x)) / 1000 * im.width, Math.max(0, Math.min(1000, +p.y)) / 1000 * im.height]; });
+      if (q.some(function (p) { return !isFinite(p[0]) || !isFinite(p[1]); })) return null;
+      /* ترتيب الزوايا وفحص أن الشكل رباعي محدّب معقول */
+      var cxq = (q[0][0] + q[1][0] + q[2][0] + q[3][0]) / 4, cyq = (q[0][1] + q[1][1] + q[2][1] + q[3][1]) / 4;
+      q.sort(function (a, b) { return Math.atan2(a[1] - cyq, a[0] - cxq) - Math.atan2(b[1] - cyq, b[0] - cxq); });
+      var s0 = 0; for (var i = 1; i < 4; i++) if (q[i][0] + q[i][1] < q[s0][0] + q[s0][1]) s0 = i;
+      q = [0, 1, 2, 3].map(function (t) { return q[(s0 + t) % 4]; });
+      if (polyArea(q) < im.width * im.height * 0.08) return null;
+      /* توسيع خفيف حتى لا تُقص حافة الورقة */
+      var e = Math.max(im.width, im.height) * 0.006;
+      return q.map(function (p) { var dx = p[0] - cxq, dy = p[1] - cyq, d = Math.hypot(dx, dy) || 1; return [Math.max(0, Math.min(im.width, p[0] + dx / d * e)), Math.max(0, Math.min(im.height, p[1] + dy / d * e))]; });
+    }, function () { clearTimeout(timer); return null; }).catch(function () { return null; });
+  }
   function solveH(src, dst) {
     /* يحسب مصفوفة التحويل المنظوري التي تنقل نقاط dst إلى src */
     var A = [], b = [], k;
@@ -1680,16 +1710,22 @@
         var glide = function (to) { var from = q.map(function (p) { return p.slice(); }), t0 = performance.now(), D = 520; cancelAnimationFrame(anim);
           (function st(t) { var k = Math.min(1, (t - t0) / D), e = 1 - Math.pow(1 - k, 3); q = from.map(function (p, i) { return [p[0] + (to[i][0] - p[0]) * e, p[1] + (to[i][1] - p[1]) * e]; }); draw(); if (k < 1) anim = requestAnimationFrame(st); })(t0); };
         el.classList.add('scanning');
-        setTimeout(function () { var r = detectQuad(im); auto = r.q; el.classList.remove('scanning');
-          if (drag < 0) glide(auto);
-          sub.textContent = r.found ? 'حُدّدت حدود الكتاب تلقائياً — عدّل الزوايا إن لزم، ثم اضغط «قص ومتابعة»' : 'لم تتضح حدود الورقة — اسحب الزوايا الأربع إلى أطرافها، ثم اضغط «قص ومتابعة»';
-          if (r.found) { haptic(12); el.classList.add('found'); } }, 380);
+        var touched = false, closed = false, aiOn = settings.provider === 'gemini' && !!settings.geminiKey && navigator.onLine !== false;
+        var aiP = aiOn ? aiCorners(im) : Promise.resolve(null);
+        setTimeout(function () { if (closed) return; var r = detectQuad(im); auto = r.q;
+          if (!touched) glide(auto);
+          if (aiOn) { sub.textContent = 'جارٍ التحديد الدقيق لحدود الكتاب…'; }
+          else { el.classList.remove('scanning'); sub.textContent = r.found ? 'حُدّدت حدود الكتاب تلقائياً — عدّل الزوايا إن لزم، ثم اضغط «قص ومتابعة»' : 'لم تتضح حدود الورقة — اسحب الزوايا الأربع إلى أطرافها، ثم اضغط «قص ومتابعة»'; if (r.found) { haptic(12); el.classList.add('found'); } }
+          aiP.then(function (aq) { if (closed || !aiOn) return; el.classList.remove('scanning');
+            if (aq) { auto = aq; if (!touched) glide(aq); haptic(12); el.classList.remove('found'); void el.offsetWidth; el.classList.add('found'); sub.textContent = 'حُدّدت حدود الكتاب بدقة — عدّل الزوايا إن لزم، ثم اضغط «قص ومتابعة»'; }
+            else sub.textContent = r.found ? 'حُدّدت حدود الكتاب تلقائياً — عدّل الزوايا إن لزم، ثم اضغط «قص ومتابعة»' : 'لم تتضح حدود الورقة — اسحب الزوايا الأربع إلى أطرافها، ثم اضغط «قص ومتابعة»'; });
+        }, 380);
         img.src = URL.createObjectURL(file); requestAnimationFrame(fit);
         var drag = -1;
-        hs.forEach(function (h, k) { h.addEventListener('pointerdown', function (e) { cancelAnimationFrame(anim); drag = k; h.setPointerCapture(e.pointerId); e.preventDefault(); }); });
+        hs.forEach(function (h, k) { h.addEventListener('pointerdown', function (e) { cancelAnimationFrame(anim); touched = true; drag = k; h.setPointerCapture(e.pointerId); e.preventDefault(); }); });
         el.addEventListener('pointermove', function (e) { if (drag < 0) return; var r = wrap.getBoundingClientRect(), s = scl(); q[drag] = [Math.max(0, Math.min(im.width, (e.clientX - r.left) / s)), Math.max(0, Math.min(im.height, (e.clientY - r.top) / s))]; draw(); });
         var up = function () { drag = -1; }; el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
-        var done = function (v) { cancelAnimationFrame(anim); window.removeEventListener('resize', fit); el.remove(); resolve(v); };
+        var done = function (v) { closed = true; cancelAnimationFrame(anim); window.removeEventListener('resize', fit); el.remove(); resolve(v); };
         window.addEventListener('resize', fit);
         el.querySelector('.c-auto').onclick = function () { sfx.tap(); glide(auto); };
         el.querySelector('.c-skip').onclick = function () { sfx.tap(); done(file); };
