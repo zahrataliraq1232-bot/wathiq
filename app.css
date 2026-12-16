@@ -826,3 +826,26 @@ body.desk .gal-grid{grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}
 .g-note b{color:#1E3A8A}
 .shake{animation:gShake .4s}
 @keyframes gShake{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
+
+/* v5.3 قص احترافي */
+.cropper .cwrap{overflow:hidden;border-radius:6px}
+.cropper .cscan{position:absolute;left:0;right:0;height:22%;top:-22%;background:linear-gradient(180deg,rgba(124,160,255,0),rgba(124,160,255,.35) 85%,#9DB8FF);pointer-events:none;opacity:0}
+.cropper.scanning .cscan{opacity:1;animation:cScan 1s ease-in-out infinite}
+@keyframes cScan{0%{top:-22%}100%{top:100%}}
+.cropper .hd{transition:box-shadow .3s,transform .2s}
+.cropper.found .hd{animation:hdPop .45s ease-out .5s both}
+@keyframes hdPop{0%{transform:scale(1)}45%{transform:scale(1.25)}100%{transform:scale(1)}}
+
+/* v5.3 المحرر */
+.sheet.s5 h2 .ci{margin-left:6px;color:var(--blue)}
+.byseg{display:grid;gap:8px}
+.byseg button{display:flex;align-items:center;gap:10px;min-height:50px;padding:8px 12px;border-radius:14px;border:1.5px solid #E2E8F5;background:#fff;color:#1F2A44;font-family:inherit;font-size:14px;font-weight:600;text-align:right;transition:background .2s,border-color .2s}
+.byseg button .edi{flex:none;filter:grayscale(.55);opacity:.75;transition:filter .2s,opacity .2s}
+.byseg button.on{border-color:var(--ec);background:color-mix(in srgb,var(--ec) 10%,#fff);color:var(--ec)}
+.byseg button.on .edi{filter:none;opacity:1}
+.byseg button.on::after{content:'✓';margin-inline-start:auto;font-weight:800}
+.bychips{margin-top:2px;align-items:center}
+.bychips .chl{display:inline-flex;align-items:center;gap:4px;font-size:12px;color:#DDE6FF;margin-left:2px}
+.bychips button{gap:5px}.bychips button i{font-style:normal;opacity:.7;font-size:11px}
+.course .byline{display:flex;align-items:center;gap:6px;font-size:11.5px;color:#5B6584;margin-top:6px}
+.crow .cby{display:inline-flex;flex:none}

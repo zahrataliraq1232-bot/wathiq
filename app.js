@@ -22,6 +22,21 @@
 };
   function catIcon(c,sz){var p=CI[c];if(!p)return '';return '<svg class="ci" width="'+(sz||15)+'" height="'+(sz||15)+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+p+'</svg>';}
 
+  /* محرّرو الكتب: الاسم المختصر المكتوب على الكتاب ← الاسم الكامل */
+  var EDITORS = [['تيسير', 'م.م.تيسير سمير جاسم', '#2F6FD8'], ['سحر', 'م.م.سحر هادي حسن', '#B23C7A'], ['همام', 'السيد همام عبدالستار صبحي', '#12806A']];
+  var BY_LABEL = 'حُرِّرَ الأمر بواسطة:';
+  function edOf(k) { for (var i = 0; i < EDITORS.length; i++) if (EDITORS[i][0] === k) return EDITORS[i]; return null; }
+  function edFull(k) { var e = edOf(k); return e ? e[1] : ''; }
+  function edMatch(t) {
+    var n = String(t || '').replace(/[\u064B-\u0652\u0640]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي');
+    if (/تيسير|تسير/.test(n)) return 'تيسير'; if (/سحر/.test(n)) return 'سحر'; if (/همام|هام/.test(n)) return 'همام'; return '';
+  }
+  /* رمز المحرر: ريشة قلم داخل دائرة بلونه مع الحرف الأول */
+  function edIcon(k, sz) {
+    var e = edOf(k); sz = sz || 18; if (!e) return '<svg class="ci" width="' + sz + '" height="' + sz + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l4-1L19.5 7.5a2.1 2.1 0 0 0-3-3L5 16z"/><path d="M14.5 6.5l3 3"/></svg>';
+    return '<svg class="ci edi" width="' + sz + '" height="' + sz + '" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="' + e[2] + '"/><path d="M8.6 17.6l2.4-.6 6.4-6.4a1.3 1.3 0 0 0-1.8-1.8l-6.4 6.4z" fill="none" stroke="#fff" stroke-width="1.4" stroke-linejoin="round"/><text x="8.2" y="11.2" font-size="8" font-weight="700" fill="#fff" font-family="inherit" text-anchor="middle">' + e[0].charAt(0) + '</text></svg>';
+  }
+
   var MONTHS = ['', 'كانون الثاني', 'شباط', 'آذار', 'نيسان', 'أيار', 'حزيران', 'تموز', 'آب', 'أيلول', 'تشرين الأول', 'تشرين الثاني', 'كانون الأول'];
   var DEFAULT_MODEL = 'claude-sonnet-5-5';
   var DEFAULT_GEMINI = 'gemini-3.6-flash';
@@ -42,7 +57,7 @@
   var cloud = (function () {
     var api = { ready: false, user: null, status: 'off', last: 0, pendingRender: false };
     var db = null, auth = null, unsub = null, migrated = false;
-    function clean(c) { var o = JSON.parse(JSON.stringify(c)); delete o.suggested; delete o.doubt; return o; }
+    function clean(c) { var o = JSON.parse(JSON.stringify(c)); delete o.suggested; delete o.doubt; delete o.bySug; return o; }
     function shrink(data, maxLen) {
       return new Promise(function (res) {
         if (!data || data.length <= maxLen) { res(data); return; }
@@ -384,7 +399,7 @@
 
   /* ---------- التنقل ---------- */
   var ORDER = ['home', 'gallery', 'scan', 'review', 'archive', 'stats', 'lecturers', 'lecturer', 'report', 'settings', 'trash', 'edit'];
-  var state = { kind: settings.lastKind === 'ws' ? 'ws' : 'course', ktab: 'all', lsort: 'count', lq: '', ltitle: 'الكل', lmin: false, rtype: 'month', screen: 'home', dir: 'fwd', filter: 'الكل', q: '', draft: null, editId: null, image: null, year: 'all', month: 'all', sort: 'arch', lecturer: null, compact: !!settings.compact };
+  var state = { kind: settings.lastKind === 'ws' ? 'ws' : 'course', ktab: 'all', lsort: 'count', lq: '', ltitle: 'الكل', lmin: false, rtype: 'month', screen: 'home', dir: 'fwd', filter: 'الكل', byf: 'all', q: '', draft: null, editId: null, image: null, year: 'all', month: 'all', sort: 'arch', lecturer: null, compact: !!settings.compact };
   var history = [];
   function go(screen, opts) {
     opts = opts || {};
@@ -429,13 +444,14 @@
       (c.fee ? '<span class="pill ' + (c.fee === 'مجانية' ? 'free' : 'paid') + '">' + esc(c.fee) + '</span>' : '') + '</span><span>' + numDate(c) + '</span></span>' +
       '<span class="body"><span class="name">' + esc(c.name || 'دورة بدون اسم') + '</span><span class="meta">' +
       '<span><small>' + kname(c, 'تاريخ الدورة', 'تاريخ الورشة') + '</small>' + esc(c.cdate || '—') + '</span><span><small>المحاضرون</small>' + lectCount(c) + '</span><span><small>الحضور' + (function () { var g = gCount(c); return g.m || g.f ? ' ♂' + g.m + ' ♀' + g.f : ''; })() + '</small>' + esc(c.att || '0') + '</span></span>' +
+      (c.by ? '<span class="byline">' + edIcon(c.by, 16) + 'حُرِّر بواسطة ' + esc(edFull(c.by)) + '</span>' : '') +
       (missing(c).length ? '<span class="miss">ناقصة: ' + esc(missing(c).join('، ')) + '</span>' : '') +
       (pm ? '<span class="pmatch">👤 من المشاركين: ' + esc(pm) + '</span>' : '') +
       '<span class="edit">' + ICON.pen + 'فتح للتعديل</span></span></button>';
   }
   function courseRow(c, q) {
     var t = TONES[c.cat] || TONES['علمي'], pm = pMatch(c, q);
-    return '<button class="crow press' + (state.justId === c.id ? ' just' : '') + '" data-edit="' + esc(c.id) + '" style="--cb:' + t[2] + '"><span class="cic" style="color:' + t[2] + ';background:' + t[0] + '">' + (catIcon(c.cat, 18) || '•') + '</span><span class="cn"><b>' + (isWS(c) ? '🛠 ' : '') + esc(c.name || 'بدون اسم') + '</b>' + (pm ? '<small>👤 ' + esc(pm) + '</small>' : '') + '</span><span class="cd">' + esc(c.cdate || c.date || '—') + '</span><span class="ca">' + num(c.att) + '<small>حضور</small></span>' + (missing(c).length ? '<i class="cm" title="بيانات ناقصة">!</i>' : '') + '</button>';
+    return '<button class="crow press' + (state.justId === c.id ? ' just' : '') + '" data-edit="' + esc(c.id) + '" style="--cb:' + t[2] + '"><span class="cic" style="color:' + t[2] + ';background:' + t[0] + '">' + (catIcon(c.cat, 18) || '•') + '</span><span class="cn"><b>' + (isWS(c) ? '🛠 ' : '') + esc(c.name || 'بدون اسم') + '</b>' + (pm ? '<small>👤 ' + esc(pm) + '</small>' : '') + '</span>' + (c.by ? '<span class="cby" title="' + esc(edFull(c.by)) + '">' + edIcon(c.by, 18) + '</span>' : '') + '<span class="cd">' + esc(c.cdate || c.date || '—') + '</span><span class="ca">' + num(c.att) + '<small>حضور</small></span>' + (missing(c).length ? '<i class="cm" title="بيانات ناقصة">!</i>' : '') + '</button>';
   }
   function glyphSVG() {
     return '<svg class="glyph" viewBox="0 0 110 110" aria-hidden="true"><defs><linearGradient id="hmGlow" gradientUnits="userSpaceOnUse" x1="0" y1="-1.8" x2="0" y2="1.6"><stop offset="0" stop-color="#8FB0FF" stop-opacity="0"/><stop offset="1" stop-color="#8FB0FF" stop-opacity=".6"/></linearGradient></defs>' +
@@ -523,6 +539,8 @@
       '<div class="sheet s2"><h2>التصنيف ونوع ' + kname(c, 'الدورة', 'الورشة') + '<small>' + (isNew && c.suggested ? 'اقتراح تلقائي: ' + esc(c.suggested) : 'اختيار يدوي') + '</small></h2>' +
       '<div class="seg two" role="group" aria-label="نوع الدورة">' + FEES.map(function (f) { return '<button class="press' + (c.fee === f ? ' on' : '') + '" data-fee="' + f + '" aria-pressed="' + (c.fee === f) + '">' + f + '</button>'; }).join('') + '</div>' +
       '<div class="seg four" role="group" aria-label="التصنيف">' + CATS.map(function (k) { return '<button class="press' + (c.cat === k ? ' on' : '') + '" data-cat="' + k + '" aria-pressed="' + (c.cat === k) + '">' + catIcon(k, 16) + k + '</button>'; }).join('') + '</div></div>' +
+      '<div class="sheet s5"><h2>' + edIcon('', 18) + BY_LABEL + '<small>' + (isNew && c.bySug ? 'قُرئ تلقائياً من الكتاب' : c.by ? 'اختيار يدوي' : 'غير محدد') + '</small></h2>' +
+      '<div class="byseg" role="group" aria-label="محرر الأمر">' + EDITORS.map(function (e) { return '<button class="press' + (c.by === e[0] ? ' on' : '') + '" data-by="' + e[0] + '" aria-pressed="' + (c.by === e[0]) + '" style="--ec:' + e[2] + '">' + edIcon(e[0], 26) + '<span>' + e[1] + '</span></button>'; }).join('') + '</div></div>' +
       '<div class="sheet s3"><h2>صورة الكتاب الورقي<small>' + (hasImg || state.attach ? 'اضغط للتكبير' : 'غير مرفقة') + '</small></h2>' +
       (hasImg || state.attach ? '<button class="doc-img press" data-act="view-image" aria-label="عرض صورة الكتاب الأصلية"><img id="doc-thumb" alt="صورة كتاب الأمر"' + ((isNew && state.image) ? ' src="' + state.image.preview + '"' : state.attach ? ' src="' + state.attach.preview + '"' : '') + '><span class="zoom-ic">⤢</span></button>' +
         (isNew ? '' : '<button class="btn-sec press" data-act="attach" style="margin:0">استبدال الصورة</button>')
@@ -669,6 +687,7 @@
       if (state.ktab === 'ws' && !isWS(c)) return false;
       if (f === 'ناقصة') { if (!missing(c).length) return false; }
       else if (f !== 'الكل' && c.cat !== f && c.fee !== f) return false;
+      if (state.byf !== 'all' && (c.by || '') !== (state.byf === 'none' ? '' : state.byf)) return false;
       if (!q) return true;
       return [c.name, c.num, c.place, (c.lect || []).join(' ')].join(' ').indexOf(q) !== -1 || !!pMatch(c, q);
     });
@@ -678,13 +697,14 @@
     return '<div class="screen">' +
       '<header class="band" style="display:flex;flex-direction:column;gap:12px"><div class="band-row"><div><h1><img src="img/wathiq-icon.png" alt="" width="34" height="34">الأرشيف</h1><div class="sub">' + courses.filter(function (c) { return !isWS(c); }).length + ' دورة · ' + courses.filter(isWS).length + ' ورش · اضغط للتعديل</div></div>' +
       '<img src="img/clc-white.png" alt="شعار مركز التعليم المستمر" width="50" height="50"></div>' +
-      '<div class="search">' + ICON.search + '<input id="q" type="search" aria-label="بحث" placeholder="ابحث بالاسم أو العدد أو المحاضر أو المشارك" value="' + esc(state.q) + '">' + '<button class="vtog press" data-act="compact" aria-pressed="' + state.compact + '" aria-label="' + (state.compact ? 'عرض البطاقات' : 'عرض مختصر') + '">' + (state.compact ? '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="4" y="4" width="16" height="7" rx="2"/><rect x="4" y="13" width="16" height="7" rx="2"/></svg>' : '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>') + '</button>' + ftog(state.fopen, [state.ktab !== 'all', state.filter !== 'الكل', state.year !== 'all', state.month !== 'all'].filter(Boolean).length) + '</div>' +
+      '<div class="search">' + ICON.search + '<input id="q" type="search" aria-label="بحث" placeholder="ابحث بالاسم أو العدد أو المحاضر أو المشارك" value="' + esc(state.q) + '">' + '<button class="vtog press" data-act="compact" aria-pressed="' + state.compact + '" aria-label="' + (state.compact ? 'عرض البطاقات' : 'عرض مختصر') + '">' + (state.compact ? '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="4" y="4" width="16" height="7" rx="2"/><rect x="4" y="13" width="16" height="7" rx="2"/></svg>' : '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>') + '</button>' + ftog(state.fopen, [state.ktab !== 'all', state.filter !== 'الكل', state.byf !== 'all', state.year !== 'all', state.month !== 'all'].filter(Boolean).length) + '</div>' +
       '<div class="fpanel' + (state.fopen ? ' open' : '') + '"><div class="fin">' +
       '<div class="kind on-band" role="group" aria-label="نوع النشاط">' + [['all', 'الكل', courses.length], ['course', 'الدورات', courses.filter(function (c) { return !isWS(c); }).length], ['ws', 'الورش', courses.filter(isWS).length]].map(function (o) { return '<button class="press' + (o[0] === 'ws' ? ' ws' : '') + (state.ktab === o[0] ? ' on' : '') + '" data-ktab="' + o[0] + '" aria-pressed="' + (state.ktab === o[0]) + '">' + o[1] + ' <i>' + o[2] + '</i></button>'; }).join('') + '</div>' +
       '<div class="chips">' + ['الكل'].concat(CATS, FEES, ['ناقصة']).map(function (l) { return '<button class="press' + (state.filter === l ? ' on' : '') + '" data-filter="' + l + '">' + catIcon(l, 14) + l + '</button>'; }).join('') + '</div>' +
+      '<div class="chips bychips"><span class="chl">' + edIcon('', 15) + 'المحرر</span>' + [['all', 'الكل']].concat(EDITORS.map(function (e) { return [e[0], e[0]]; }), [['none', 'غير محدد']]).map(function (o) { return '<button class="press' + (state.byf === o[0] ? ' on' : '') + '" data-byf="' + o[0] + '">' + (edOf(o[0]) ? edIcon(o[0], 16) : '') + o[1] + ' <i>' + (o[0] === 'all' ? courses.length : courses.filter(function (c) { return (c.by || '') === (o[0] === 'none' ? '' : o[0]); }).length) + '</i></button>'; }).join('') + '</div>' +
       '<div class="tools">' + periodSelects('ap') + '<label class="sr" for="sort">الترتيب</label><select id="sort" data-sort="1">' +
       [['arch', 'الأحدث أرشفة'], ['new', 'الأحدث تاريخاً'], ['old', 'الأقدم تاريخاً'], ['att', 'الأكثر حضوراً'], ['num', 'حسب العدد']].map(function (o) { return '<option value="' + o[0] + '"' + (state.sort === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></div></div></div>' +
-      fsummary([state.ktab === 'ws' ? 'الورش' : state.ktab === 'course' ? 'الدورات' : '', state.filter !== 'الكل' ? state.filter : '', state.year !== 'all' ? String(state.year) : '', state.month !== 'all' ? MONTHS[state.month] : '']) + '</header>' +
+      fsummary([state.ktab === 'ws' ? 'الورش' : state.ktab === 'course' ? 'الدورات' : '', state.filter !== 'الكل' ? state.filter : '', state.byf !== 'all' ? (state.byf === 'none' ? 'بلا محرر' : 'حرّره: ' + state.byf) : '', state.year !== 'all' ? String(state.year) : '', state.month !== 'all' ? MONTHS[state.month] : '']) + '</header>' +
       (function () { var n = courses.filter(function (c) { return missing(c).length; }).length; return n && state.filter !== 'ناقصة' ? '<button class="warn-bar press" data-filter="ناقصة">⚠ ' + n + ' ' + (n === 1 ? 'دورة بياناتها ناقصة' : 'دورات بياناتها ناقصة') + ' — اضغط لعرضها</button>' : ''; })() +
       '<div class="list" id="list">' + listHTML(list) + '</div></div>';
   }
@@ -774,7 +794,7 @@
       '<button class="trash-entry press" data-go="trash"><span>🗑</span><div><b>سلة المهملات</b><small>' + (trash.length ? trash.length + ' عنصر · يمكن الاسترجاع خلال ' + TRASH_DAYS + ' يوماً' : 'فارغة') + '</small></div><i>‹</i></button>' +
       '<div class="panel"><h2>قفل التطبيق</h2><p class="note">' + (settings.pinHash ? 'القفل مفعّل: يُطلب الرمز عند فتح التطبيق، وبعد دقيقة من الخروج منه.' : 'احمِ بيانات الدورات برمز من 4 إلى 6 أرقام يُطلب عند فتح التطبيق.') + '</p>' +
       (settings.pinHash ? '<div class="grid2"><button class="btn-sec press" data-act="pin-change">تغيير الرمز</button><button class="btn-sec press" data-act="pin-off">إيقاف القفل</button></div>' : '<button class="btn-main press" data-act="pin-on">تفعيل القفل برمز</button>') + '</div>' +
-      '<div class="panel"><h2>عن التطبيق</h2><p class="note">وثيق — أرشيف الدورات الذكي، الإصدار 5.2<br>مركز التعليم المستمر · شعبة التدريب · جامعة الأنبار<br>م.م.تيسير سمير الراوي</p></div>' +
+      '<div class="panel"><h2>عن التطبيق</h2><p class="note">وثيق — أرشيف الدورات الذكي، الإصدار 5.3<br>مركز التعليم المستمر · شعبة التدريب · جامعة الأنبار<br>م.م.تيسير سمير الراوي</p></div>' +
       '</div></div>';
   }
 
@@ -1002,6 +1022,7 @@
     '- lecturers: قائمة أسماء المحاضرين مع ألقابهم العلمية كما وردت تحت "المحاضرون"\n' +
     '- attendees: عدد المشاركين كرقم، وهو آخر رقم تسلسل في عبارة قائمة المشاركين (تبدأ بالتسلسل 1 وتنتهي بالتسلسل N)\n' +
     '- category: أنسب تصنيف للدورة من هذه القائمة فقط: علمي، إنساني، تطبيقي، هندسي، زراعي، طبي، قانوني، إداري (قانوني للدورات القانونية والتشريعية، وإداري لدورات الإدارة والمخاطبات والموارد البشرية)\n' +
+    '- typist: الاسم الأول المختصر لمحرر الكتاب، وهو كلمة صغيرة مكتوبة أسفل يسار الكتاب فوق الخط الأخضر مباشرة (قد تكون بخط اليد أو مطبوعة، مثل: تيسير، سحر، همام). اكتبها كما هي، ونصاً فارغاً إن لم توجد\n' +
     '- uncertain: قائمة بأسماء المفاتيح السابقة التي لم تتأكد من قراءتها بدقة (مثلاً رقم أو تاريخ مكتوب بخط اليد، أو نص غير واضح أو مقطوع)، وقائمة فارغة إن كنت متأكداً من الجميع\n' +
     'إذا لم تجد حقلاً فاتركه نصاً فارغاً. أعد كائن JSON واحداً فقط بهذه المفاتيح دون أي شرح.';
   var PROMPT_LIST = 'هذه صورة صفحة فيها قائمة أسماء المشاركين في دورة أو ورشة تدريبية (قد تكون مطبوعة أو بخط اليد، وقد تكون جزءاً من كتاب أمر جامعي أو استمارة حضور). استخرج كل الأسماء بالترتيب، وحدّد جنس كل مشارك من اسمه الأول ولقبه: "m" للذكر و"f" للأنثى و"?" إن لم يمكن التحديد. أعد كائن JSON واحداً فقط بهذا الشكل دون أي شرح: {"participants":[{"name":"...","gender":"m"}]}';
@@ -1090,7 +1111,7 @@
     var cat = CATS.indexOf(r.category) !== -1 ? r.category : '';
     var nn = numParts(r.num)[0];
     return { id: uid(), num: nn ? nn + '/م.ت.م' : digits(r.num || ''), date: digits(r.date || ''), name: r.name || '', cdate: digits(r.cdate || ''), dur: r.dur || '', place: r.place || '',
-      lect: lect, lc: lect.length ? String(lect.length) : '', att: String(num(r.attendees) || partsFrom(r).length || ''), cat: cat, suggested: cat, fee: '', thumb: img ? img.thumb : '',
+      lect: lect, lc: lect.length ? String(lect.length) : '', att: String(num(r.attendees) || partsFrom(r).length || ''), cat: cat, suggested: cat, by: edMatch(r.typist), bySug: edMatch(r.typist), fee: '', thumb: img ? img.thumb : '',
       kind: state.kind === 'ws' ? 'ws' : 'course', parts: partsFrom(r),
       doubt: (Array.isArray(r.uncertain) ? r.uncertain : []).map(function (k) { return { lecturers: 'lect', attendees: 'att', category: 'cat' }[k] || k; }).filter(function (k) { return ['num', 'date', 'name', 'cdate', 'dur', 'place', 'lect', 'att', 'cat'].indexOf(k) !== -1; }) };
   }
@@ -1477,30 +1498,136 @@
   }
   /* ---------- قص حدود الكتاب بعد التصوير ---------- */
   function detectQuad(im) {
-    var S = 320, sc = Math.min(1, S / Math.max(im.width, im.height)), w = Math.max(8, Math.round(im.width * sc)), h = Math.max(8, Math.round(im.height * sc));
-    var cv = document.createElement('canvas'); cv.width = w; cv.height = h; var cx = cv.getContext('2d', { willReadFrequently: true }); cx.drawImage(im, 0, 0, w, h);
-    var px = cx.getImageData(0, 0, w, h).data, g = new Uint8Array(w * h), hist = new Array(256).fill(0), i;
-    for (i = 0; i < w * h; i++) { var v = (px[i * 4] * 0.3 + px[i * 4 + 1] * 0.59 + px[i * 4 + 2] * 0.11) | 0; g[i] = v; hist[v]++; }
-    var tot = w * h, sumAll = 0; for (i = 0; i < 256; i++) sumAll += i * hist[i];
-    var sB = 0, wB = 0, best = 0, th = 128; for (i = 0; i < 256; i++) { wB += hist[i]; if (!wB) continue; var wF = tot - wB; if (!wF) break; sB += i * hist[i]; var mB = sB / wB, mF = (sumAll - sB) / wF, bv = wB * wF * (mB - mF) * (mB - mF); if (bv > best) { best = bv; th = i; } }
-    var lab = new Int32Array(w * h), stack = new Int32Array(w * h), bestN = 0, bestL = 0, L = 0;
-    for (i = 0; i < w * h; i++) {
-      if (g[i] <= th || lab[i]) continue; L++; var sp = 0, n = 0; stack[sp++] = i; lab[i] = L;
-      while (sp) { var p = stack[--sp], x = p % w, y = (p / w) | 0; n++;
-        if (x > 0 && !lab[p - 1] && g[p - 1] > th) { lab[p - 1] = L; stack[sp++] = p - 1; }
-        if (x < w - 1 && !lab[p + 1] && g[p + 1] > th) { lab[p + 1] = L; stack[sp++] = p + 1; }
-        if (y > 0 && !lab[p - w] && g[p - w] > th) { lab[p - w] = L; stack[sp++] = p - w; }
-        if (y < h - 1 && !lab[p + w] && g[p + w] > th) { lab[p + w] = L; stack[sp++] = p + w; } }
-      if (n > bestN) { bestN = n; bestL = L; }
+    var S = 640, sc = Math.min(1, S / Math.max(im.width, im.height)), w = Math.max(16, Math.round(im.width * sc)), h = Math.max(16, Math.round(im.height * sc));
+    var inset = function (m) { return [[m, m], [1 - m, m], [1 - m, 1 - m], [m, 1 - m]].map(function (q) { return [q[0] * im.width, q[1] * im.height]; }); };
+    try {
+      /* تصغير تدريجي بجودة عالية حتى لا تتشوه نقوش الخلفية */
+      var srcC = im, cw = im.width, ch = im.height;
+      while (cw / 2 > w * 1.4) { var tc = document.createElement('canvas'); tc.width = Math.round(cw / 2); tc.height = Math.round(ch / 2); var tx = tc.getContext('2d'); tx.imageSmoothingQuality = 'high'; tx.drawImage(srcC, 0, 0, tc.width, tc.height); srcC = tc; cw = tc.width; ch = tc.height; }
+      var cv = document.createElement('canvas'); cv.width = w; cv.height = h; var cx = cv.getContext('2d', { willReadFrequently: true }); cx.imageSmoothingQuality = 'high'; cx.drawImage(srcC, 0, 0, w, h);
+      var q = findPaper(cx.getImageData(0, 0, w, h).data, w, h);
+      if (!q) return { q: inset(0.02), found: false };
+      var mx = (q[0][0] + q[1][0] + q[2][0] + q[3][0]) / 4, my = (q[0][1] + q[1][1] + q[2][1] + q[3][1]) / 4;
+      return { found: true, q: q.map(function (p) { var dx = p[0] - mx, dy = p[1] - my, d = Math.hypot(dx, dy) || 1, e = 2.5; return [Math.max(0, Math.min(im.width, (p[0] + dx / d * e) / sc)), Math.max(0, Math.min(im.height, (p[1] + dy / d * e) / sc))]; }) };
+    } catch (e) { return { q: inset(0.02), found: false }; }
+  }
+  /* يبحث عن الورقة: يجرّب عتبات إضاءة متعددة ويختار المنطقة الأكثر شبهاً بورقة بيضاء مستطيلة */
+  function findPaper(px, w, h) {
+    var W0 = w, H0 = h, N0 = W0 * H0, g0 = new Float32Array(N0), s0 = new Uint8Array(N0), i, x, y;
+    for (i = 0; i < N0; i++) {
+      var r = px[i * 4], gg = px[i * 4 + 1], b = px[i * 4 + 2], mx = Math.max(r, gg, b), mn = Math.min(r, gg, b);
+      g0[i] = r * 0.3 + gg * 0.59 + b * 0.11; s0[i] = mx ? ((mx - mn) * 255 / mx) | 0 : 0;
     }
-    var inset = function () { return [[0.04, 0.04], [0.96, 0.04], [0.96, 0.96], [0.04, 0.96]].map(function (q) { return [q[0] * im.width, q[1] * im.height]; }); };
-    if (bestN < tot * 0.12 || bestN > tot * 0.97) return inset();
-    var tl = [0, 0, 1e9], tr = [0, 0, -1e9], br = [0, 0, -1e9], bl = [0, 0, 1e9];
-    for (i = 0; i < w * h; i++) { if (lab[i] !== bestL) continue; var X = i % w, Y = (i / w) | 0, s1 = X + Y, d1 = X - Y;
-      if (s1 < tl[2]) tl = [X, Y, s1]; if (s1 > br[2]) br = [X, Y, s1]; if (d1 > tr[2]) tr = [X, Y, d1]; if (d1 < bl[2]) bl = [X, Y, d1]; }
-    var q = [tl, tr, br, bl].map(function (c) { return [c[0] / sc, c[1] / sc]; });
-    var area = Math.abs((q[0][0] * q[1][1] - q[1][0] * q[0][1]) + (q[1][0] * q[2][1] - q[2][0] * q[1][1]) + (q[2][0] * q[3][1] - q[3][0] * q[2][1]) + (q[3][0] * q[0][1] - q[0][0] * q[3][1])) / 2;
-    return area < im.width * im.height * 0.12 ? inset() : q;
+    /* خريطة الخشونة: الورقة ناعمة والخلفيات المنقوشة خشنة */
+    var gr = new Float32Array(N0);
+    for (y = 1; y < H0 - 1; y++) for (x = 1; x < W0 - 1; x++) { var p0 = y * W0 + x; gr[p0] = Math.abs(g0[p0 + 1] - g0[p0 - 1]) + Math.abs(g0[p0 + W0] - g0[p0 - W0]); }
+    /* ننزل إلى نصف الدقة: الإضاءة ناقص الخشونة */
+    w = W0 >> 1; h = H0 >> 1;
+    var N = w * h, sat = new Uint8Array(N), g = new Uint8Array(N);
+    for (y = 0; y < h; y++) for (x = 0; x < w; x++) {
+      var a = (2 * y) * W0 + 2 * x, br = (g0[a] + g0[a + 1] + g0[a + W0] + g0[a + W0 + 1]) / 4, tx = 0, tc = 0;
+      for (var ty = -2; ty <= 3; ty++) { var yy0 = 2 * y + ty; if (yy0 < 0 || yy0 >= H0) continue; for (var tx2 = -2; tx2 <= 3; tx2++) { var xx0 = 2 * x + tx2; if (xx0 < 0 || xx0 >= W0) continue; tx += gr[yy0 * W0 + xx0]; tc++; } }
+      var v = br - 2.2 * (tx / tc); g[y * w + x] = v < 0 ? 0 : v > 255 ? 255 : v | 0;
+      sat[y * w + x] = Math.max(s0[a], s0[a + 1], s0[a + W0], s0[a + W0 + 1]);
+    }
+    /* تنعيم خفيف */
+    var sm = new Uint8Array(N);
+    for (y = 0; y < h; y++) for (x = 0; x < w; x++) {
+      var s = 0, c = 0;
+      for (var dy = -1; dy <= 1; dy++) { var yy = y + dy; if (yy < 0 || yy >= h) continue; for (var dx = -1; dx <= 1; dx++) { var xx = x + dx; if (xx < 0 || xx >= w) continue; s += g[yy * w + xx]; c++; } }
+      sm[y * w + x] = (s / c) | 0;
+    }
+    var hist = new Array(256).fill(0); for (i = 0; i < N; i++) hist[sm[i]]++;
+    var pct = function (p) { var k = 0, t = N * p; for (var v = 0; v < 256; v++) { k += hist[v]; if (k >= t) return v; } return 255; };
+    var lo = pct(0.2), hi = pct(0.97), steps = 16, lab = new Int32Array(N), stack = new Int32Array(N), mk = new Uint8Array(N), best = null;
+    for (var si = 0; si < steps; si++) {
+      var th = lo + (hi - lo) * si / (steps - 1);
+      lab.fill(0); var L = 0, comps = [];
+      /* قناع الورقة ثم إغلاق مورفولوجي يسدّ فراغات النصوص والشعارات */
+      for (i = 0; i < N; i++) mk[i] = sm[i] > th && sat[i] <= 90 ? 1 : 0;
+      morph(mk, w, h, 3, 1); morph(mk, w, h, 3, 0);
+      for (i = 0; i < N; i++) {
+        if (lab[i] || !mk[i]) continue;
+        L++; var sp = 0, n = 0, sum = 0; stack[sp++] = i; lab[i] = L;
+        while (sp) { var p = stack[--sp], px0 = p % w, py0 = (p / w) | 0; n++; sum += sm[p];
+          if (px0 > 0 && !lab[p - 1] && mk[p - 1]) { lab[p - 1] = L; stack[sp++] = p - 1; }
+          if (px0 < w - 1 && !lab[p + 1] && mk[p + 1]) { lab[p + 1] = L; stack[sp++] = p + 1; }
+          if (py0 > 0 && !lab[p - w] && mk[p - w]) { lab[p - w] = L; stack[sp++] = p - w; }
+          if (py0 < h - 1 && !lab[p + w] && mk[p + w]) { lab[p + w] = L; stack[sp++] = p + w; } }
+        if (n > N * 0.06) comps.push({ L: L, n: n, mean: sum / n });
+      }
+      comps.forEach(function (cp) {
+        var minX = new Int32Array(h).fill(w), maxX = new Int32Array(h).fill(-1), edge = 0, sides = [0, 0, 0, 0];
+        for (var yy2 = 0; yy2 < h; yy2++) for (var xx2 = 0; xx2 < w; xx2++) { if (lab[yy2 * w + xx2] !== cp.L) continue;
+          if (xx2 < minX[yy2]) minX[yy2] = xx2; if (xx2 > maxX[yy2]) maxX[yy2] = xx2;
+          if (xx2 === 0) sides[0]++; if (xx2 === w - 1) sides[1]++; if (yy2 === 0) sides[2]++; if (yy2 === h - 1) sides[3]++; }
+        var pts = [], fill = 0;
+        for (var yr = 0; yr < h; yr++) if (maxX[yr] >= 0) { pts.push([minX[yr], yr]); pts.push([maxX[yr] + 1, yr]); pts.push([minX[yr], yr + 1]); pts.push([maxX[yr] + 1, yr + 1]); fill += maxX[yr] - minX[yr] + 1; }
+        var quad = hullQuad(pts); if (!quad) return;
+        var qa = polyArea(quad), rect = Math.min(fill / qa, qa / fill), frac = qa / N;
+        if (frac < 0.1 || frac > 0.985) return;
+        var touch = sides.filter(function (v, k) { return v > (k < 2 ? h : w) * 0.25; }).length;
+        var score = Math.pow(rect, 6) * Math.sqrt(frac) * Math.pow(cp.mean / 255, 3) * (touch >= 2 ? 0.55 : touch === 1 ? 0.85 : 1);
+        if (!best || score > best.score) best = { score: score, quad: quad, rect: rect };
+      });
+    }
+    if (!best || best.rect <= 0.82) return null;
+    var q0 = best.quad.map(function (p) { return [p[0] * 2, p[1] * 2]; });
+    /* خريطة خشونة ناعمة بالدقة الكاملة للتحليل */
+    var I = new Float64Array((W0 + 1) * (H0 + 1));
+    for (y = 0; y < H0; y++) { var rs = 0; for (x = 0; x < W0; x++) { rs += gr[y * W0 + x]; I[(y + 1) * (W0 + 1) + x + 1] = I[y * (W0 + 1) + x + 1] + rs; } }
+    var T = function (X, Y) { X = X | 0; Y = Y | 0; var x1 = Math.max(0, X - 3), y1 = Math.max(0, Y - 3), x2 = Math.min(W0, X + 4), y2 = Math.min(H0, Y + 4); if (x2 <= x1 || y2 <= y1) return 0; return (I[y2 * (W0 + 1) + x2] - I[y1 * (W0 + 1) + x2] - I[y2 * (W0 + 1) + x1] + I[y1 * (W0 + 1) + x1]) / ((x2 - x1) * (y2 - y1)); };
+    var G = function (X, Y) { X = Math.max(0, Math.min(W0 - 1, X | 0)); Y = Math.max(0, Math.min(H0 - 1, Y | 0)); return g0[Y * W0 + X]; };
+    return refineQuad(q0, G, T, W0, H0);
+  }
+  /* يُلصق كل ضلع على أقوى حافة مستقيمة قريبة منه */
+  function refineQuad(q, G, T, W0, H0) {
+    var cx = (q[0][0] + q[1][0] + q[2][0] + q[3][0]) / 4, cy = (q[0][1] + q[1][1] + q[2][1] + q[3][1]) / 4, R = Math.round(Math.max(W0, H0) * 0.03), lines = [];
+    for (var k = 0; k < 4; k++) {
+      var A = q[k], B = q[(k + 1) % 4], dx = B[0] - A[0], dy = B[1] - A[1], len = Math.hypot(dx, dy) || 1, nx = dy / len, ny = -dx / len;
+      var mx = (A[0] + B[0]) / 2, my = (A[1] + B[1]) / 2; if ((mx - cx) * nx + (my - cy) * ny < 0) { nx = -nx; ny = -ny; }
+      var bestS = -1, ba = 0, bb = 0;
+      for (var oa = -R; oa <= R; oa++) for (var ob = -R; ob <= R; ob++) {
+        var sc = 0;
+        for (var t = 1; t < 20; t++) { var u = t / 20, px = A[0] + dx * u + nx * (oa + (ob - oa) * u), py = A[1] + dy * u + ny * (oa + (ob - oa) * u);
+          var e = (G(px - nx * 3, py - ny * 3) - G(px + nx * 3, py + ny * 3)) + 1.5 * (T(px + nx * 5, py + ny * 5) - T(px - nx * 5, py - ny * 5)); sc += e > 0 ? Math.min(e, 60) : e * 0.5; }
+        sc -= 0.4 * (Math.abs(oa) + Math.abs(ob));
+        if (sc > bestS) { bestS = sc; ba = oa; bb = ob; }
+      }
+      lines.push([[A[0] + nx * ba, A[1] + ny * ba], [B[0] + nx * bb, B[1] + ny * bb]]);
+    }
+    var X = function (l1, l2) { var x1 = l1[0][0], y1 = l1[0][1], x2 = l1[1][0], y2 = l1[1][1], x3 = l2[0][0], y3 = l2[0][1], x4 = l2[1][0], y4 = l2[1][1], d = (x1 - x2) * (y3 - y4) - (y1 - y2) * (x3 - x4); if (Math.abs(d) < 1e-6) return null; var a = x1 * y2 - y1 * x2, b = x3 * y4 - y3 * x4; return [(a * (x3 - x4) - (x1 - x2) * b) / d, (a * (y3 - y4) - (y1 - y2) * b) / d]; };
+    var nq = [X(lines[3], lines[0]), X(lines[0], lines[1]), X(lines[1], lines[2]), X(lines[2], lines[3])];
+    if (nq.some(function (p) { return !p || p[0] < -W0 * 0.02 || p[1] < -H0 * 0.02 || p[0] > W0 * 1.02 || p[1] > H0 * 1.02; })) return q;
+    var ra = polyArea(nq) / polyArea(q); if (ra < 0.75 || ra > 1.35) return q;
+    return nq.map(function (p) { return [Math.max(0, Math.min(W0, p[0])), Math.max(0, Math.min(H0, p[1]))]; });
+  }
+  /* توسيع (dil=1) أو تآكل (dil=0) بمربع نصف قطره r، على محورين منفصلين */
+  function morph(m, w, h, r, dil) {
+    var t = new Uint8Array(m.length), x, y, k, v;
+    for (y = 0; y < h; y++) for (x = 0; x < w; x++) { v = dil ? 0 : 1; for (k = -r; k <= r; k++) { var xx = x + k; var b = xx < 0 || xx >= w ? (dil ? 0 : 1) : m[y * w + xx]; if (dil ? b : !b) { v = dil ? 1 : 0; break; } } t[y * w + x] = v; }
+    for (y = 0; y < h; y++) for (x = 0; x < w; x++) { v = dil ? 0 : 1; for (k = -r; k <= r; k++) { var yy = y + k; var b2 = yy < 0 || yy >= h ? (dil ? 0 : 1) : t[yy * w + x]; if (dil ? b2 : !b2) { v = dil ? 1 : 0; break; } } m[y * w + x] = v; }
+  }
+  function polyArea(q) { var a = 0; for (var k = 0; k < q.length; k++) { var p = q[k], n = q[(k + 1) % q.length]; a += p[0] * n[1] - n[0] * p[1]; } return Math.abs(a) / 2; }
+  /* الغلاف المحدّب ثم تقليصه إلى أفضل شكل رباعي */
+  function hullQuad(pts) {
+    if (pts.length < 4) return null;
+    pts.sort(function (a, b) { return a[0] - b[0] || a[1] - b[1]; });
+    var cr = function (o, a, b) { return (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]); }, lw = [], up = [], k;
+    for (k = 0; k < pts.length; k++) { while (lw.length >= 2 && cr(lw[lw.length - 2], lw[lw.length - 1], pts[k]) <= 0) lw.pop(); lw.push(pts[k]); }
+    for (k = pts.length - 1; k >= 0; k--) { while (up.length >= 2 && cr(up[up.length - 2], up[up.length - 1], pts[k]) <= 0) up.pop(); up.push(pts[k]); }
+    var hull = lw.slice(0, -1).concat(up.slice(0, -1));
+    while (hull.length > 4) {
+      var mi = 0, ml = Infinity;
+      for (k = 0; k < hull.length; k++) { var a = hull[(k - 1 + hull.length) % hull.length], b = hull[k], c = hull[(k + 1) % hull.length], loss = Math.abs(cr(a, b, c)); if (loss < ml) { ml = loss; mi = k; } }
+      hull.splice(mi, 1);
+    }
+    if (hull.length < 4) return null;
+    /* ترتيب: أعلى يسار، أعلى يمين، أسفل يمين، أسفل يسار */
+    var cx = 0, cy = 0; hull.forEach(function (p) { cx += p[0] / 4; cy += p[1] / 4; });
+    hull.sort(function (a, b) { return Math.atan2(a[1] - cy, a[0] - cx) - Math.atan2(b[1] - cy, b[0] - cx); });
+    var s0 = 0; for (k = 1; k < 4; k++) if (hull[k][0] + hull[k][1] < hull[s0][0] + hull[s0][1]) s0 = k;
+    return [0, 1, 2, 3].map(function (j) { return hull[(s0 + j) % 4]; });
   }
   function solveH(src, dst) {
     /* يحسب مصفوفة التحويل المنظوري التي تنقل نقاط dst إلى src */
@@ -1536,10 +1663,10 @@
   function cropFlow(file) {
     return loadImg(file).then(function (im) {
       return new Promise(function (resolve) {
-        var q = detectQuad(im), auto = q.map(function (p) { return p.slice(); });
+        var q = [[0.06, 0.06], [0.94, 0.06], [0.94, 0.94], [0.06, 0.94]].map(function (p) { return [p[0] * im.width, p[1] * im.height]; }), auto = q.map(function (p) { return p.slice(); }), anim = 0;
         var el = document.createElement('div'); el.className = 'cropper'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'تحديد حدود الكتاب');
         el.innerHTML = '<div class="ct"><b>حدّد حدود الكتاب</b><small>اسحب الزوايا الأربع إلى أطراف الورقة، ثم اضغط «قص ومتابعة»</small></div>' +
-          '<div class="cstage"><div class="cwrap"><img alt="صورة الكتاب الملتقطة"><svg aria-hidden="true"><polygon fill="rgba(124,160,255,.16)" stroke="#7CA0FF" stroke-width="2.5" stroke-linejoin="round"/></svg>' +
+          '<div class="cstage"><div class="cwrap"><img alt="صورة الكتاب الملتقطة"><svg aria-hidden="true"><path class="cmask" fill="rgba(5,10,30,.55)" fill-rule="evenodd"/><polygon fill="rgba(124,160,255,.10)" stroke="#7CA0FF" stroke-width="2.5" stroke-linejoin="round"/></svg><i class="cscan"></i>' +
           [0, 1, 2, 3].map(function (k) { return '<span class="hd" data-h="' + k + '" role="slider" aria-label="زاوية ' + (k + 1) + '"></span>'; }).join('') + '</div></div>' +
           '<div class="cacts"><button class="c-ok press">قص ومتابعة</button><button class="c-skip press">بدون قص</button><button class="c-auto press" aria-label="إعادة التحديد التلقائي">↺</button></div>';
         document.body.appendChild(el); sfx.nav();
@@ -1548,15 +1675,23 @@
         var ds = 1;
         var fit = function () { var r = stageEl.getBoundingClientRect(); if (!r.width || !r.height) { requestAnimationFrame(fit); return; } ds = Math.min(r.width / im.width, r.height / im.height); var w = Math.round(im.width * ds), h = Math.round(im.height * ds); wrap.style.width = w + 'px'; wrap.style.height = h + 'px'; draw(); };
         var scl = function () { return ds; };
-        var draw = function () { var s = scl(); poly.setAttribute('points', q.map(function (p) { return (p[0] * s) + ',' + (p[1] * s); }).join(' ')); hs.forEach(function (h, k) { h.style.left = (q[k][0] * s) + 'px'; h.style.top = (q[k][1] * s) + 'px'; }); };
+        var mask = el.querySelector('.cmask'), sub = el.querySelector('.ct small');
+        var draw = function () { var s = scl(), pts = q.map(function (p) { return (p[0] * s).toFixed(1) + ',' + (p[1] * s).toFixed(1); }); poly.setAttribute('points', pts.join(' ')); mask.setAttribute('d', 'M0,0H' + (im.width * s) + 'V' + (im.height * s) + 'H0Z M' + pts.join(' L') + 'Z'); hs.forEach(function (h, k) { h.style.left = (q[k][0] * s) + 'px'; h.style.top = (q[k][1] * s) + 'px'; }); };
+        var glide = function (to) { var from = q.map(function (p) { return p.slice(); }), t0 = performance.now(), D = 520; cancelAnimationFrame(anim);
+          (function st(t) { var k = Math.min(1, (t - t0) / D), e = 1 - Math.pow(1 - k, 3); q = from.map(function (p, i) { return [p[0] + (to[i][0] - p[0]) * e, p[1] + (to[i][1] - p[1]) * e]; }); draw(); if (k < 1) anim = requestAnimationFrame(st); })(t0); };
+        el.classList.add('scanning');
+        setTimeout(function () { var r = detectQuad(im); auto = r.q; el.classList.remove('scanning');
+          if (drag < 0) glide(auto);
+          sub.textContent = r.found ? 'حُدّدت حدود الكتاب تلقائياً — عدّل الزوايا إن لزم، ثم اضغط «قص ومتابعة»' : 'لم تتضح حدود الورقة — اسحب الزوايا الأربع إلى أطرافها، ثم اضغط «قص ومتابعة»';
+          if (r.found) { haptic(12); el.classList.add('found'); } }, 380);
         img.src = URL.createObjectURL(file); requestAnimationFrame(fit);
         var drag = -1;
-        hs.forEach(function (h, k) { h.addEventListener('pointerdown', function (e) { drag = k; h.setPointerCapture(e.pointerId); e.preventDefault(); }); });
+        hs.forEach(function (h, k) { h.addEventListener('pointerdown', function (e) { cancelAnimationFrame(anim); drag = k; h.setPointerCapture(e.pointerId); e.preventDefault(); }); });
         el.addEventListener('pointermove', function (e) { if (drag < 0) return; var r = wrap.getBoundingClientRect(), s = scl(); q[drag] = [Math.max(0, Math.min(im.width, (e.clientX - r.left) / s)), Math.max(0, Math.min(im.height, (e.clientY - r.top) / s))]; draw(); });
         var up = function () { drag = -1; }; el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
-        var done = function (v) { window.removeEventListener('resize', fit); el.remove(); resolve(v); };
+        var done = function (v) { cancelAnimationFrame(anim); window.removeEventListener('resize', fit); el.remove(); resolve(v); };
         window.addEventListener('resize', fit);
-        el.querySelector('.c-auto').onclick = function () { sfx.tap(); q = auto.map(function (p) { return p.slice(); }); draw(); };
+        el.querySelector('.c-auto').onclick = function () { sfx.tap(); glide(auto); };
         el.querySelector('.c-skip').onclick = function () { sfx.tap(); done(file); };
         el.querySelector('.c-ok').onclick = function () { var b = this; b.disabled = true; b.textContent = 'جارٍ القص…'; sfx.tap(); setTimeout(function () { warpQuad(im, q).then(function (blob) { done(blob || file); }, function () { done(file); }); }, 30); };
       });
@@ -1611,18 +1746,18 @@
     if (!window.XLSX) { toast('مكتبة Excel غير متوفرة'); return; }
     var all = inScope();
     if (!all.length) { toast('لا توجد دورات للتصدير'); return; }
-    var head = ['ت', 'النشاط', 'العدد', 'تاريخ الكتاب', 'الاسم', 'تاريخ الإقامة', 'المدة', 'مكان الإقامة', 'عدد المحاضرين', 'أسماء المحاضرين', 'عدد الحضور', 'ذكور', 'إناث', 'التصنيف', 'مجانية/غير مجانية', 'ملاحظات'];
-    var widths = [5, 9, 16, 12, 42, 14, 12, 34, 10, 44, 10, 8, 8, 10, 14, 24];
+    var head = ['ت', 'النشاط', 'العدد', 'تاريخ الكتاب', 'الاسم', 'تاريخ الإقامة', 'المدة', 'مكان الإقامة', 'عدد المحاضرين', 'أسماء المحاضرين', 'عدد الحضور', 'ذكور', 'إناث', 'التصنيف', 'مجانية/غير مجانية', 'المحرر', 'ملاحظات'];
+    var widths = [5, 9, 16, 12, 42, 14, 12, 34, 10, 44, 10, 8, 8, 10, 14, 26, 24];
     var sorted = all.slice().sort(function (a, b) { var da = cDate(a), db = cDate(b); return (da ? da.key : 0) - (db ? db.key : 0); });
     function sheet(list) {
-      var rows = list.map(function (c, i) { var ms = missing(c), g = gCount(c); return [i + 1, isWS(c) ? 'ورشة' : 'دورة', c.num, c.date, c.name, c.cdate, c.dur, c.place, lectCount(c), (c.lect || []).join(' ، '), num(c.att), g.m, g.f, c.cat, c.fee, ms.length ? 'ناقصة: ' + ms.join('، ') : '']; });
+      var rows = list.map(function (c, i) { var ms = missing(c), g = gCount(c); return [i + 1, isWS(c) ? 'ورشة' : 'دورة', c.num, c.date, c.name, c.cdate, c.dur, c.place, lectCount(c), (c.lect || []).join(' ، '), num(c.att), g.m, g.f, c.cat, c.fee, edFull(c.by), ms.length ? 'ناقصة: ' + ms.join('، ') : '']; });
       var n = rows.length;
-      var ws = XLSX.utils.aoa_to_sheet([head].concat(rows).concat([['', '', '', '', 'المجموع', '', '', '', '', '', '', '', '', '', '', '']]));
+      var ws = XLSX.utils.aoa_to_sheet([head].concat(rows).concat([['', '', '', '', 'المجموع', '', '', '', '', '', '', '', '', '', '', '', '']]));
       var tr = n + 2;
       ['I', 'K', 'L', 'M'].forEach(function (col) { ws[col + tr] = { t: 'n', f: 'SUM(' + col + '2:' + col + (n + 1) + ')' }; });
       ws['D' + tr] = { t: 'n', f: 'COUNTA(E2:E' + (n + 1) + ')' };
       ws['!cols'] = widths.map(function (w) { return { wch: w }; });
-      ws['!autofilter'] = { ref: 'A1:P' + (n + 1) };
+      ws['!autofilter'] = { ref: 'A1:Q' + (n + 1) };
       ws['!margins'] = { left: 0.4, right: 0.4, top: 0.5, bottom: 0.5, header: 0.3, footer: 0.3 };
       return ws;
     }
@@ -1637,6 +1772,7 @@
     var st = [['المؤشر', 'القيمة'], ['الفترة', state.year === 'all' ? 'كل السنوات' : (state.month === 'all' ? 'سنة ' + state.year : MONTHS[state.month] + ' ' + state.year)], ['عدد الدورات', sorted.length], ['مجموع المشاركين', att], ['مجموع المحاضرين', sorted.reduce(function (a, c) { return a + lectCount(c); }, 0)], ['متوسط الحضور', sorted.length ? Math.round(att / sorted.length) : 0], [], ['التصنيف', 'عدد الدورات', 'الحضور']]
       .concat(CATS.map(function (k) { var l = sorted.filter(function (c) { return c.cat === k; }); return [k, l.length, l.reduce(function (a, c) { return a + num(c.att); }, 0)]; }))
       .concat([[], ['النشاط', 'العدد', 'المشاركون', 'ذكور', 'إناث']].concat([['الدورات', sc], ['الورش', sw], ['المجموع', sorted]].map(function (r) { var g = r[1].reduce(function (a, c) { var x = gCount(c); a.m += x.m; a.f += x.f; return a; }, { m: 0, f: 0 }); return [r[0], r[1].length, r[1].reduce(function (a, c) { return a + num(c.att); }, 0), g.m, g.f]; })))
+      .concat([[], ['المحرر', 'عدد الكتب', 'الحضور']].concat(EDITORS.map(function (e) { var l = sorted.filter(function (c) { return c.by === e[0]; }); return [e[1], l.length, l.reduce(function (a, c) { return a + num(c.att); }, 0)]; })).concat([['غير محدد', sorted.filter(function (c) { return !c.by; }).length, '']]))
       .concat([[], ['نوع الدورة', 'عدد الدورات'], ['مجانية', sorted.filter(function (c) { return c.fee === 'مجانية'; }).length], ['غير مجانية', sorted.filter(function (c) { return c.fee === 'غير مجانية'; }).length], ['غير محدد', sorted.filter(function (c) { return !c.fee; }).length]]);
     var ws2 = XLSX.utils.aoa_to_sheet(st); ws2['!cols'] = [{ wch: 22 }, { wch: 16 }, { wch: 12 }, { wch: 10 }, { wch: 10 }];
     XLSX.utils.book_append_sheet(wb, ws2, 'إحصائيات');
@@ -1683,6 +1819,13 @@
     if (d.dupopen) { var dpid = d.dupopen; confirmBox('فتح النسخة المؤرشفة؟ ستُلغى قراءة هذا الكتاب الجديد.', 'فتح المؤرشف', function () { state.image = null; openCourse(dpid); }); return; }
     if (d.filter) { sfx.tap(); state.filter = d.filter; state.fopen = false; render(); return; }
     if (d.provider) { sfx.tap(); settings.provider = d.provider; saveSettings(); render(); return; }
+    if (d.by) {
+      sfx.tap(); readForm(); state.draft.by = state.draft.by === d.by ? '' : d.by;
+      app.querySelectorAll('[data-by]').forEach(function (x) { var on = x.dataset.by === state.draft.by; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); });
+      var sm = app.querySelector('.s5 h2 small'); if (sm) sm.textContent = state.draft.by ? 'اختيار يدوي' : 'غير محدد';
+      return;
+    }
+    if (d.byf) { sfx.tap(); state.byf = d.byf; state.fopen = false; render(); return; }
     if (d.fee || d.cat) {
       sfx.tap(); readForm();
       if (d.fee) state.draft.fee = state.draft.fee === d.fee ? '' : d.fee; else state.draft.cat = d.cat;
@@ -1763,7 +1906,7 @@
       }
       case 'delete': askTrash(state.editId, function () { go('archive', { silent: true, replace: true }); }); break;
       case 'empty-trash': confirmBox('حذف كل ما في السلة (' + trash.length + ') نهائياً؟ لا يمكن التراجع.', 'إفراغ السلة', function () { trash.slice().forEach(function (c) { purgeCourse(c.id); }); haptic(30); sfx.back(); toast('تم إفراغ السلة'); render(); }); break;
-      case 'fclear': sfx.tap(); state.ktab = 'all'; state.filter = 'الكل'; state.year = 'all'; state.month = 'all'; state.fopen = false; render(); break;
+      case 'fclear': sfx.tap(); state.ktab = 'all'; state.filter = 'الكل'; state.byf = 'all'; state.year = 'all'; state.month = 'all'; state.fopen = false; render(); break;
       case 'compact': sfx.tap(); state.compact = !state.compact; settings.compact = state.compact; saveSettings(); render(); break;
       case 'export': exportExcel(); break;
       case 'view-image': viewImage(); break;
@@ -1944,14 +2087,14 @@
     var stage = document.createElement('div'); stage.className = 'rstage'; document.body.appendChild(stage);
     var n0 = 0, T = R.tot;
     var boxes = (sc === 'all' ? [['الدورات', T.c], ['الورش', T.w]] : [[sc === 'ws' ? 'الورش' : 'الدورات', list.length]]).concat([['المشاركون', T.att], ['ذكور', T.m], ['إناث', T.f], ['المحاضرون', T.lec]]);
-    var sumRow = function (cls, lbl, S, n) { return '<tr class="' + cls + '"><td colspan="4">' + esc(lbl) + '</td><td>' + S.lec + '</td><td>' + S.att + '</td><td>' + S.m + '</td><td>' + S.f + '</td><td colspan="2">' + (n != null ? n + ' ' + (sc === 'ws' ? 'ورشة' : sc === 'course' ? 'دورة' : 'نشاط') : '') + '</td></tr>'; };
+    var sumRow = function (cls, lbl, S, n) { return '<tr class="' + cls + '"><td colspan="4">' + esc(lbl) + '</td><td>' + S.lec + '</td><td>' + S.att + '</td><td>' + S.m + '</td><td>' + S.f + '</td><td colspan="3">' + (n != null ? n + ' ' + (sc === 'ws' ? 'ورشة' : sc === 'course' ? 'دورة' : 'نشاط') : '') + '</td></tr>'; };
     stage.innerHTML = pages.map(function (rows, pi) {
       var summary = pi === 0 ? '<h1>' + R.title + '</h1><h2>' + esc(label) + '</h2>' +
         '<div class="rsum n' + boxes.length + '">' + boxes.map(function (k) { return '<div><small>' + k[0] + '</small><b>' + k[1] + '</b></div>'; }).join('') + '</div>' +
         '<p class="rcat">التصنيف: ' + esc(R.catLine) + ' &nbsp;·&nbsp; مجانية: ' + T.free + ' · غير مجانية: ' + T.paid + '</p>' : '';
       var table = '<table><thead><tr>' + R.head.map(function (h) { return '<th>' + h + '</th>'; }).join('') + '</tr></thead><tbody>' +
         rows.map(function (it) {
-          if (it.sec) return '<tr class="sec"><td colspan="10">' + esc(it.sec) + '</td></tr>';
+          if (it.sec) return '<tr class="sec"><td colspan="11">' + esc(it.sec) + '</td></tr>';
           if (it.sub) return sumRow('sub', it.sub, it.s);
           if (it.tot) return sumRow('tot', it.tot, it.s, it.n);
           n0++; var r = R.row(it.c, n0); return '<tr>' + r.map(function (v, k) { return '<td' + (k === 1 ? ' class="nm"' : '') + '>' + esc(String(v)) + '</td>'; }).join('') + '</tr>';
@@ -1981,8 +2124,8 @@
       file: 'wathiq-' + (sc === 'course' ? 'courses' : sc === 'ws' ? 'workshops' : 'report') + '-' + y + (pv ? '-' + pv : ''),
       today: d.getFullYear() + '/' + (d.getMonth() + 1) + '/' + d.getDate(),
       catLine: CATS.map(function (k) { var n = list.filter(function (c) { return c.cat === k; }).length; return n ? k + ': ' + n : ''; }).filter(Boolean).join(' · ') || '—',
-      head: ['ت', 'الاسم', 'النشاط', 'التاريخ', 'المحاضرون', 'الحضور', 'ذكور', 'إناث', 'التصنيف', 'النوع'],
-      row: function (c, n) { var g = gCount(c); return [n, c.name || '', isWS(c) ? 'ورشة' : 'دورة', c.cdate || '', lectCount(c), num(c.att), g.m, g.f, c.cat || '—', c.fee || '—']; }
+      head: ['ت', 'الاسم', 'النشاط', 'التاريخ', 'المحاضرون', 'الحضور', 'ذكور', 'إناث', 'التصنيف', 'النوع', 'المحرر'],
+      row: function (c, n) { var g = gCount(c); return [n, c.name || '', isWS(c) ? 'ورشة' : 'دورة', c.cdate || '', lectCount(c), num(c.att), g.m, g.f, c.cat || '—', c.fee || '—', c.by || '—']; }
     };
   }
   function previewReport(shots, R) {
@@ -2005,13 +2148,13 @@
         (R.scope === 'all' ? ['الدورات', T.c, 'الورش', T.w] : [R.scope === 'ws' ? 'الورش' : 'الدورات', R.list.length, '', '']).concat(['المشاركون', T.att, 'ذكور', T.m, 'إناث', T.f]), ['المحاضرون', T.lec, 'مجانية', T.free, 'غير مجانية', T.paid, 'التصنيف', R.catLine], [], R.head];
       var body = R.items.map(function (it) {
         if (it.sec) return [it.sec];
-        if (it.sub || it.tot) return ['', it.sub || it.tot, '', '', it.s.lec, it.s.att, it.s.m, it.s.f, it.n != null ? it.n : '', ''];
+        if (it.sub || it.tot) return ['', it.sub || it.tot, '', '', it.s.lec, it.s.att, it.s.m, it.s.f, it.n != null ? it.n : '', '', ''];
         n0++; return R.row(it.c, n0);
       });
       var aoa = top.concat(body), ws = XLSX.utils.aoa_to_sheet(aoa), last = aoa.length;
-      ws['!merges'] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: 9 } }, { s: { r: 1, c: 0 }, e: { r: 1, c: 9 } }].concat(body.map(function (r, i) { return r.length === 1 ? { s: { r: top.length + i, c: 0 }, e: { r: top.length + i, c: 9 } } : null; }).filter(Boolean));
-      ws['!cols'] = [5, 40, 8, 12, 10, 9, 8, 8, 10, 12].map(function (w) { return { wch: w }; });
-      ws['!autofilter'] = { ref: 'A7:J' + last };
+      ws['!merges'] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: 10 } }, { s: { r: 1, c: 0 }, e: { r: 1, c: 10 } }].concat(body.map(function (r, i) { return r.length === 1 ? { s: { r: top.length + i, c: 0 }, e: { r: top.length + i, c: 10 } } : null; }).filter(Boolean));
+      ws['!cols'] = [5, 40, 8, 12, 10, 9, 8, 8, 10, 12, 9].map(function (w) { return { wch: w }; });
+      ws['!autofilter'] = { ref: 'A7:K' + last };
       var wb = XLSX.utils.book_new(); wb.Workbook = { Views: [{ RTL: true }] };
       XLSX.utils.book_append_sheet(wb, ws, 'التقرير');
       var b64 = XLSX.write(wb, { bookType: 'xlsx', type: 'base64' });
