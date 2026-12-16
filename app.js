@@ -774,7 +774,7 @@
       '<button class="trash-entry press" data-go="trash"><span>🗑</span><div><b>سلة المهملات</b><small>' + (trash.length ? trash.length + ' عنصر · يمكن الاسترجاع خلال ' + TRASH_DAYS + ' يوماً' : 'فارغة') + '</small></div><i>‹</i></button>' +
       '<div class="panel"><h2>قفل التطبيق</h2><p class="note">' + (settings.pinHash ? 'القفل مفعّل: يُطلب الرمز عند فتح التطبيق، وبعد دقيقة من الخروج منه.' : 'احمِ بيانات الدورات برمز من 4 إلى 6 أرقام يُطلب عند فتح التطبيق.') + '</p>' +
       (settings.pinHash ? '<div class="grid2"><button class="btn-sec press" data-act="pin-change">تغيير الرمز</button><button class="btn-sec press" data-act="pin-off">إيقاف القفل</button></div>' : '<button class="btn-main press" data-act="pin-on">تفعيل القفل برمز</button>') + '</div>' +
-      '<div class="panel"><h2>عن التطبيق</h2><p class="note">وثيق — أرشيف الدورات الذكي، الإصدار 5.1<br>مركز التعليم المستمر · شعبة التدريب · جامعة الأنبار<br>م.م.تيسير سمير الراوي</p></div>' +
+      '<div class="panel"><h2>عن التطبيق</h2><p class="note">وثيق — أرشيف الدورات الذكي، الإصدار 5.2<br>مركز التعليم المستمر · شعبة التدريب · جامعة الأنبار<br>م.م.تيسير سمير الراوي</p></div>' +
       '</div></div>';
   }
 
@@ -899,9 +899,10 @@
   }
 
   /* ---------- شاشة تسجيل الدخول الإجباري ---------- */
+  var splashWait = false;
   function gate(mode) {
     var g = document.querySelector('.gate');
-    if (!mode) { if (g) { g.classList.add('out'); setTimeout(function () { g.remove(); }, 450); } return; }
+    if (!mode) { if (g) { g.classList.add('out'); setTimeout(function () { g.remove(); }, 450); } if (splashWait) { splashWait = false; showSplash(); } return; }
     if (!g) { g = document.createElement('div'); g.className = 'gate'; g.setAttribute('role', 'dialog'); g.setAttribute('aria-modal', 'true'); g.setAttribute('aria-label', 'تسجيل الدخول'); document.body.appendChild(g); }
     if (g.dataset.mode === mode) return; g.dataset.mode = mode;
     var top = '<div class="g-top"><div class="g-logos"><img class="c" src="img/clc-white.png" alt="شعار مركز التعليم المستمر"><img class="u" src="img/uoa-white.png" alt="شعار جامعة الأنبار"></div><h1>وثيق</h1><p>أرشيف الدورات الذكي · شعبة التدريب</p></div>';
@@ -2158,7 +2159,8 @@
   purgeOld();
   cloud.init(); document.addEventListener('focusout', function () { setTimeout(cloud.flush, 300); });
   applyTheme(); applyScale(); window.addEventListener('resize', applyScale);
-  showSplash();
+  /* الافتتاحية تبدأ كاملة بعد انتهاء التحقق من الحساب */
+  if (document.querySelector('.gate')) splashWait = true; else showSplash();
   var P = window.Capacitor && window.Capacitor.Plugins;
   if (P && P.App) P.App.addListener('backButton', function () {
     var vw = document.querySelector('.viewer'); if (vw) { vw.remove(); return; }
