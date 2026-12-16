@@ -794,7 +794,7 @@
       '<button class="trash-entry press" data-go="trash"><span>🗑</span><div><b>سلة المهملات</b><small>' + (trash.length ? trash.length + ' عنصر · يمكن الاسترجاع خلال ' + TRASH_DAYS + ' يوماً' : 'فارغة') + '</small></div><i>‹</i></button>' +
       '<div class="panel"><h2>قفل التطبيق</h2><p class="note">' + (settings.pinHash ? 'القفل مفعّل: يُطلب الرمز عند فتح التطبيق، وبعد دقيقة من الخروج منه.' : 'احمِ بيانات الدورات برمز من 4 إلى 6 أرقام يُطلب عند فتح التطبيق.') + '</p>' +
       (settings.pinHash ? '<div class="grid2"><button class="btn-sec press" data-act="pin-change">تغيير الرمز</button><button class="btn-sec press" data-act="pin-off">إيقاف القفل</button></div>' : '<button class="btn-main press" data-act="pin-on">تفعيل القفل برمز</button>') + '</div>' +
-      '<div class="panel"><h2>عن التطبيق</h2><p class="note">وثيق — أرشيف الدورات الذكي، الإصدار 5.4<br>مركز التعليم المستمر · شعبة التدريب · جامعة الأنبار<br>م.م.تيسير سمير الراوي</p></div>' +
+      '<div class="panel"><h2>عن التطبيق</h2><p class="note">وثيق — أرشيف الدورات الذكي، الإصدار 5.5<br>مركز التعليم المستمر · شعبة التدريب · جامعة الأنبار<br>م.م.تيسير سمير الراوي</p></div>' +
       '</div></div>';
   }
 
@@ -1003,7 +1003,7 @@
         img.onerror = function () { rej(new Error('صيغة الصورة غير مدعومة')); };
         img.onload = function () {
           function draw(max, q) { var s = Math.min(1, max / Math.max(img.width, img.height)); var cv = document.createElement('canvas'); cv.width = Math.round(img.width * s); cv.height = Math.round(img.height * s); cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height); return cv.toDataURL('image/jpeg', q); }
-          res({ full: draw(1280, 0.82), preview: draw(700, 0.8), thumb: draw(240, 0.7) });
+          res({ full: draw(1600, 0.85), preview: draw(700, 0.8), thumb: draw(240, 0.7) });
         };
         img.src = fr.result;
       };
@@ -1013,8 +1013,8 @@
 
   /* ---------- القراءة بالذكاء الاصطناعي ---------- */
   var PROMPT = 'هذه صورة كتاب "أمر جامعي" عراقي صادر عن مركز التعليم المستمر في جامعة الأنبار، يمنح شهادة مشاركة في دورة تدريبية. اقرأ الكتاب بدقة واستخرج الحقول التالية، واكتب كل الأرقام بالأرقام الإنجليزية (0-9):\n' +
-    '- num: رقم الكتاب من حقل "العدد" أعلى الكتاب كما هو مكتوب (مثل م.ت.م/11972)\n' +
-    '- date: تاريخ الكتاب من حقل "التاريخ" أعلى الكتاب بصيغة YYYY/M/D\n' +
+    '- num: رقم الكتاب من حقل "العدد" أعلى الكتاب (غالباً بخط اليد وبالأرقام المشرقية بعد "م.ت.م/")، اكتب أرقامه فقط بالإنجليزية مثل 11972\n' +
+    '- date: تاريخ الكتاب من حقل "التاريخ" أعلى الكتاب (غالباً بخط اليد بصيغة سنة/شهر/يوم) واكتبه بصيغة YYYY/M/D\n' +
     '- name: اسم الدورة التدريبية (عادة بين قوسين بعد "الموسومة بـ")\n' +
     '- cdate: تاريخ إقامة الدورة من متن الكتاب بصيغة YYYY/M/D\n' +
     '- dur: مدة الدورة كما وردت (مثل: ثلاثة أيام، أسبوع واحد)\n' +
@@ -1030,6 +1030,57 @@
   var reading = null;
   function abortRead() { if (reading) { reading.abort(); reading = null; } laserStop(); }
   function parseJSON(text) { var m2 = String(text || '').match(/\{[\s\S]*\}/); if (!m2) throw new Error('لم تُفهم نتيجة القراءة'); return JSON.parse(m2[0]); }
+  /* قراءة مركّزة لسطر العدد والتاريخ: نقصّ أعلى الكتاب ونكبّره ونطلب قراءة الأرقام المكتوبة بخط اليد رقماً رقماً */
+  function headPrompt() {
+    var y = new Date().getFullYear();
+    return 'هذه صورة مقرّبة لأعلى كتاب رسمي عراقي (أمر جامعي) من مركز التعليم المستمر بجامعة الأنبار. في الجهة اليمنى تحت الترويسة العربية سطر مطبوع فيه «العدد / م.ت.م /» يليه رقم الكتاب، ثم كلمة «التاريخ» يليها تاريخ الكتاب. الرقم والتاريخ مكتوبان غالباً بخط اليد وبالأرقام العربية المشرقية (٠ ١ ٢ ٣ ٤ ٥ ٦ ٧ ٨ ٩)، والتاريخ بصيغة سنة/شهر/يوم مثل ٢٠٢٦/١١/٦، وقد يُكتب بالترتيب المعكوس يوم/شهر/سنة.\n' +
+      'اقرأهما بدقة شديدة رقماً رقماً، وانتبه لتمييز الأرقام المتشابهة بخط اليد: ٧ مفتوحة للأعلى مثل V و٨ مفتوحة للأسفل مثل Λ، و٢ لها سنّ واحد و٣ لها سنّان، و٥ دائرة صغيرة و٠ نقطة، و٦ تشبه 7 المعكوسة، و٤ لها انحناءتان، و٩ لها رأس دائري. لا تخمّن من سياق آخر ولا تُكمل أرقاماً غير موجودة.\n' +
+      'السنة غالباً ' + y + ' أو ' + (y - 1) + '، والشهر بين 1 و12، واليوم بين 1 و31.\n' +
+      'أعد كائن JSON واحداً فقط بهذا الشكل: {"num_ar":"الرقم كما هو بالأرقام المشرقية","num":"الرقم نفسه بالأرقام الإنجليزية","date_ar":"التاريخ كما هو مكتوب","date":"YYYY/M/D","uncertain":[]} وضع في uncertain كلمة "num" أو "date" إن لم تتأكد من أي رقم فيهما، واترك الحقل نصاً فارغاً إن لم تجده.';
+  }
+  function headRead(blob, cropped) {
+    if (settings.provider !== 'gemini' || !settings.geminiKey) return Promise.resolve(null);
+    return loadImg(blob).then(function (im) {
+      var x0 = cropped ? 0.3 : 0.25, y0 = 0, y1 = cropped ? 0.3 : 0.4, sw = im.width * (1 - x0), sh = im.height * (y1 - y0), k = Math.min(2.2, 1800 / sw);
+      var cv = document.createElement('canvas'); cv.width = Math.round(sw * k); cv.height = Math.round(sh * k);
+      var cx = cv.getContext('2d'); cx.imageSmoothingQuality = 'high'; cx.filter = 'contrast(1.25) grayscale(0.2)'; cx.drawImage(im, im.width * x0, im.height * y0, sw, sh, 0, 0, cv.width, cv.height);
+      var data = cv.toDataURL('image/jpeg', 0.92).split(',')[1], ctrl = new AbortController(), timer = setTimeout(function () { ctrl.abort(); }, 60000);
+      var send = function (think) {
+        return fetch('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(settings.geminiModel || DEFAULT_GEMINI) + ':generateContent', {
+          method: 'POST', signal: ctrl.signal, headers: { 'content-type': 'application/json', 'x-goog-api-key': settings.geminiKey },
+          body: JSON.stringify({ contents: [{ role: 'user', parts: [{ inline_data: { mime_type: 'image/jpeg', data: data } }, { text: headPrompt() }] }],
+            generationConfig: Object.assign({ temperature: 0, responseMimeType: 'application/json' }, think ? { thinkingConfig: { thinkingLevel: 'low' } } : {}) })
+        }).then(function (r) { return r.json().then(function (j) { if (!r.ok) { if (think && r.status === 400) return send(false); throw new Error('x'); } return j; }); });
+      };
+      return send(!noThink).then(function (j) {
+        clearTimeout(timer);
+        var parts = (j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts) || [];
+        return parseJSON(parts.map(function (x) { return x.text || ''; }).join(''));
+      });
+    }).catch(function () { return null; });
+  }
+  /* تصحيح التاريخ: ترتيب الأجزاء والتحقق من معقوليتها */
+  function fixDate(t) {
+    var p = digits(String(t || '')).match(/\d+/g); if (!p || p.length < 3) return { v: digits(String(t || '')), ok: false };
+    var a = +p[0], b = +p[1], c = +p[2], y, m, d;
+    if (a > 31) { y = a; m = b; d = c; } else if (c > 31) { y = c; m = b; d = a; } else return { v: p.join('/'), ok: false };
+    if (y < 100) y += 2000;
+    if (m > 12 && d <= 12) { var t2 = m; m = d; d = t2; }
+    var Y = new Date().getFullYear(), ok = y >= Y - 3 && y <= Y + 1 && m >= 1 && m <= 12 && d >= 1 && d <= 31;
+    return { v: y + '/' + m + '/' + d, ok: ok };
+  }
+  /* دمج القراءة المركّزة مع القراءة العامة */
+  function mergeHead(r, h) {
+    r = r || {}; var unc = Array.isArray(r.uncertain) ? r.uncertain.slice() : [];
+    var gN = digits(String(r.num || '')).replace(/\D/g, ''), hN = h ? digits(String(h.num || h.num_ar || '')).replace(/\D/g, '') : '';
+    if (hN) { if (gN && gN !== hN && unc.indexOf('num') < 0) unc.push('num'); r.num = hN; }
+    var gD = fixDate(r.date), hD = h && (h.date || h.date_ar) ? fixDate(h.date || h.date_ar) : null;
+    if (hD && hD.ok) { if (gD.ok && gD.v !== hD.v && unc.indexOf('date') < 0) unc.push('date'); r.date = hD.v; }
+    else { r.date = gD.v; if (!gD.ok && r.date && unc.indexOf('date') < 0) unc.push('date'); }
+    if (h && Array.isArray(h.uncertain)) h.uncertain.forEach(function (k) { if ((k === 'num' || k === 'date') && unc.indexOf(k) < 0) unc.push(k); });
+    var cd = fixDate(r.cdate); if (r.cdate) r.cdate = cd.v;
+    r.uncertain = unc; return r;
+  }
   function aiRead(dataUrl) {
     if (settings.provider !== 'gemini') return claudeRead(dataUrl);
     var first = settings.geminiModel || DEFAULT_GEMINI;
@@ -1752,7 +1803,8 @@
   }
   function startRead(file) {
     if (!file) return;
-    cropFlow(file).then(readImage).then(function (img) {
+    var cropped = null;
+    cropFlow(file).then(function (b) { cropped = b; return readImage(b); }).then(function (img) {
       state.image = img; go('scan', { silent: true });
       if (!activeKey()) {
         laserStop(); sfx.err();
@@ -1760,7 +1812,8 @@
         return;
       }
       setTimeout(laserStart, 200);
-      aiRead(img.full).then(function (r) {
+      var hp = headRead(cropped || file, cropped && cropped !== file);
+      aiRead(img.full).then(function (r) { return hp.then(function (h) { return mergeHead(r, h); }); }).then(function (r) {
         reading = null; laserStop(); sfx.ok();
         state.draft = draftFrom(r, img); go('review', { silent: true });
         PG.open().stage(0, 'جارٍ قراءة رمز QR من الكتاب…', 'البحث عن رمز قائمة المشاركين').creep(14);
