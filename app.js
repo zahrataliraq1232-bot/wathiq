@@ -355,16 +355,29 @@
         });
       } catch (e) {}
     },
-    /* صوت طابعة هادئ: محرّك خافت ونقرات رأس الطباعة */
+    /* صوت طابعة نافثة للحبر: سحب الورقة، ومرور رأس الطباعة ذهاباً وإياباً، ونقرة تقدّم السطر، ثم إخراج الورقة */
     printer: function (dur) {
       var a = ctx(); if (!a) return;
       try {
-        dur = dur || 2.4; var t = a.currentTime, out = a.createGain(); out.gain.setValueAtTime(0.0001, t); out.gain.exponentialRampToValueAtTime(1, t + 0.15); out.gain.setValueAtTime(1, t + dur - 0.3); out.gain.exponentialRampToValueAtTime(0.0001, t + dur); out.connect(a.destination);
-        var o = a.createOscillator(), lp = a.createBiquadFilter(), og = a.createGain(); o.type = 'sawtooth'; o.frequency.value = 92; lp.type = 'lowpass'; lp.frequency.value = 380; og.gain.value = 0.035; o.connect(lp); lp.connect(og); og.connect(out); o.start(t); o.stop(t + dur);
-        var n = Math.floor(a.sampleRate * 0.035), b = a.createBuffer(1, n, a.sampleRate), d = b.getChannelData(0);
-        for (var i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3);
-        for (var k = 0.12; k < dur - 0.35; k += 0.115) { var s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain(); s.buffer = b; f.type = 'bandpass'; f.frequency.value = 2300 + Math.random() * 500; f.Q.value = 1.4; g.gain.value = 0.05 + Math.random() * 0.02; s.connect(f); f.connect(g); g.connect(out); s.start(t + k); }
-        blip(1568, dur - 0.25, 0.012, 0.12);
+        dur = dur || 3; var t0 = a.currentTime, out = a.createGain(); out.gain.value = 0.9; out.connect(a.destination);
+        var noise = function (len) { var n = Math.floor(a.sampleRate * len), b = a.createBuffer(1, n, a.sampleRate), d = b.getChannelData(0); for (var i = 0; i < n; i++) d[i] = Math.random() * 2 - 1; return b; };
+        var nb = noise(1.2);
+        var whirr = function (t, len, f0, f1, vol) {
+          var s = a.createBufferSource(), bp = a.createBiquadFilter(), g = a.createGain(); s.buffer = nb; bp.type = 'bandpass'; bp.Q.value = 2.2;
+          bp.frequency.setValueAtTime(f0, t); bp.frequency.linearRampToValueAtTime(f1, t + len);
+          g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.05); g.gain.setValueAtTime(vol, t + len - 0.06); g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+          s.connect(bp); bp.connect(g); g.connect(out); s.start(t, Math.random() * 0.3, len + 0.05);
+          var o = a.createOscillator(), og = a.createGain(), lp = a.createBiquadFilter(); o.type = 'square'; o.frequency.setValueAtTime(f0 / 9, t); o.frequency.linearRampToValueAtTime(f1 / 9, t + len); lp.type = 'lowpass'; lp.frequency.value = 600;
+          og.gain.setValueAtTime(0.0001, t); og.gain.exponentialRampToValueAtTime(vol * 0.18, t + 0.05); og.gain.exponentialRampToValueAtTime(0.0001, t + len); o.connect(lp); lp.connect(og); og.connect(out); o.start(t); o.stop(t + len + 0.02);
+        };
+        var thump = function (t, f, vol) { var o = a.createOscillator(), g = a.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * 0.5, t + 0.07); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.09); o.connect(g); g.connect(out); o.start(t); o.stop(t + 0.1); };
+        /* سحب الورقة */
+        whirr(t0, 0.32, 260, 420, 0.05); thump(t0 + 0.33, 140, 0.09);
+        /* مرور الرأس */
+        var t = t0 + 0.42, dir = 0;
+        while (t < t0 + dur - 0.55) { var len = 0.2 + Math.random() * 0.05; whirr(t, len, dir ? 1500 : 1100, dir ? 1100 : 1500, 0.045); thump(t + len + 0.01, 180, 0.05); t += len + 0.06; dir = 1 - dir; }
+        /* إخراج الورقة */
+        whirr(t, 0.45, 380, 220, 0.05); thump(t + 0.46, 110, 0.07);
       } catch (e) {}
     },
     intro: function () {
@@ -811,7 +824,7 @@
     return '<div class="screen no-nav about"><div class="ab-top"><button class="ico-back press" data-act="back" aria-label="رجوع">' + ICON.back + '</button></div>' +
       '<div class="ab-logos"><img src="img/uoa-white.png" alt="شعار جامعة الأنبار"><img src="img/clc-white.png" alt="شعار مركز التعليم المستمر"></div>' +
       '<div class="ab-glyph">' + glyphMini().replace('width="34" height="34"', 'width="86" height="86"') + '</div>' +
-      '<h1 class="ab-name">وثيق</h1><p class="ab-sub">أرشيف الدورات الذكي</p><span class="ab-ver">الإصدار 5.8</span><i class="ab-line"></i>' +
+      '<h1 class="ab-name">وثيق</h1><p class="ab-sub">أرشيف الدورات الذكي</p><span class="ab-ver">الإصدار 5.9</span><i class="ab-line"></i>' +
       '<div class="ab-card"><h3>✦ الجهة</h3><p>جامعة الأنبار — مركز التعليم المستمر</p><p>شعبة التدريب</p></div>' +
       '<div class="ab-card"><h3>✦ فريق العمل</h3><p>بإشراف: أ.د. معاذ هلال جاسم</p><p>إعداد: م.م. تيسير سمير الراوي</p></div>' +
       '<div class="ab-card"><h3>✦ التقنيات</h3><p>الذكاء الاصطناعي Gemini · مزامنة Firebase · Capacitor</p></div>' +
@@ -845,7 +858,7 @@
       '<button class="trash-entry press" data-go="trash"><span>🗑</span><div><b>سلة المهملات</b><small>' + (trash.length ? trash.length + ' عنصر · يمكن الاسترجاع خلال ' + TRASH_DAYS + ' يوماً' : 'فارغة') + '</small></div><i>‹</i></button>' +
       '<div class="panel"><h2>قفل التطبيق</h2><p class="note">' + (settings.pinHash ? 'القفل مفعّل: يُطلب الرمز عند فتح التطبيق، وبعد دقيقة من الخروج منه.' : 'احمِ بيانات الدورات برمز من 4 إلى 6 أرقام يُطلب عند فتح التطبيق.') + '</p>' +
       (settings.pinHash ? '<div class="grid2"><button class="btn-sec press" data-act="pin-change">تغيير الرمز</button><button class="btn-sec press" data-act="pin-off">إيقاف القفل</button></div>' : '<button class="btn-main press" data-act="pin-on">تفعيل القفل برمز</button>') + '</div>' +
-      '<div class="panel"><h2>عن التطبيق</h2><p class="note">وثيق — أرشيف الدورات الذكي، الإصدار 5.8<br>مركز التعليم المستمر · شعبة التدريب · جامعة الأنبار</p><button class="btn-sec press" data-go="about" style="margin:8px 0 0">✦ صفحة «عن التطبيق»</button></div>' +
+      '<div class="panel"><h2>عن التطبيق</h2><p class="note">وثيق — أرشيف الدورات الذكي، الإصدار 5.9<br>مركز التعليم المستمر · شعبة التدريب · جامعة الأنبار</p><button class="btn-sec press" data-go="about" style="margin:8px 0 0">✦ صفحة «عن التطبيق»</button></div>' +
       '</div></div>';
   }
 
@@ -2300,17 +2313,17 @@
     };
   }
   function previewReport(shots, R) {
-    sfx.printer(2.7);
+    sfx.printer(3);
     var v = document.createElement('div'); v.className = 'rprev'; v.setAttribute('role', 'dialog'); v.setAttribute('aria-label', 'معاينة التقرير');
     v.innerHTML = '<div class="rp-top"><button class="rp-x press" aria-label="إغلاق">✕</button><div><b>معاينة التقرير</b><small>' + esc(R.label) + ' · ' + shots.length + (shots.length > 1 ? ' صفحات' : ' صفحة') + '</small></div></div>' +
       '<div class="rp-pages">' + shots.map(function (s, i) { return '<img src="' + s + '" alt="صفحة ' + (i + 1) + ' من التقرير">'; }).join('') + '</div>' +
       '<div class="rp-acts"><button class="rp-pdf press">حفظ PDF</button><button class="rp-xls press">حفظ Excel</button></div>';
     /* الورقة تخرج من الطابعة */
     var pr = document.createElement('div'); pr.className = 'printer'; pr.setAttribute('aria-hidden', 'true');
-    pr.innerHTML = '<div class="pr-paper"><img src="' + shots[0] + '" alt=""></div><div class="pr-body"><i class="pr-led"></i><span>جارٍ الطباعة…</span><i class="pr-slot"></i></div>';
+    pr.innerHTML = '<div class="pr-paper"><img src="' + shots[0] + '" alt=""></div><div class="pr-body"><i class="pr-slot"></i><i class="pr-led"></i><span>جارٍ الطباعة…</span></div>';
     v.classList.add('printing'); v.appendChild(pr);
     document.body.appendChild(v);
-    setTimeout(function () { pr.classList.add('out'); v.classList.remove('printing'); setTimeout(function () { pr.remove(); }, 650); }, 2750);
+    setTimeout(function () { pr.classList.add('out'); v.classList.remove('printing'); setTimeout(function () { pr.remove(); }, 700); }, 3100);
     v.querySelector('.rp-x').onclick = function () { sfx.back(); v.remove(); };
     v.querySelector('.rp-pdf').onclick = function () {
       var pdf = new window.jspdf.jsPDF({ unit: 'pt', format: 'a4' }), W = pdf.internal.pageSize.getWidth(), H = pdf.internal.pageSize.getHeight();
