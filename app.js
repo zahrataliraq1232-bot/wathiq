@@ -843,7 +843,7 @@
     return '<div class="screen no-nav about"><div class="ab-top"><button class="ico-back press" data-act="back" aria-label="رجوع">' + ICON.back + '</button></div>' +
       '<div class="ab-logos"><img src="img/uoa-white.png" alt="شعار جامعة الأنبار"><img src="img/clc-white.png" alt="شعار مركز التعليم المستمر"></div>' +
       '<div class="ab-glyph">' + glyphMini().replace('width="34" height="34"', 'width="86" height="86"') + '</div>' +
-      '<h1 class="ab-name">وثيق</h1><p class="ab-sub">أرشيف الدورات الذكي</p><span class="ab-ver">الإصدار 6.4</span><i class="ab-line"></i>' +
+      '<h1 class="ab-name">وثيق</h1><p class="ab-sub">أرشيف الدورات الذكي</p><span class="ab-ver">الإصدار 6.5</span><i class="ab-line"></i>' +
       '<div class="ab-card"><h3>✦ الجهة</h3><p>جامعة الأنبار — مركز التعليم المستمر</p><p>شعبة التدريب</p></div>' +
       '<div class="ab-card"><h3>✦ فريق العمل</h3><p>بإشراف: أ.د. معاذ هلال جاسم</p><p>إعداد: م.م. تيسير سمير الراوي</p></div>' +
       '<div class="ab-card"><h3>✦ التقنيات</h3><p>الذكاء الاصطناعي Gemini · مزامنة Firebase · Capacitor</p></div>' +
@@ -880,7 +880,7 @@
       '<button class="trash-entry press" data-go="trash"><span>🗑</span><div><b>سلة المهملات</b><small>' + (trash.length ? trash.length + ' عنصر · يمكن الاسترجاع خلال ' + TRASH_DAYS + ' يوماً' : 'فارغة') + '</small></div><i>‹</i></button>' +
       '<div class="panel"><h2>قفل التطبيق</h2><p class="note">' + (settings.pinHash ? 'القفل مفعّل: يُطلب الرمز عند فتح التطبيق، وبعد دقيقة من الخروج منه.' : 'احمِ بيانات الدورات برمز من 4 إلى 6 أرقام يُطلب عند فتح التطبيق.') + '</p>' +
       (settings.pinHash ? '<div class="grid2"><button class="btn-sec press" data-act="pin-change">تغيير الرمز</button><button class="btn-sec press" data-act="pin-off">إيقاف القفل</button></div>' : '<button class="btn-main press" data-act="pin-on">تفعيل القفل برمز</button>') + '</div>' +
-      '<div class="panel"><h2>عن التطبيق</h2><p class="note">وثيق — أرشيف الدورات الذكي، الإصدار 6.4<br>مركز التعليم المستمر · شعبة التدريب · جامعة الأنبار</p><button class="btn-sec press" data-go="about" style="margin:8px 0 0">✦ صفحة «عن التطبيق»</button></div>' +
+      '<div class="panel"><h2>عن التطبيق</h2><p class="note">وثيق — أرشيف الدورات الذكي، الإصدار 6.5<br>مركز التعليم المستمر · شعبة التدريب · جامعة الأنبار</p><button class="btn-sec press" data-go="about" style="margin:8px 0 0">✦ صفحة «عن التطبيق»</button></div>' +
       '</div></div>';
   }
 
@@ -1542,6 +1542,33 @@
     });
   }
   /* خدمة Google Apps Script بحساب الجامعة: تفتح المستندات الخاصة وتعيد محتواها */
+  function b64Bytes(b) { var bin = atob(String(b).replace(/[^A-Za-z0-9+\/=]/g, '')), u = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u; }
+  /* فك ملف ZIP (docx) داخل التطبيق واستخراج ملف واحد منه */
+  function zipEntry(u, want) {
+    var dv = new DataView(u.buffer, u.byteOffset, u.byteLength), e = -1;
+    for (var i = u.length - 22; i >= Math.max(0, u.length - 70000); i--) if (dv.getUint32(i, true) === 0x06054b50) { e = i; break; }
+    if (e < 0) return Promise.reject(new Error('ملف Word تالف'));
+    var n = dv.getUint16(e + 10, true), off = dv.getUint32(e + 16, true);
+    for (var k = 0; k < n; k++) {
+      if (dv.getUint32(off, true) !== 0x02014b50) break;
+      var meth = dv.getUint16(off + 10, true), csz = dv.getUint32(off + 20, true), nl = dv.getUint16(off + 28, true), xl = dv.getUint16(off + 30, true), cl = dv.getUint16(off + 32, true), lo = dv.getUint32(off + 42, true);
+      var name = new TextDecoder().decode(u.subarray(off + 46, off + 46 + nl));
+      if (name === want) {
+        var st = lo + 30 + dv.getUint16(lo + 26, true) + dv.getUint16(lo + 28, true), raw = u.subarray(st, st + csz);
+        if (meth === 0) return Promise.resolve(new TextDecoder().decode(raw));
+        if (typeof DecompressionStream === 'undefined') return Promise.reject(new Error('المتصفح لا يدعم فك ملفات Word'));
+        return new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text();
+      }
+      off += 46 + nl + xl + cl;
+    }
+    return Promise.reject(new Error('ليس ملف Word'));
+  }
+  function docxText(u) {
+    return zipEntry(u, 'word/document.xml').then(function (x) {
+      return x.replace(/<w:tc[\s>][\s\S]*?<\/w:tc>/g, function (c) { return c.replace(/<\/w:p>/g, ' ').replace(/<[^>]+>/g, '').trim() + '\t'; }).replace(/<\/w:tr>|<\/w:p>/g, '\n').replace(/<w:tab\/>/g, ' ').replace(/<[^>]+>/g, '')
+        .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, '&').replace(/\t\n/g, '\n');
+    });
+  }
   function gsOn() { return !!(settings.gsUrl && settings.gsKey); }
   function gsNames(url) {
     var ctrl = new AbortController(), tm = setTimeout(function () { ctrl.abort(); }, 45000);
@@ -1551,10 +1578,22 @@
         if (!j || !j.ok) throw new Error(j && j.error === 'unauthorized' ? 'المفتاح السري لخدمة Google غير صحيح' : 'تعذّر فتح الملف بحساب الجامعة' + (j && j.error ? ' (' + j.error + ')' : ''));
         PG.stage(1, 'جارٍ استخراج الأسماء…', 'من ملف Google بحساب الجامعة').creep(70);
         var ai = settings.provider === 'gemini' && settings.geminiKey;
+        if (j.type === 'text' && /^PK/.test(String(j.text || ''))) throw new Error('الملف بصيغة Word/Excel — يلزم تحديث كود خدمة الجامعة (الإصدار 2)');
+        if (j.type === 'file') {
+          var mt = String(j.mime || ''), u8 = b64Bytes(j.data || '');
+          if (/pdf/.test(mt) || isPDF(u8)) j = { type: 'pdf', data: j.data };
+          else if (/^image\//.test(mt)) { if (!ai) throw new Error('قراءة الصور تحتاج مفتاح Gemini'); return geminiNames([{ inline_data: { mime_type: mt, data: j.data } }, { text: 'هذه صورة فيها قائمة بأسماء المشاركين. ' + NAMES_ASK }]); }
+          else if (/sheet|excel/.test(mt)) j = { type: 'text', text: xlsxToCSV(u8) };
+          else if (/word|document/.test(mt) || u8[0] === 0x50) return docxText(u8).then(function (t) { return textNames(t); });
+          else throw new Error('نوع الملف غير مدعوم: ' + mt);
+        }
+        function textNames(t) {
+          t = String(t || '');
+          if (ai) return geminiNames([{ text: 'هذا نص ملف فيه قائمة بأسماء المشاركين في دورة تدريبية أو ورشة:\n' + t.slice(0, 60000) + '\n' + NAMES_ASK }]);
+          return { list: namesFromText(t).map(function (n) { return { n: n, g: guessGender(n), w: '', r: '' }; }), title: '' };
+        }
         if (j.type === 'pdf') { if (!ai) throw new Error('قراءة PDF تحتاج مفتاح Gemini'); return geminiNames([{ inline_data: { mime_type: 'application/pdf', data: j.data } }, { text: 'هذا ملف PDF فيه قائمة بأسماء المشاركين. ' + NAMES_ASK }]); }
-        var t = String(j.text || '');
-        if (ai) return geminiNames([{ text: 'هذا نص ملف فيه قائمة بأسماء المشاركين في دورة تدريبية أو ورشة:\n' + t.slice(0, 60000) + '\n' + NAMES_ASK }]);
-        return { list: namesFromText(t).map(function (n) { return { n: n, g: guessGender(n), w: '', r: '' }; }), title: '' };
+        return textNames(j.text);
       }, function (e) { clearTimeout(tm); throw e; });
   }
   function importLink(url) {
