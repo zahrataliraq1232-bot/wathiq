@@ -1021,3 +1021,60 @@ body.dark .sheet h2{color:#fff!important}
 .frow:has(.datef) label{max-width:none}
 .frow:has(.datef) .datef{font-size:14px;gap:5px}
 .datef span{overflow:visible;text-overflow:clip}
+/* ===================== v6.0 ===================== */
+/* سلة المهملات عند السحب: رمز السلة المعدنية */
+.course.sw-l::before,.crow.sw-l::before{content:'🗑️'!important;background:#fff!important;background-image:none!important;font-size:26px;line-height:46px;text-align:center;box-shadow:0 6px 16px rgba(229,72,77,.35),0 0 0 2px rgba(229,72,77,.35);width:46px!important;height:46px!important;margin-top:-23px!important}
+/* الطابعة بعرض الصفحة */
+.printer{width:var(--pw,260px)!important;margin-left:calc(var(--pw,260px) / -2)!important;bottom:5%!important}
+.pr-body{width:var(--pw,260px)!important;height:104px!important}
+.pr-slot{left:6%!important;right:6%!important}
+.pr-paper{width:var(--ppw,196px)!important;animation-name:prUpW!important;animation-duration:3s!important}
+.pr-paper img{width:var(--ppw,196px)!important}
+@keyframes prUpW{0%{height:0}6%{height:14px}100%{height:var(--pph,278px)}}
+/* ===== الإحصائيات بتصميم أنيق ===== */
+.stx .kpis{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.stx .kpi{position:relative;overflow:hidden;border-radius:20px;padding:14px 14px 12px;background:var(--band);color:#fff;box-shadow:0 12px 26px rgba(47,79,168,.28);display:flex;flex-direction:column;gap:2px;animation:luxUp .55s cubic-bezier(.2,.8,.2,1) backwards;animation-delay:calc(var(--i)*70ms)}
+.stx .kpi::before{content:'';position:absolute;inset:0;border-radius:inherit;padding:1.5px;background:linear-gradient(135deg,rgba(233,199,102,.9),rgba(255,255,255,.15) 40%,rgba(233,199,102,.6));-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;pointer-events:none}
+.stx .kpi::after{content:'';position:absolute;inset:0;pointer-events:none;background-image:linear-gradient(100deg,rgba(255,255,255,0) 30%,rgba(255,255,255,.16) 48%,rgba(255,255,255,0) 66%);background-size:420px 100%;animation:shineLoop 5s linear infinite}
+.stx .kpi span{font-size:20px;line-height:1}
+.stx .kpi b{font-size:30px;font-weight:800;line-height:1.15;background:linear-gradient(100deg,var(--gold),var(--gold2) 35%,var(--gold3) 50%,var(--gold2) 65%,var(--gold));-webkit-background-clip:text;background-clip:text;color:transparent}
+.stx .kpi small{font-size:12px;color:#E3E9FF}
+.stx .per h2{margin-bottom:8px}
+.stx .sacts{gap:10px}
+.btn-gold,.btn-glass{display:flex;align-items:center;justify-content:center;gap:8px;min-height:56px;border:0;border-radius:18px;font-family:inherit;font-size:15px;font-weight:700}
+.btn-gold{background:linear-gradient(110deg,#B8891A,#E0B93E 40%,#F6DE92 55%,#D9AE36 75%,#B8891A);background-size:200% 100%;color:#2B1F00;box-shadow:0 10px 22px rgba(201,162,39,.35),inset 0 1px 0 rgba(255,255,255,.6);animation:goldFlow 6s linear infinite}
+@keyframes goldFlow{from{background-position:0 0}to{background-position:200% 0}}
+.btn-glass{background:rgba(255,255,255,.8);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);color:var(--blue);box-shadow:0 8px 20px rgba(30,58,138,.12),inset 0 0 0 1.5px rgba(201,162,39,.55)}
+.btn-glass i{font-style:normal;font-size:12px;padding:2px 9px;border-radius:99px;background:var(--band);color:#fff}
+.stx .panel{border-radius:22px;box-shadow:0 10px 26px rgba(20,30,80,.08),inset 0 0 0 1px rgba(201,162,39,.25)!important}
+.stx .gtab th{color:var(--mid);font-weight:700}
+.stx .gtab tr:last-child td{font-weight:800;color:var(--blue)}
+.stx .gbar{height:12px;border-radius:99px;box-shadow:inset 0 1px 3px rgba(0,0,0,.15)}
+.stx .bar i,.stx .bars i,.stx .brow i{background:linear-gradient(90deg,#3C3F94,#6F8DFF 60%,#E9C766)!important;border-radius:99px}
+/* ===== أزرار الرئيسية بتصميم فاخر ===== */
+.section .kind{padding:5px;border-radius:20px;background:linear-gradient(#fff,#fff) padding-box,linear-gradient(120deg,rgba(201,162,39,.75),rgba(111,141,255,.4),rgba(201,162,39,.75)) border-box;border:1.5px solid transparent;box-shadow:0 10px 24px rgba(30,58,138,.12)}
+.section .kind button{min-height:46px;border-radius:15px;font-size:14px}
+.section .kind button.on{position:relative;overflow:hidden;background:var(--band);box-shadow:0 8px 18px rgba(60,63,148,.35),inset 0 0 0 1.5px rgba(233,199,102,.7)}
+.section .kind button.on::after{content:'';position:absolute;inset:0;pointer-events:none;background-image:linear-gradient(100deg,rgba(255,255,255,0) 30%,rgba(255,255,255,.22) 48%,rgba(255,255,255,0) 66%);background-size:420px 100%;animation:shineLoop 4.5s linear infinite}
+.section .kind button.on i{background:linear-gradient(135deg,var(--gold),var(--gold2));color:#2B1F00;font-weight:800}
+.tiles{gap:12px}
+.tile{padding:2px;border-radius:22px;background:#C3D0EE;box-shadow:0 14px 28px rgba(30,58,138,.22)}
+.tile .ring{background:conic-gradient(from 0deg,transparent 0deg 200deg,#E9C766 250deg,#FFF1C2 275deg,#6F8DFF 310deg,transparent 340deg)!important}
+.tile .in{border-radius:20px;padding:14px 12px;gap:12px;min-height:74px}
+.tile:not(.rev) .in{background:var(--band)!important}
+.tile:not(.rev) .in b{color:#fff!important}
+.tile:not(.rev) .ic{background:linear-gradient(135deg,var(--gold),var(--gold2))!important;color:#2B1F00;box-shadow:0 6px 14px rgba(201,162,39,.45)}
+.tile.rev .in{background:linear-gradient(160deg,#fff,#F3F6FD)!important}
+.tile.rev .ic{background:var(--band)!important;color:#fff;box-shadow:0 6px 14px rgba(60,63,148,.35)}
+.tile .ic{width:46px;height:46px;border-radius:15px}
+.tile .in b{font-size:15.5px}
+.tile .in::after{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;background-image:linear-gradient(100deg,rgba(255,255,255,0) 32%,rgba(255,255,255,.18) 48%,rgba(255,255,255,0) 64%);background-size:420px 100%;animation:shineLoop 5.5s linear infinite}
+.tile .ic svg{width:24px;height:24px}
+/* بطاقات الإحصائيات أرفع */
+.stx .kpis{gap:8px}
+.stx .kpi{display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;align-items:center;column-gap:10px;row-gap:0;padding:9px 13px;border-radius:16px}
+.stx .kpi span{grid-row:span 2;font-size:22px;width:38px;height:38px;border-radius:12px;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.12)}
+.stx .kpi b{font-size:23px;line-height:1.1}
+.stx .kpi small{font-size:11.5px;line-height:1.3}
+.stx .kpi span{color:var(--gold2);background:rgba(255,255,255,.10)!important;box-shadow:inset 0 0 0 1px rgba(233,199,102,.45)}
+.stx .kpi span svg{width:21px;height:21px}
