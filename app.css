@@ -1094,3 +1094,15 @@ body.dark .sheet h2{color:#fff!important}
 .gsbox{margin:12px 0;padding:12px;border-radius:16px;background:#F5F7FD;box-shadow:inset 0 0 0 1px rgba(201,162,39,.35)}
 .gsbox h3{display:flex;align-items:center;gap:6px;margin:0 0 6px;font-size:14px;color:var(--blue)}
 .gsbox h3 svg{width:16px;height:16px;color:#2E7D3A}
+/* 6.8 — صورة العدد/التاريخ من الكتاب فوق لوحة التعديل */
+.hcrop{margin:2px 0 12px;border-radius:16px;background:#F4F6FB;border:1px solid #E2E7F2;padding:8px 10px 10px;text-align:center}
+.hcrop span{display:block;font-size:12px;color:#7A859E;margin-bottom:6px;text-align:right}
+.hcrop .hci{min-height:70px;display:flex;align-items:center;justify-content:center;border-radius:10px;overflow:hidden;background:#fff}
+.hcrop .hci img{display:block;max-width:100%;max-height:130px;object-fit:contain}
+.hcrop.loading .hci{background:linear-gradient(90deg,#EEF1F7 25%,#F8F9FC 50%,#EEF1F7 75%);background-size:200% 100%;animation:hcsh 1.1s linear infinite}
+@keyframes hcsh{to{background-position:-200% 0}}
+/* فلتر مكان الإقامة */
+.placef{display:flex;align-items:center;gap:8px;margin:2px 0 8px}
+.placef .chl{display:inline-flex;align-items:center;gap:4px;font-size:12px;color:#DDE6FF;white-space:nowrap}
+.placef select{flex:1;min-width:0;min-height:38px;border-radius:12px;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.14);color:#fff;font-family:inherit;font-size:13px;padding:0 8px}
+.placef select option{color:#16213E}

@@ -454,7 +454,7 @@
 
   /* ---------- التنقل ---------- */
   var ORDER = ['home', 'gallery', 'scan', 'review', 'archive', 'stats', 'lecturers', 'lecturer', 'report', 'settings', 'trash', 'edit', 'about'];
-  var state = { kind: settings.lastKind === 'ws' ? 'ws' : 'course', ktab: 'course', lsort: 'count', lq: '', ltitle: 'الكل', lmin: false, rtype: 'month', screen: 'home', dir: 'fwd', filter: 'الكل', byf: 'all', q: '', draft: null, editId: null, image: null, year: 'all', month: 'all', sort: 'arch', lecturer: null, compact: !!settings.compact };
+  var state = { kind: settings.lastKind === 'ws' ? 'ws' : 'course', ktab: 'course', lsort: 'count', lq: '', ltitle: 'الكل', lmin: false, rtype: 'month', screen: 'home', dir: 'fwd', filter: 'الكل', byf: 'all', placef: 'all', q: '', draft: null, editId: null, image: null, year: 'all', month: 'all', sort: 'arch', lecturer: null, compact: !!settings.compact };
   var history = [];
   function go(screen, opts) {
     opts = opts || {};
@@ -656,12 +656,13 @@
   }
   function qrFromLetter() {
     var d = state.draft;
+    var orig = !state.attach && state.screen === 'review' && state.image && state.srcFile && state.srcFor === state.image ? state.srcFile : null;
     var src = state.attach ? Promise.resolve(state.attach.full) : (state.screen === 'review' && state.image) ? Promise.resolve(state.image.full) : getImage(d.id);
     PG.open().stage(0, 'جارٍ قراءة رمز QR من الكتاب…', 'من صورة الكتاب المحفوظة').creep(14);
-    src.then(function (data) {
+    (orig ? Promise.resolve(orig) : src.then(function (data) {
       if (!data) throw new Error('لا توجد صورة محفوظة لهذا الكتاب');
       return fetch(data).then(function (r) { return r.blob(); });
-    }).then(function (blob) { return decodeQR(blob); }).then(function (txt) {
+    })).then(function (blob) { return decodeQR(blob); }).then(function (txt) {
       if (!txt) { if (d.sheet) return importLink(d.sheet).then(function (n) { if (!n) toast('القائمة محدّثة'); render(); }); PG.close(); sfx.err(); toast('لم يُقرأ الرمز من الصورة المحفوظة — اختر صورة أوضح للكتاب'); setTimeout(function () { document.getElementById('in-qr').click(); }, 900); return; }
       readQRText(txt);
     }).catch(function (e) { PG.close(); if (e && e.message) { sfx.err(); toast(e.message); } });
@@ -698,9 +699,10 @@
     var MS = []; for (var m = 1; m <= 12; m++) MS.push(m);
     var DS = []; for (var d = 1; d <= 31; d++) DS.push(d);
     var sel = { y: cur.y, m: cur.m, d: cur.d };
-    openSheet('<div class="bsh"><div><b>' + esc(title) + '</b><small id="pk-sub"></small></div><button class="today press">اليوم</button></div>' +
+    openSheet((k === 'date' ? hcropHTML() : '') + '<div class="bsh"><div><b>' + esc(title) + '</b><small id="pk-sub"></small></div><button class="today press">اليوم</button></div>' +
       '<div class="wheels w3"><div class="wband"></div><div class="whc"><small>اليوم</small><div class="whl" id="wd"></div></div><div class="whc"><small>الشهر</small><div class="whl" id="wm"></div></div><div class="whc"><small>السنة</small><div class="whl" id="wy"></div></div></div>' +
       '<button class="okb press">تأكيد</button>', function (sh, close) {
+      if (k === 'date') fillCrop(sh, 'd');
       var dim = function () { return new Date(sel.y, sel.m, 0).getDate(); };
       var sub = function () { if (sel.d > dim()) { sel.d = dim(); wd.set(sel.d - 1, true); } var w = new Date(sel.y, sel.m - 1, sel.d).getDay(); sh.querySelector('#pk-sub').textContent = WDAYS[w] + ' ' + sel.y + '/' + sel.m + '/' + sel.d; };
       var wd = makeWheel(sh.querySelector('#wd'), DS, sel.d - 1, function (i) { sel.d = i + 1; sub(); });
@@ -712,10 +714,42 @@
       sub();
     });
   }
+  /* قصّ صورة العدد أو التاريخ من صورة الكتاب لعرضها فوق لوحة التعديل */
+  function headCrop(which) {
+    var d = state.draft || {}, b = d.hbox && d.hbox[which];
+    var src = (state.screen === 'review' && state.image) ? Promise.resolve(state.image.full) : (d.id ? getImage(d.id) : Promise.resolve(null));
+    return src.then(function (data) {
+      if (!data) return null;
+      return new Promise(function (res) { var im = new Image(); im.onload = function () { res(im); }; im.onerror = function () { res(null); }; im.src = data; });
+    }).then(function (im) {
+      if (!im) return null;
+      var r = b ? [b[0], b[1], b[2], b[3]] : [0.55, 0.11, 1, 0.195], w = r[2] - r[0], h = r[3] - r[1];
+      if (b) { r[0] -= w * 0.18 + 0.01; r[2] += w * 0.18 + 0.01; r[1] -= h * 0.45 + 0.008; r[3] += h * 0.45 + 0.008; }
+      r = [Math.max(0, r[0]), Math.max(0, r[1]), Math.min(1, r[2]), Math.min(1, r[3])];
+      var sx = r[0] * im.width, sy = r[1] * im.height, sw = (r[2] - r[0]) * im.width, sh = (r[3] - r[1]) * im.height;
+      if (sw < 8 || sh < 8) return null;
+      var k = Math.min(4, 700 / sw, 150 / sh), cv = document.createElement('canvas');
+      cv.width = Math.round(sw * k); cv.height = Math.round(sh * k);
+      var cx = cv.getContext('2d'); cx.imageSmoothingQuality = 'high'; cx.filter = 'contrast(1.2)';
+      cx.drawImage(im, sx, sy, sw, sh, 0, 0, cv.width, cv.height);
+      return { url: cv.toDataURL('image/jpeg', 0.9), exact: !!b };
+    }).catch(function () { return null; });
+  }
+  function hcropHTML() { return '<div class="hcrop loading"><span>صورة من الكتاب</span><div class="hci"></div></div>'; }
+  function fillCrop(sh, which) {
+    var box = sh.querySelector('.hcrop'); if (!box) return;
+    headCrop(which).then(function (c) {
+      if (!c) { box.remove(); return; }
+      box.classList.remove('loading');
+      box.querySelector('span').textContent = c.exact ? (which === 'n' ? 'العدد كما في الكتاب' : 'التاريخ كما في الكتاب') : 'سطر العدد والتاريخ من الكتاب';
+      box.querySelector('.hci').innerHTML = '<img src="' + c.url + '" alt="">';
+    });
+  }
   function pickNum() {
     var np = numParts(document.getElementById('f-num').value), val = np[0], sufx = np[1];
-    openSheet('<div class="bsh"><div><b>العدد</b><small>اضغط بين الأرقام لوضع المؤشر، ثم أضف أو احذف رقماً</small></div></div><div class="bigv"><b id="nv"></b><span>' + esc(sufx) + '</span></div>' +
+    openSheet(hcropHTML() + '<div class="bsh"><div><b>العدد</b><small>اضغط بين الأرقام لوضع المؤشر، ثم أضف أو احذف رقماً</small></div></div><div class="bigv"><b id="nv"></b><span>' + esc(sufx) + '</span></div>' +
       '<div class="kp">' + ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'c', '0', 'b'].map(function (x) { return '<button class="press' + (x === 'c' || x === 'b' ? ' fn' : '') + '" data-k="' + x + '">' + (x === 'c' ? 'مسح' : x === 'b' ? '⌫' : x) + '</button>'; }).join('') + '</div><button class="okb press">تأكيد</button>', function (sh, close) {
+      fillCrop(sh, 'n');
       var pos = val.length, nv = sh.querySelector('#nv');
       var show = function () { var h = ''; for (var i = 0; i <= val.length; i++) { if (i === pos) h += '<i class="ncar"></i>'; if (i < val.length) h += '<span data-i="' + i + '">' + val[i] + '</span>'; } nv.innerHTML = val ? h : '<i class="ncar"></i><span class="ph">0</span>'; };
       nv.onclick = function (e) { var sp = e.target.closest('span[data-i]'); if (!sp) { pos = val.length; show(); return; } var r = sp.getBoundingClientRect(), i = +sp.dataset.i; pos = e.clientX < r.left + r.width / 2 ? i : i + 1; sfx.tap(); show(); };
@@ -761,23 +795,30 @@
       if (f === 'ناقصة') { if (!missing(c).length) return false; }
       else if (f !== 'الكل' && c.cat !== f && c.fee !== f) return false;
       if (state.byf !== 'all' && (c.by || '') !== (state.byf === 'none' ? '' : state.byf)) return false;
+      if (state.placef !== 'all' && placeKey(c.place) !== state.placef) return false;
       if (!q) return true;
       return [c.name, c.num, c.place, (c.lect || []).join(' ')].join(' ').indexOf(q) !== -1 || !!pMatch(c, q);
     });
+  }
+  function placeKey(p) { return String(p || '').replace(/[\u064B-\u0652]/g, '').replace(/[إأآ]/g, 'ا').replace(/ة\b/g, 'ه').replace(/\s*[\/\-–—،,]\s*/g, '/').replace(/\s+/g, ' ').trim(); }
+  function placeOptions() {
+    var m = {}; courses.forEach(function (c) { var k = placeKey(c.place); if (!k) return; if (!m[k]) m[k] = { k: k, t: String(c.place).trim(), n: 0 }; m[k].n++; });
+    return Object.keys(m).map(function (k) { return m[k]; }).sort(function (a, b) { return b.n - a.n || a.t.localeCompare(b.t, 'ar'); });
   }
   function vArchive() {
     var list = filtered();
     return '<div class="screen">' +
       '<header class="band" style="display:flex;flex-direction:column;gap:12px"><div class="band-row"><div><h1>' + glyphMini() + 'الأرشيف</h1><div class="sub">' + courses.filter(function (c) { return !isWS(c); }).length + ' دورة · ' + courses.filter(isWS).length + ' ورش · اضغط للتعديل</div></div>' +
       '<img src="img/clc-white.png" alt="شعار مركز التعليم المستمر" width="50" height="50"></div>' +
-      '<div class="search">' + ICON.search + '<input id="q" type="search" aria-label="بحث" placeholder="ابحث بالاسم أو العدد أو المحاضر أو المشارك" value="' + esc(state.q) + '">' + '<button class="vtog press" data-act="compact" aria-pressed="' + state.compact + '" aria-label="' + (state.compact ? 'عرض البطاقات' : 'عرض مختصر') + '">' + (state.compact ? '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="4" y="4" width="16" height="7" rx="2"/><rect x="4" y="13" width="16" height="7" rx="2"/></svg>' : '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>') + '</button>' + ftog(state.fopen, [state.filter !== 'الكل', state.byf !== 'all', state.year !== 'all', state.month !== 'all'].filter(Boolean).length) + '</div>' +
+      '<div class="search">' + ICON.search + '<input id="q" type="search" aria-label="بحث" placeholder="ابحث بالاسم أو العدد أو المكان أو المحاضر أو المشارك" value="' + esc(state.q) + '">' + '<button class="vtog press" data-act="compact" aria-pressed="' + state.compact + '" aria-label="' + (state.compact ? 'عرض البطاقات' : 'عرض مختصر') + '">' + (state.compact ? '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="4" y="4" width="16" height="7" rx="2"/><rect x="4" y="13" width="16" height="7" rx="2"/></svg>' : '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>') + '</button>' + ftog(state.fopen, [state.filter !== 'الكل', state.byf !== 'all', state.placef !== 'all', state.year !== 'all', state.month !== 'all'].filter(Boolean).length) + '</div>' +
       '<div class="ktabs" role="tablist" aria-label="نوع النشاط">' + [['course', 'الدورات', courses.filter(function (c) { return !isWS(c); }).length], ['ws', 'الورش', courses.filter(isWS).length]].map(function (o) { return '<button role="tab" class="press' + (o[0] === 'ws' ? ' ws' : '') + (state.ktab === o[0] ? ' on' : '') + '" data-ktab="' + o[0] + '" aria-selected="' + (state.ktab === o[0]) + '">' + kIcon(o[0], 20) + o[1] + ' <i>' + o[2] + '</i></button>'; }).join('') + '</div>' +
       '<div class="fpanel' + (state.fopen ? ' open' : '') + '"><div class="fin">' +
       '<div class="chips">' + ['الكل'].concat(CATS, FEES, ['ناقصة']).map(function (l) { return '<button class="press' + (state.filter === l ? ' on' : '') + '" data-filter="' + l + '">' + catIcon(l, 14) + l + '</button>'; }).join('') + '</div>' +
       '<div class="chips bychips"><span class="chl">' + edIcon('', 15) + 'المحرر</span>' + [['all', 'الكل']].concat(EDITORS.map(function (e) { return [e[0], e[0]]; }), [['none', 'غير محدد']]).map(function (o) { return '<button class="press' + (state.byf === o[0] ? ' on' : '') + '" data-byf="' + o[0] + '">' + (edOf(o[0]) ? edIcon(o[0], 16) : '') + o[1] + ' <i>' + (o[0] === 'all' ? courses.length : courses.filter(function (c) { return (c.by || '') === (o[0] === 'none' ? '' : o[0]); }).length) + '</i></button>'; }).join('') + '</div>' +
+      (function () { var P = placeOptions(); if (state.placef !== 'all' && !P.some(function (o) { return o.k === state.placef; })) state.placef = 'all'; return P.length ? '<div class="placef"><span class="chl"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>مكان الإقامة</span><select id="placef" data-placef="1" aria-label="مكان الإقامة"><option value="all">كل الأماكن</option>' + P.map(function (o) { return '<option value="' + esc(o.k) + '"' + (state.placef === o.k ? ' selected' : '') + '>' + esc(o.t) + ' (' + o.n + ')</option>'; }).join('') + '</select></div>' : ''; })() +
       '<div class="tools">' + periodSelects('ap') + '<label class="sr" for="sort">الترتيب</label><select id="sort" data-sort="1">' +
       [['arch', 'الأحدث أرشفة'], ['new', 'الأحدث تاريخاً'], ['old', 'الأقدم تاريخاً'], ['att', 'الأكثر حضوراً'], ['num', 'حسب العدد']].map(function (o) { return '<option value="' + o[0] + '"' + (state.sort === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></div></div></div>' +
-      fsummary(['', state.filter !== 'الكل' ? state.filter : '', state.byf !== 'all' ? (state.byf === 'none' ? 'بلا محرر' : 'حرّره: ' + state.byf) : '', state.year !== 'all' ? String(state.year) : '', state.month !== 'all' ? MONTHS[state.month] : '']) + '</header>' +
+      fsummary(['', state.filter !== 'الكل' ? state.filter : '', state.byf !== 'all' ? (state.byf === 'none' ? 'بلا محرر' : 'حرّره: ' + state.byf) : '', state.placef !== 'all' ? (function () { var o = placeOptions().filter(function (x) { return x.k === state.placef; })[0]; return o ? o.t : ''; })() : '', state.year !== 'all' ? String(state.year) : '', state.month !== 'all' ? MONTHS[state.month] : '']) + '</header>' +
       (function () { var n = courses.filter(function (c) { return missing(c).length; }).length; return n && state.filter !== 'ناقصة' ? '<button class="warn-bar press" data-filter="ناقصة">⚠ ' + n + ' ' + (n === 1 ? 'دورة بياناتها ناقصة' : 'دورات بياناتها ناقصة') + ' — اضغط لعرضها</button>' : ''; })() +
       '<div class="list" id="list">' + listHTML(list) + '</div></div>';
   }
@@ -843,7 +884,7 @@
     return '<div class="screen no-nav about"><div class="ab-top"><button class="ico-back press" data-act="back" aria-label="رجوع">' + ICON.back + '</button></div>' +
       '<div class="ab-logos"><img src="img/uoa-white.png" alt="شعار جامعة الأنبار"><img src="img/clc-white.png" alt="شعار مركز التعليم المستمر"></div>' +
       '<div class="ab-glyph">' + glyphMini().replace('width="34" height="34"', 'width="86" height="86"') + '</div>' +
-      '<h1 class="ab-name">وثيق</h1><p class="ab-sub">أرشيف الدورات الذكي</p><span class="ab-ver">الإصدار 6.7</span><i class="ab-line"></i>' +
+      '<h1 class="ab-name">وثيق</h1><p class="ab-sub">أرشيف الدورات الذكي</p><span class="ab-ver">الإصدار 6.8</span><i class="ab-line"></i>' +
       '<div class="ab-card"><h3>✦ الجهة</h3><p>جامعة الأنبار — مركز التعليم المستمر</p><p>شعبة التدريب</p></div>' +
       '<div class="ab-card"><h3>✦ فريق العمل</h3><p>بإشراف: أ.د. معاذ هلال جاسم</p><p>إعداد: م.م. تيسير سمير الراوي</p></div>' +
       '<div class="ab-card"><h3>✦ التقنيات</h3><p>الذكاء الاصطناعي Gemini · مزامنة Firebase · Capacitor</p></div>' +
@@ -880,7 +921,7 @@
       '<button class="trash-entry press" data-go="trash"><span>🗑</span><div><b>سلة المهملات</b><small>' + (trash.length ? trash.length + ' عنصر · يمكن الاسترجاع خلال ' + TRASH_DAYS + ' يوماً' : 'فارغة') + '</small></div><i>‹</i></button>' +
       '<div class="panel"><h2>قفل التطبيق</h2><p class="note">' + (settings.pinHash ? 'القفل مفعّل: يُطلب الرمز عند فتح التطبيق، وبعد دقيقة من الخروج منه.' : 'احمِ بيانات الدورات برمز من 4 إلى 6 أرقام يُطلب عند فتح التطبيق.') + '</p>' +
       (settings.pinHash ? '<div class="grid2"><button class="btn-sec press" data-act="pin-change">تغيير الرمز</button><button class="btn-sec press" data-act="pin-off">إيقاف القفل</button></div>' : '<button class="btn-main press" data-act="pin-on">تفعيل القفل برمز</button>') + '</div>' +
-      '<div class="panel"><h2>عن التطبيق</h2><p class="note">وثيق — أرشيف الدورات الذكي، الإصدار 6.7<br>مركز التعليم المستمر · شعبة التدريب · جامعة الأنبار</p><button class="btn-sec press" data-go="about" style="margin:8px 0 0">✦ صفحة «عن التطبيق»</button></div>' +
+      '<div class="panel"><h2>عن التطبيق</h2><p class="note">وثيق — أرشيف الدورات الذكي، الإصدار 6.8<br>مركز التعليم المستمر · شعبة التدريب · جامعة الأنبار</p><button class="btn-sec press" data-go="about" style="margin:8px 0 0">✦ صفحة «عن التطبيق»</button></div>' +
       '</div></div>';
   }
 
@@ -1146,7 +1187,7 @@
     return 'هذه صورة مقرّبة لأعلى كتاب رسمي عراقي (أمر جامعي) من مركز التعليم المستمر بجامعة الأنبار. في الجهة اليمنى تحت الترويسة العربية سطر مطبوع فيه «العدد / م.ت.م /» يليه رقم الكتاب، ثم كلمة «التاريخ» يليها تاريخ الكتاب. الرقم والتاريخ مكتوبان غالباً بخط اليد وبالأرقام العربية المشرقية (٠ ١ ٢ ٣ ٤ ٥ ٦ ٧ ٨ ٩)، والتاريخ بصيغة سنة/شهر/يوم مثل ٢٠٢٦/١١/٦، وقد يُكتب بالترتيب المعكوس يوم/شهر/سنة.\n' +
       'اقرأهما بدقة شديدة رقماً رقماً، وانتبه لتمييز الأرقام المتشابهة بخط اليد: ٧ مفتوحة للأعلى مثل V و٨ مفتوحة للأسفل مثل Λ، و٢ لها سنّ واحد و٣ لها سنّان، و٥ دائرة صغيرة و٠ نقطة، و٦ تشبه 7 المعكوسة، و٤ لها انحناءتان، و٩ لها رأس دائري. لا تخمّن من سياق آخر ولا تُكمل أرقاماً غير موجودة.\n' +
       'السنة غالباً ' + y + ' أو ' + (y - 1) + '، والشهر بين 1 و12، واليوم بين 1 و31.\n' +
-      'أعد كائن JSON واحداً فقط بهذا الشكل: {"num_ar":"الرقم كما هو بالأرقام المشرقية","num":"الرقم نفسه بالأرقام الإنجليزية","date_ar":"التاريخ كما هو مكتوب","date":"YYYY/M/D","uncertain":[]} وضع في uncertain كلمة "num" أو "date" إن لم تتأكد من أي رقم فيهما، واترك الحقل نصاً فارغاً إن لم تجده.';
+      'أعد كائن JSON واحداً فقط بهذا الشكل: {"num_ar":"الرقم كما هو بالأرقام المشرقية","num":"الرقم نفسه بالأرقام الإنجليزية","date_ar":"التاريخ كما هو مكتوب","date":"YYYY/M/D","num_box":[ymin,xmin,ymax,xmax],"date_box":[ymin,xmin,ymax,xmax],"uncertain":[]} حيث num_box وdate_box مستطيلان يحيطان بقيمة رقم الكتاب وقيمة التاريخ فقط (دون الكلمات المطبوعة قبلهما) بإحداثيات من 0 إلى 1000 نسبةً إلى هذه الصورة، وضع في uncertain كلمة "num" أو "date" إن لم تتأكد من أي رقم فيهما، واترك الحقل نصاً فارغاً إن لم تجده.';
   }
   function headRead(blob, cropped) {
     if (settings.provider !== 'gemini' || !settings.geminiKey) return Promise.resolve(null);
@@ -1165,7 +1206,15 @@
       return send(!noThink).then(function (j) {
         clearTimeout(timer);
         var parts = (j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts) || [];
-        return parseJSON(parts.map(function (x) { return x.text || ''; }).join(''));
+        var o = parseJSON(parts.map(function (x) { return x.text || ''; }).join(''));
+        /* تحويل مستطيلَي العدد والتاريخ إلى نِسب من صورة الكتاب كاملة */
+        var cv2 = function (b) {
+          if (!Array.isArray(b) || b.length !== 4 || b.some(function (v) { return typeof v !== 'number' || v < 0 || v > 1000; }) || b[2] <= b[0] || b[3] <= b[1]) return null;
+          var r4 = function (v) { return Math.round(v * 10000) / 10000; };
+          return [r4(x0 + (1 - x0) * b[1] / 1000), r4(y0 + (y1 - y0) * b[0] / 1000), r4(x0 + (1 - x0) * b[3] / 1000), r4(y0 + (y1 - y0) * b[2] / 1000)];
+        };
+        if (o) o.hbox = { n: cv2(o.num_box), d: cv2(o.date_box) };
+        return o;
       });
     }).catch(function () { return null; });
   }
@@ -1189,6 +1238,7 @@
     else { r.date = gD.v; if (!gD.ok && r.date && unc.indexOf('date') < 0) unc.push('date'); }
     if (h && Array.isArray(h.uncertain)) h.uncertain.forEach(function (k) { if ((k === 'num' || k === 'date') && unc.indexOf(k) < 0) unc.push(k); });
     var cd = fixDate(r.cdate); if (r.cdate) r.cdate = cd.v;
+    if (h && h.hbox && (h.hbox.n || h.hbox.d)) r.hbox = h.hbox;
     r.uncertain = unc; return r;
   }
   function aiRead(dataUrl) {
@@ -1278,7 +1328,7 @@
     var nn = numParts(r.num)[0];
     return { id: uid(), num: nn ? nn + '/م.ت.م' : digits(r.num || ''), date: digits(r.date || ''), name: r.name || '', cdate: digits(r.cdate || ''), dur: r.dur || '', place: r.place || '',
       lect: lect, lc: lect.length ? String(lect.length) : '', att: String(num(r.attendees) || partsFrom(r).length || ''), cat: cat, suggested: cat, by: edMatch(r.typist), bySug: edMatch(r.typist), fee: '', thumb: img ? img.thumb : '',
-      kind: state.kind === 'ws' ? 'ws' : 'course', docType: /ws|ورش/i.test(String(r.doctype || '')) ? 'ws' : /course|دور/i.test(String(r.doctype || '')) ? 'course' : '', parts: partsFrom(r),
+      kind: state.kind === 'ws' ? 'ws' : 'course', hbox: r.hbox || null, docType: /ws|ورش/i.test(String(r.doctype || '')) ? 'ws' : /course|دور/i.test(String(r.doctype || '')) ? 'course' : '', parts: partsFrom(r),
       doubt: (Array.isArray(r.uncertain) ? r.uncertain : []).map(function (k) { return { lecturers: 'lect', attendees: 'att', category: 'cat' }[k] || k; }).filter(function (k) { return ['num', 'date', 'name', 'cdate', 'dur', 'place', 'lect', 'att', 'cat'].indexOf(k) !== -1; }) };
   }
   /* ---------- قراءة رمز QR / الباركود ---------- */
@@ -2026,8 +2076,9 @@
   function startRead(file) {
     if (!file) return;
     var cropped = null;
+    state.srcFile = file;
     cropFlow(file).then(function (b) { if (!b) throw { cancel: true }; cropped = b; return readImage(b); }).then(function (img) {
-      state.image = img; go('scan', { silent: true });
+      state.image = img; state.srcFor = img; go('scan', { silent: true });
       if (!activeKey()) {
         laserStop(); sfx.err();
         confirmBox('لم يُضبط مفتاح القراءة بالذكاء الاصطناعي بعد. اضبطه من الإعدادات، أو أدخل بيانات الدورة يدوياً.', 'إدخال يدوي', function () { state.draft = draftFrom({}, img); go('review'); }, function () { go('home'); });
@@ -2052,7 +2103,9 @@
         reading = null; laserStop(); if (state.screen !== 'scan') return; sfx.err();
         confirmBox('تعذّرت القراءة: ' + e.message + '. هل تريد إدخال البيانات يدوياً؟', 'إدخال يدوي', function () { state.draft = draftFrom({}, img); go('review'); }, function () { go('home', { replace: true, back: true }); });
       });
-      function runQR() {
+      /* لا نقرأ رمز QR تلقائياً بعد المسح — يُقرأ فقط من زرّي الاستمارة */
+      function runQR() { }
+      function runQR_off() {
         PG.open().stage(0, 'جارٍ قراءة رمز QR من الكتاب…', 'البحث عن رمز قائمة المشاركين').creep(14);
         decodeQR(file).then(function (txt) {
           if (txt && (sheetInfo(txt) || /^https?:\/\//i.test(txt.trim()) && namesFromText(txt).length === 0)) { importLink(txt.trim()).then(function () { if (state.screen === 'review') render(); }, function () { PG.close(); if (state.screen === 'review') render(); }); return; }
@@ -2229,7 +2282,7 @@
       }
       case 'delete': askTrash(state.editId, function () { go('archive', { silent: true, replace: true }); }); break;
       case 'empty-trash': confirmBox('حذف كل ما في السلة (' + trash.length + ') نهائياً؟ لا يمكن التراجع.', 'إفراغ السلة', function () { trash.slice().forEach(function (c) { purgeCourse(c.id); }); haptic(30); sfx.back(); toast('تم إفراغ السلة'); render(); }); break;
-      case 'fclear': sfx.tap(); state.filter = 'الكل'; state.byf = 'all'; state.year = 'all'; state.month = 'all'; state.fopen = false; render(); break;
+      case 'fclear': sfx.tap(); state.filter = 'الكل'; state.byf = 'all'; state.placef = 'all'; state.year = 'all'; state.month = 'all'; state.fopen = false; render(); break;
       case 'compact': sfx.tap(); state.compact = !state.compact; settings.compact = state.compact; saveSettings(); render(); break;
       case 'export': exportExcel(); break;
       case 'view-image': viewImage(); break;
@@ -2260,6 +2313,7 @@
     if (e.target.id === 's-sound') { settings.sound = e.target.checked; saveSettings(); if (settings.sound) sfx.tap(); }
     if (e.target.id === 's-bimg') { settings.backupImages = e.target.checked; saveSettings(); }
     if (e.target.dataset && e.target.dataset.period) { if (e.target.dataset.period === 'y') { state.year = e.target.value; if (state.year === 'all') state.month = 'all'; } else state.month = e.target.value; sfx.tap(); render(); return; }
+    if (e.target.dataset && e.target.dataset.placef) { state.placef = e.target.value; state.fopen = false; sfx.tap(); render(); return; }
     if (e.target.dataset && e.target.dataset.sort) { state.sort = e.target.value; sfx.tap(); document.getElementById('list').innerHTML = listHTML(filtered()); return; }
     if (e.target.id === 'in-restore') { var rf = e.target.files && e.target.files[0]; e.target.value = ''; if (rf) restore(rf); }
     if (e.target.id === 'in-attach') { var fa = e.target.files && e.target.files[0]; e.target.value = ''; if (fa) readImage(fa).then(function (img) { if (state.screen === 'review') state.image = img; else state.attach = img; sfx.save(); render(); toast('تم إرفاق صورة الكتاب — احفظ لتثبيتها'); }, function (er) { toast(er.message); }); return; }
