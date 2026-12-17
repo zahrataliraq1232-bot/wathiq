@@ -843,7 +843,7 @@
     return '<div class="screen no-nav about"><div class="ab-top"><button class="ico-back press" data-act="back" aria-label="رجوع">' + ICON.back + '</button></div>' +
       '<div class="ab-logos"><img src="img/uoa-white.png" alt="شعار جامعة الأنبار"><img src="img/clc-white.png" alt="شعار مركز التعليم المستمر"></div>' +
       '<div class="ab-glyph">' + glyphMini().replace('width="34" height="34"', 'width="86" height="86"') + '</div>' +
-      '<h1 class="ab-name">وثيق</h1><p class="ab-sub">أرشيف الدورات الذكي</p><span class="ab-ver">الإصدار 6.5</span><i class="ab-line"></i>' +
+      '<h1 class="ab-name">وثيق</h1><p class="ab-sub">أرشيف الدورات الذكي</p><span class="ab-ver">الإصدار 6.6</span><i class="ab-line"></i>' +
       '<div class="ab-card"><h3>✦ الجهة</h3><p>جامعة الأنبار — مركز التعليم المستمر</p><p>شعبة التدريب</p></div>' +
       '<div class="ab-card"><h3>✦ فريق العمل</h3><p>بإشراف: أ.د. معاذ هلال جاسم</p><p>إعداد: م.م. تيسير سمير الراوي</p></div>' +
       '<div class="ab-card"><h3>✦ التقنيات</h3><p>الذكاء الاصطناعي Gemini · مزامنة Firebase · Capacitor</p></div>' +
@@ -880,7 +880,7 @@
       '<button class="trash-entry press" data-go="trash"><span>🗑</span><div><b>سلة المهملات</b><small>' + (trash.length ? trash.length + ' عنصر · يمكن الاسترجاع خلال ' + TRASH_DAYS + ' يوماً' : 'فارغة') + '</small></div><i>‹</i></button>' +
       '<div class="panel"><h2>قفل التطبيق</h2><p class="note">' + (settings.pinHash ? 'القفل مفعّل: يُطلب الرمز عند فتح التطبيق، وبعد دقيقة من الخروج منه.' : 'احمِ بيانات الدورات برمز من 4 إلى 6 أرقام يُطلب عند فتح التطبيق.') + '</p>' +
       (settings.pinHash ? '<div class="grid2"><button class="btn-sec press" data-act="pin-change">تغيير الرمز</button><button class="btn-sec press" data-act="pin-off">إيقاف القفل</button></div>' : '<button class="btn-main press" data-act="pin-on">تفعيل القفل برمز</button>') + '</div>' +
-      '<div class="panel"><h2>عن التطبيق</h2><p class="note">وثيق — أرشيف الدورات الذكي، الإصدار 6.5<br>مركز التعليم المستمر · شعبة التدريب · جامعة الأنبار</p><button class="btn-sec press" data-go="about" style="margin:8px 0 0">✦ صفحة «عن التطبيق»</button></div>' +
+      '<div class="panel"><h2>عن التطبيق</h2><p class="note">وثيق — أرشيف الدورات الذكي، الإصدار 6.6<br>مركز التعليم المستمر · شعبة التدريب · جامعة الأنبار</p><button class="btn-sec press" data-go="about" style="margin:8px 0 0">✦ صفحة «عن التطبيق»</button></div>' +
       '</div></div>';
   }
 
@@ -1471,7 +1471,8 @@
   function geminiSheet(url, info) {
     if (settings.provider !== 'gemini' || !settings.geminiKey) return Promise.reject(new Error('بلا مفتاح'));
     var exp = 'https://docs.google.com/spreadsheets/d/' + info.id + '/export?format=csv' + (info.gid ? '&gid=' + info.gid : '');
-    var model = encodeURIComponent(settings.geminiModel || DEFAULT_GEMINI);
+    var first = settings.geminiModel || DEFAULT_GEMINI;
+    var models = [first, first, 'gemini-3.5-flash-lite', 'gemini-3.6-flash', 'gemini-3.8-flash'].filter(function (m, i, arr) { return i < 2 || arr.indexOf(m) === i; });
     return fetch('https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent', {
       method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': settings.geminiKey },
       body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: 'افتح هذا الرابط لجدول أسماء المشاركين في دورة تدريبية واقرأ كل الصفوف:\n' + exp + '\n(أو الرابط الأصلي: ' + url + ')\nاستخرج كل اسم من عمود الاسم بالترتيب (دون العنوان ورؤوس الأعمدة)، ومكان العمل إن وُجد، وحدّد الجنس من الاسم الأول: "m" للذكر و"f" للأنثى و"?" إن لم يمكن التحديد. أعد JSON فقط دون أي شرح بالشكل: {"participants":[{"name":"...","gender":"m","work":"..."}]}' }] }],
@@ -1496,17 +1497,18 @@
     return { list: list, title: '' };
   }
   function geminiNames(parts, tools) {
-    var model = encodeURIComponent(settings.geminiModel || DEFAULT_GEMINI);
+    var first = settings.geminiModel || DEFAULT_GEMINI;
+    var models = [first, first, 'gemini-3.5-flash-lite', 'gemini-3.6-flash', 'gemini-3.8-flash'].filter(function (m, i, arr) { return i < 2 || arr.indexOf(m) === i; });
     var body = { contents: [{ role: 'user', parts: parts }], generationConfig: { temperature: 0 } };
     if (tools) body.tools = tools; else body.generationConfig.responseMimeType = 'application/json';
     var tries = 0;
     var call = function () {
-      return fetch('https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent', {
+      return fetch('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(models[Math.min(tries, models.length - 1)]) + ':generateContent', {
         method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': settings.geminiKey }, body: JSON.stringify(body)
       }).then(function (r) { return r.json().then(function (j) { if (!r.ok) { var er = new Error((j.error && j.error.message) || ('HTTP ' + r.status)); er.busy = r.status === 503 || r.status === 429 || r.status === 500; throw er; } return j; }); })
         .catch(function (e) {
           /* ضغط مؤقت على Gemini: نعيد المحاولة تلقائياً */
-          if (e && e.busy && tries < 3) { tries++; if (PG.on()) PG.sub('الخدمة مزدحمة — إعادة المحاولة ' + tries + ' من 3…'); return new Promise(function (r) { setTimeout(r, 2500 * tries); }).then(call); }
+          if (e && e.busy && tries < models.length - 1) { tries++; if (PG.on()) PG.sub('الخدمة مزدحمة — إعادة المحاولة ' + tries + ' من ' + (models.length - 1) + '…'); return new Promise(function (r) { setTimeout(r, 2500 * tries); }).then(call); }
           throw e;
         });
     };
@@ -1569,6 +1571,21 @@
         .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, '&').replace(/\t\n/g, '\n');
     });
   }
+  /* قراءة جدول نصي (أعمدة مفصولة بـ Tab): عمود «الاسم» وعمود مكان العمل */
+  function tableNames(t) {
+    var rows = String(t || '').split(/\r?\n/).map(function (r) { return r.split('\t').map(function (c) { return c.replace(/\s+/g, ' ').trim(); }); }).filter(function (r) { return r.length > 1; });
+    var hi = -1, nc = -1, wc = -1;
+    for (var i = 0; i < rows.length && hi < 0; i++) rows[i].forEach(function (c, k) { if (nc < 0 && /^(ال)?اسم|الاسم/.test(c) && c.length < 25) { hi = i; nc = k; } });
+    if (hi < 0) return [];
+    rows[hi].forEach(function (c, k) { if (k !== nc && wc < 0 && /مكان|العمل|الجهة|الكلية|الدائرة|القسم|التشكيل/.test(c)) wc = k; });
+    var out = [], seen = {};
+    rows.slice(hi + 1).forEach(function (r) {
+      var n = (r[nc] || '').replace(/^[\d٠-٩\-\.\)\(ـ:\s]+/, '').trim();
+      if (n.length < 3 || !/[\u0600-\u06FF]/.test(n) || /^(ال)?اسم/.test(n) || seen[n]) return;
+      seen[n] = 1; out.push({ n: n, g: guessGender(n.replace(/^(أ\.?د|ا\.?د|أ\.?م\.?د|ا\.?م\.?د|م\.?د|م\.?م|د|م)\.?\s+/, '')), w: wc >= 0 ? (r[wc] || '') : '', r: '' });
+    });
+    return out;
+  }
   function gsOn() { return !!(settings.gsUrl && settings.gsKey); }
   function gsNames(url) {
     var ctrl = new AbortController(), tm = setTimeout(function () { ctrl.abort(); }, 45000);
@@ -1589,8 +1606,16 @@
         }
         function textNames(t) {
           t = String(t || '');
-          if (ai) return geminiNames([{ text: 'هذا نص ملف فيه قائمة بأسماء المشاركين في دورة تدريبية أو ورشة:\n' + t.slice(0, 60000) + '\n' + NAMES_ASK }]);
-          return { list: namesFromText(t).map(function (n) { return { n: n, g: guessGender(n), w: '', r: '' }; }), title: '' };
+          var local = function () {
+            var L = tableNames(t);
+            if (!L.length) L = namesFromText(t).map(function (n) { return { n: n, g: guessGender(n), w: '', r: '' }; });
+            return { list: L, title: '' };
+          };
+          if (ai) return geminiNames([{ text: 'هذا نص ملف فيه قائمة بأسماء المشاركين في دورة تدريبية أو ورشة:\n' + t.slice(0, 60000) + '\n' + NAMES_ASK }]).catch(function (e) {
+            /* إن تعذّر Gemini نقرأ الجدول محلياً دون ذكاء اصطناعي */
+            var r = local(); if (r.list.length) return r; throw e;
+          });
+          return local();
         }
         if (j.type === 'pdf') { if (!ai) throw new Error('قراءة PDF تحتاج مفتاح Gemini'); return geminiNames([{ inline_data: { mime_type: 'application/pdf', data: j.data } }, { text: 'هذا ملف PDF فيه قائمة بأسماء المشاركين. ' + NAMES_ASK }]); }
         return textNames(j.text);
@@ -1679,7 +1704,8 @@
   function genderize(names) {
     var plain = names.map(function (n) { return { n: n, g: guessGender(n) }; });
     if (settings.provider !== 'gemini' || !settings.geminiKey) return Promise.resolve(plain);
-    var model = encodeURIComponent(settings.geminiModel || DEFAULT_GEMINI);
+    var first = settings.geminiModel || DEFAULT_GEMINI;
+    var models = [first, first, 'gemini-3.5-flash-lite', 'gemini-3.6-flash', 'gemini-3.8-flash'].filter(function (m, i, arr) { return i < 2 || arr.indexOf(m) === i; });
     return fetch('https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent', {
       method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': settings.geminiKey },
       body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: 'حدّد جنس كل اسم عربي من الأسماء التالية حسب الاسم الأول واللقب: "m" للذكر و"f" للأنثى و"?" إن لم يمكن التحديد. أعد JSON فقط بالشكل {"participants":[{"name":"...","gender":"m"}]} وبالترتيب نفسه:\n' + names.join('\n') }] }],
@@ -1883,7 +1909,8 @@
     cv.width = Math.round(im.width * k); cv.height = Math.round(im.height * k);
     var cx = cv.getContext('2d'); cx.imageSmoothingQuality = 'high'; cx.drawImage(im, 0, 0, cv.width, cv.height);
     var data = cv.toDataURL('image/jpeg', 0.82).split(',')[1], ctrl = new AbortController(), timer = setTimeout(function () { ctrl.abort(); }, 15000);
-    var model = encodeURIComponent(settings.geminiModel || DEFAULT_GEMINI);
+    var first = settings.geminiModel || DEFAULT_GEMINI;
+    var models = [first, first, 'gemini-3.5-flash-lite', 'gemini-3.6-flash', 'gemini-3.8-flash'].filter(function (m, i, arr) { return i < 2 || arr.indexOf(m) === i; });
     return fetch('https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent', {
       method: 'POST', signal: ctrl.signal, headers: { 'content-type': 'application/json', 'x-goog-api-key': settings.geminiKey },
       body: JSON.stringify({ contents: [{ role: 'user', parts: [{ inline_data: { mime_type: 'image/jpeg', data: data } }, { text: CORNER_PROMPT }] }],
