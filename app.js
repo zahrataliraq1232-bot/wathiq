@@ -843,7 +843,7 @@
     return '<div class="screen no-nav about"><div class="ab-top"><button class="ico-back press" data-act="back" aria-label="رجوع">' + ICON.back + '</button></div>' +
       '<div class="ab-logos"><img src="img/uoa-white.png" alt="شعار جامعة الأنبار"><img src="img/clc-white.png" alt="شعار مركز التعليم المستمر"></div>' +
       '<div class="ab-glyph">' + glyphMini().replace('width="34" height="34"', 'width="86" height="86"') + '</div>' +
-      '<h1 class="ab-name">وثيق</h1><p class="ab-sub">أرشيف الدورات الذكي</p><span class="ab-ver">الإصدار 6.6</span><i class="ab-line"></i>' +
+      '<h1 class="ab-name">وثيق</h1><p class="ab-sub">أرشيف الدورات الذكي</p><span class="ab-ver">الإصدار 6.7</span><i class="ab-line"></i>' +
       '<div class="ab-card"><h3>✦ الجهة</h3><p>جامعة الأنبار — مركز التعليم المستمر</p><p>شعبة التدريب</p></div>' +
       '<div class="ab-card"><h3>✦ فريق العمل</h3><p>بإشراف: أ.د. معاذ هلال جاسم</p><p>إعداد: م.م. تيسير سمير الراوي</p></div>' +
       '<div class="ab-card"><h3>✦ التقنيات</h3><p>الذكاء الاصطناعي Gemini · مزامنة Firebase · Capacitor</p></div>' +
@@ -880,7 +880,7 @@
       '<button class="trash-entry press" data-go="trash"><span>🗑</span><div><b>سلة المهملات</b><small>' + (trash.length ? trash.length + ' عنصر · يمكن الاسترجاع خلال ' + TRASH_DAYS + ' يوماً' : 'فارغة') + '</small></div><i>‹</i></button>' +
       '<div class="panel"><h2>قفل التطبيق</h2><p class="note">' + (settings.pinHash ? 'القفل مفعّل: يُطلب الرمز عند فتح التطبيق، وبعد دقيقة من الخروج منه.' : 'احمِ بيانات الدورات برمز من 4 إلى 6 أرقام يُطلب عند فتح التطبيق.') + '</p>' +
       (settings.pinHash ? '<div class="grid2"><button class="btn-sec press" data-act="pin-change">تغيير الرمز</button><button class="btn-sec press" data-act="pin-off">إيقاف القفل</button></div>' : '<button class="btn-main press" data-act="pin-on">تفعيل القفل برمز</button>') + '</div>' +
-      '<div class="panel"><h2>عن التطبيق</h2><p class="note">وثيق — أرشيف الدورات الذكي، الإصدار 6.6<br>مركز التعليم المستمر · شعبة التدريب · جامعة الأنبار</p><button class="btn-sec press" data-go="about" style="margin:8px 0 0">✦ صفحة «عن التطبيق»</button></div>' +
+      '<div class="panel"><h2>عن التطبيق</h2><p class="note">وثيق — أرشيف الدورات الذكي، الإصدار 6.7<br>مركز التعليم المستمر · شعبة التدريب · جامعة الأنبار</p><button class="btn-sec press" data-go="about" style="margin:8px 0 0">✦ صفحة «عن التطبيق»</button></div>' +
       '</div></div>';
   }
 
@@ -1471,8 +1471,7 @@
   function geminiSheet(url, info) {
     if (settings.provider !== 'gemini' || !settings.geminiKey) return Promise.reject(new Error('بلا مفتاح'));
     var exp = 'https://docs.google.com/spreadsheets/d/' + info.id + '/export?format=csv' + (info.gid ? '&gid=' + info.gid : '');
-    var first = settings.geminiModel || DEFAULT_GEMINI;
-    var models = [first, first, 'gemini-3.5-flash-lite', 'gemini-3.6-flash', 'gemini-3.8-flash'].filter(function (m, i, arr) { return i < 2 || arr.indexOf(m) === i; });
+    var model = encodeURIComponent(settings.geminiModel || DEFAULT_GEMINI);
     return fetch('https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent', {
       method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': settings.geminiKey },
       body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: 'افتح هذا الرابط لجدول أسماء المشاركين في دورة تدريبية واقرأ كل الصفوف:\n' + exp + '\n(أو الرابط الأصلي: ' + url + ')\nاستخرج كل اسم من عمود الاسم بالترتيب (دون العنوان ورؤوس الأعمدة)، ومكان العمل إن وُجد، وحدّد الجنس من الاسم الأول: "m" للذكر و"f" للأنثى و"?" إن لم يمكن التحديد. أعد JSON فقط دون أي شرح بالشكل: {"participants":[{"name":"...","gender":"m","work":"..."}]}' }] }],
@@ -1704,8 +1703,7 @@
   function genderize(names) {
     var plain = names.map(function (n) { return { n: n, g: guessGender(n) }; });
     if (settings.provider !== 'gemini' || !settings.geminiKey) return Promise.resolve(plain);
-    var first = settings.geminiModel || DEFAULT_GEMINI;
-    var models = [first, first, 'gemini-3.5-flash-lite', 'gemini-3.6-flash', 'gemini-3.8-flash'].filter(function (m, i, arr) { return i < 2 || arr.indexOf(m) === i; });
+    var model = encodeURIComponent(settings.geminiModel || DEFAULT_GEMINI);
     return fetch('https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent', {
       method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': settings.geminiKey },
       body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: 'حدّد جنس كل اسم عربي من الأسماء التالية حسب الاسم الأول واللقب: "m" للذكر و"f" للأنثى و"?" إن لم يمكن التحديد. أعد JSON فقط بالشكل {"participants":[{"name":"...","gender":"m"}]} وبالترتيب نفسه:\n' + names.join('\n') }] }],
@@ -1909,8 +1907,7 @@
     cv.width = Math.round(im.width * k); cv.height = Math.round(im.height * k);
     var cx = cv.getContext('2d'); cx.imageSmoothingQuality = 'high'; cx.drawImage(im, 0, 0, cv.width, cv.height);
     var data = cv.toDataURL('image/jpeg', 0.82).split(',')[1], ctrl = new AbortController(), timer = setTimeout(function () { ctrl.abort(); }, 15000);
-    var first = settings.geminiModel || DEFAULT_GEMINI;
-    var models = [first, first, 'gemini-3.5-flash-lite', 'gemini-3.6-flash', 'gemini-3.8-flash'].filter(function (m, i, arr) { return i < 2 || arr.indexOf(m) === i; });
+    var model = encodeURIComponent(settings.geminiModel || DEFAULT_GEMINI);
     return fetch('https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent', {
       method: 'POST', signal: ctrl.signal, headers: { 'content-type': 'application/json', 'x-goog-api-key': settings.geminiKey },
       body: JSON.stringify({ contents: [{ role: 'user', parts: [{ inline_data: { mime_type: 'image/jpeg', data: data } }, { text: CORNER_PROMPT }] }],
