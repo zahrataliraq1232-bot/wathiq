@@ -843,7 +843,7 @@
     return '<div class="screen no-nav about"><div class="ab-top"><button class="ico-back press" data-act="back" aria-label="رجوع">' + ICON.back + '</button></div>' +
       '<div class="ab-logos"><img src="img/uoa-white.png" alt="شعار جامعة الأنبار"><img src="img/clc-white.png" alt="شعار مركز التعليم المستمر"></div>' +
       '<div class="ab-glyph">' + glyphMini().replace('width="34" height="34"', 'width="86" height="86"') + '</div>' +
-      '<h1 class="ab-name">وثيق</h1><p class="ab-sub">أرشيف الدورات الذكي</p><span class="ab-ver">الإصدار 6.2</span><i class="ab-line"></i>' +
+      '<h1 class="ab-name">وثيق</h1><p class="ab-sub">أرشيف الدورات الذكي</p><span class="ab-ver">الإصدار 6.3</span><i class="ab-line"></i>' +
       '<div class="ab-card"><h3>✦ الجهة</h3><p>جامعة الأنبار — مركز التعليم المستمر</p><p>شعبة التدريب</p></div>' +
       '<div class="ab-card"><h3>✦ فريق العمل</h3><p>بإشراف: أ.د. معاذ هلال جاسم</p><p>إعداد: م.م. تيسير سمير الراوي</p></div>' +
       '<div class="ab-card"><h3>✦ التقنيات</h3><p>الذكاء الاصطناعي Gemini · مزامنة Firebase · Capacitor</p></div>' +
@@ -880,7 +880,7 @@
       '<button class="trash-entry press" data-go="trash"><span>🗑</span><div><b>سلة المهملات</b><small>' + (trash.length ? trash.length + ' عنصر · يمكن الاسترجاع خلال ' + TRASH_DAYS + ' يوماً' : 'فارغة') + '</small></div><i>‹</i></button>' +
       '<div class="panel"><h2>قفل التطبيق</h2><p class="note">' + (settings.pinHash ? 'القفل مفعّل: يُطلب الرمز عند فتح التطبيق، وبعد دقيقة من الخروج منه.' : 'احمِ بيانات الدورات برمز من 4 إلى 6 أرقام يُطلب عند فتح التطبيق.') + '</p>' +
       (settings.pinHash ? '<div class="grid2"><button class="btn-sec press" data-act="pin-change">تغيير الرمز</button><button class="btn-sec press" data-act="pin-off">إيقاف القفل</button></div>' : '<button class="btn-main press" data-act="pin-on">تفعيل القفل برمز</button>') + '</div>' +
-      '<div class="panel"><h2>عن التطبيق</h2><p class="note">وثيق — أرشيف الدورات الذكي، الإصدار 6.2<br>مركز التعليم المستمر · شعبة التدريب · جامعة الأنبار</p><button class="btn-sec press" data-go="about" style="margin:8px 0 0">✦ صفحة «عن التطبيق»</button></div>' +
+      '<div class="panel"><h2>عن التطبيق</h2><p class="note">وثيق — أرشيف الدورات الذكي، الإصدار 6.3<br>مركز التعليم المستمر · شعبة التدريب · جامعة الأنبار</p><button class="btn-sec press" data-go="about" style="margin:8px 0 0">✦ صفحة «عن التطبيق»</button></div>' +
       '</div></div>';
   }
 
@@ -1455,7 +1455,7 @@
     var g = gCount(d);
     return PG.done((d.parts || []).length + ' اسماً · ' + g.m + ' ذكور · ' + g.f + ' إناث').then(function () { return added; });
   }
-  function importSheet(url) {
+  function importSheet(url, gsErr) {
     var info = sheetInfo(url); if (!info) return Promise.reject(new Error('رابط غير مدعوم'));
     state.draft.sheet = url;
     PG.open().to(15).stage(1, 'جارٍ جلب جدول الأسماء…', 'من Google Sheets').creep(50);
@@ -1463,7 +1463,7 @@
       PG.sub('عبر Gemini').creep(54);
       return linkPdfNames(url).then(function (r) { return r; }, function () { return geminiSheet(url, info); }).then(mergeList, function (e2) {
         PG.close();
-        noAccess((e1 && e1.diag || '') + ' | G:' + ((e2 && e2.message) || ''));
+        noAccess((gsErr ? 'U:' + gsErr + ' | ' : '') + (e1 && e1.diag || '') + ' | G:' + ((e2 && e2.message) || ''));
         return Promise.reject(new Error(''));
       });
     });
@@ -1499,9 +1499,18 @@
     var model = encodeURIComponent(settings.geminiModel || DEFAULT_GEMINI);
     var body = { contents: [{ role: 'user', parts: parts }], generationConfig: { temperature: 0 } };
     if (tools) body.tools = tools; else body.generationConfig.responseMimeType = 'application/json';
-    return fetch('https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent', {
-      method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': settings.geminiKey }, body: JSON.stringify(body)
-    }).then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error((j.error && j.error.message) || ('HTTP ' + r.status)); return j; }); }).then(function (j) {
+    var tries = 0;
+    var call = function () {
+      return fetch('https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent', {
+        method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': settings.geminiKey }, body: JSON.stringify(body)
+      }).then(function (r) { return r.json().then(function (j) { if (!r.ok) { var er = new Error((j.error && j.error.message) || ('HTTP ' + r.status)); er.busy = r.status === 503 || r.status === 429 || r.status === 500; throw er; } return j; }); })
+        .catch(function (e) {
+          /* ضغط مؤقت على Gemini: نعيد المحاولة تلقائياً */
+          if (e && e.busy && tries < 3) { tries++; if (PG.on()) PG.sub('الخدمة مزدحمة — إعادة المحاولة ' + tries + ' من 3…'); return new Promise(function (r) { setTimeout(r, 2500 * tries); }).then(call); }
+          throw e;
+        });
+    };
+    return call().then(function (j) {
       var ps = (j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts) || [];
       return namesFromAI(parseJSON(ps.map(function (x) { return x.text || ''; }).join('')));
     });
@@ -1554,7 +1563,7 @@
       state.draft.sheet = url;
       PG.open().to(15).stage(1, 'جارٍ فتح ملف الأسماء بحساب الجامعة…', 'Google Docs / Drive').creep(50);
       return gsNames(url).then(function (L) { if (!L || !L.length) throw new Error('لم يُعثر على أسماء في الملف'); return mergeList(L); }).catch(function (e) {
-        if (sheetInfo(url)) return importSheet(url);
+        if (sheetInfo(url)) return importSheet(url, e && e.message);
         PG.close(); sfx.err();
         confirmBox('تعذّر استخراج الأسماء من الرابط:\n' + url + '\n\n(' + (e && e.message || '') + ')', 'استيراد ملف', function () { var i = document.getElementById('in-names'); if (i) i.click(); });
         return Promise.reject(new Error(''));
@@ -1667,7 +1676,7 @@
   }
   function readQRText(txt) {
     {
-      if (sheetInfo(txt)) {
+      if (sheetInfo(txt) && !gsOn()) {
         importSheet(txt.trim()).then(function (n) { if (!n) toast('الأسماء موجودة مسبقاً — تم تحديث بياناتها'); render(); }, function (e) { PG.close(); if (e.message) { sfx.err(); toast(e.message); } });
         return;
       }
