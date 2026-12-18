@@ -1502,3 +1502,35 @@ body.soft .course .strip{background:linear-gradient(100deg,#8D85D8,#6E66B8)!impo
 body.desk .screen.about{border-radius:28px;margin-top:24px;max-width:760px!important;margin-inline:auto}
 .ab-ver{display:inline-block!important;width:auto!important;align-self:center;margin:0 auto}
 .course.slim .body{background:var(--cbg,#F6F8FE)!important}
+/* ===== 7.7 — بطاقات الأرشيف بستايل «أرشيف صور الكتب» ===== */
+.course.slim{background:radial-gradient(circle at 0 0,rgba(78,74,184,.05) 0 150px,transparent 151px),linear-gradient(150deg,#FFFFFF 35%,var(--cbg,#F6F7FD) 100%)!important;box-shadow:0 14px 28px -20px rgba(40,50,140,.55)!important}
+.course.slim .strip,body:not(.soft) .course.slim .strip{background:transparent!important;color:#7A809A!important;box-shadow:none!important;padding:14px 16px 2px!important;font-size:12.5px}
+.course.slim .strip::after,body:not(.soft) .course.slim .strip::after{display:none!important}
+.course.slim .strip>span:first-child::before{display:none!important}
+.course.slim .strip>span:last-child{color:#8A90A6!important;font-weight:500}
+.course.slim .strip .tag{background:var(--ctag,#EEF0FA)!important;color:var(--tone,#2E3A8C)!important;border:0!important;border-radius:12px!important;padding:4px 12px!important;font-weight:700}
+.course.slim .strip .tag svg{stroke:currentColor!important;color:currentColor!important}
+.course.slim .strip .wsbadge{background:#E4F3EA!important;color:#1F6B3A!important;border:0!important;border-radius:12px!important}
+.course.slim .body{background:transparent!important;padding:8px 16px 16px!important}
+.course.slim .name{color:#1B2340;font-size:16px;font-weight:800}
+.course.slim .byline{color:#7A809A}
+body.soft .course.slim .strip{background:transparent!important}
+.course.slim .strip,body:not(.soft) .course.slim .strip{padding:14px 16px 12px!important;position:relative}
+.course.slim .strip::after,body:not(.soft) .course.slim .strip::after{display:block!important;content:''!important;position:absolute!important;top:auto!important;left:16px!important;right:16px!important;bottom:0!important;width:auto!important;height:1.6px!important;border-radius:2px;animation:none!important;background-image:none!important;background:linear-gradient(90deg,#1E3A8A,#3C4FA8 30%,#D4AF37 50%,#3C4FA8 70%,#1E3A8A)!important;transform:none!important}
+.course.slim .body{padding-top:12px!important}
+.course.slim .strip::after,body:not(.soft) .course.slim .strip::after{height:2px!important;opacity:1!important;z-index:2!important;mix-blend-mode:normal!important;filter:none!important}
+/* علامة مائية لرمز التصنيف في زاوية البطاقة */
+.course .wmk{position:absolute;left:10px;bottom:6px;z-index:0;color:var(--tone,#1E3A8A);opacity:.11;transform:rotate(-14deg);pointer-events:none;line-height:0}
+.course .wmk svg{width:92px;height:92px;stroke-width:1.4}
+.course .strip,.course .body{position:relative;z-index:1}
+.course.slim .name,.course.slim .byline{padding-inline-end:0}
+.course.slim .body{padding-left:84px!important}
+/* اسم الدورة في الأعلى وتحته التصنيف */
+.course.slim .strip.hd2{display:flex!important;align-items:flex-start!important;justify-content:space-between;gap:10px}
+.hd2 .hdn{display:flex;flex-direction:column;align-items:flex-start;gap:8px;min-width:0;flex:1}
+.hd2 .hdn .name{color:#1B2340;font-size:16px;font-weight:800;line-height:1.6;text-align:right}
+.hd2 .hdt{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.hd2 .hdd{flex:none;font-size:12px;color:#8A90A6!important;font-weight:500;padding-top:4px;text-align:left;max-width:96px;line-height:1.5}
+.course.slim .body{padding-top:10px!important;gap:6px}
+.course.slim .body:empty{display:none}
+.hd2 .hdd{display:flex;flex-direction:column;align-items:flex-end;gap:2px;white-space:nowrap;max-width:none!important}
