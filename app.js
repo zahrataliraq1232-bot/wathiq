@@ -498,17 +498,17 @@
     }).join('') + '</nav>';
   }
   function pMatch(c, q) { if (!q) return ''; var nq = normAr(q); var p = (c.parts || []).find(function (x) { return normAr(x.n).indexOf(nq) !== -1; }); return p ? p.n : ''; }
+  /* تفتيح لون: يمزج اللون مع الأبيض */
+  function lighten(hex, k) { var n = parseInt(String(hex).slice(1), 16), r = n >> 16, g = (n >> 8) & 255, b = n & 255; var f = function (v) { return Math.round(v + (255 - v) * k); }; return 'rgb(' + f(r) + ',' + f(g) + ',' + f(b) + ')'; }
   function courseCard(c, q) {
     var t = TONES[c.cat] || TONES['علمي'], pm = pMatch(c, q);
-    return '<button class="course press' + (state.justId === c.id ? ' just' : '') + '" data-edit="' + esc(c.id) + '" style="--tone:' + t[2] + '">' +
+    return '<button class="course slim press' + (state.justId === c.id ? ' just' : '') + '" data-edit="' + esc(c.id) + '" style="--tone:' + t[2] + ';--cbg:' + lighten(t[1], 0.55) + '">' +
       '<span class="strip" style="--tb:' + t[1] + ';color:' + t[2] + '"><span style="display:flex;gap:6px;align-items:center">' + (isWS(c) ? '<span class="wsbadge">' + kIcon('ws', 14) + 'ورشة</span>' : '') + '<b class="tag">' + catIcon(c.cat) + esc(c.cat || 'بدون تصنيف') + '</b>' +
-      (c.fee ? '<span class="pill ' + (c.fee === 'مجانية' ? 'free' : 'paid') + '">' + esc(c.fee) + '</span>' : '') + '</span><span>' + numDate(c) + '</span></span>' +
-      '<span class="body"><span class="name">' + esc(c.name || 'دورة بدون اسم') + '</span><span class="meta">' +
-      '<span><small>' + kname(c, 'تاريخ الدورة', 'تاريخ الورشة') + '</small>' + esc(c.cdate || '—') + '</span><span><small>المحاضرون</small>' + lectCount(c) + '</span><span><small>الحضور' + (function () { var g = gCount(c); return g.m || g.f ? ' ♂' + g.m + ' ♀' + g.f : ''; })() + '</small>' + esc(c.att || '0') + '</span></span>' +
+      '</span><span>' + numDate(c) + '</span></span>' +
+      '<span class="body"><span class="name">' + esc(c.name || 'دورة بدون اسم') + '</span>' +
       (c.by ? '<span class="byline">' + edIcon(c.by, 16) + 'حُرِّر بواسطة ' + esc(edFull(c.by)) + '</span>' : '') +
       (missing(c).length ? '<span class="miss">ناقصة: ' + esc(missing(c).join('، ')) + '</span>' : '') +
-      (pm ? '<span class="pmatch">👤 من المشاركين: ' + esc(pm) + '</span>' : '') +
-      '<span class="edit">' + ICON.pen + 'فتح للتعديل</span></span></button>';
+      (pm ? '<span class="pmatch">من المشاركين: ' + esc(pm) + '</span>' : '') + '</span></button>';
   }
   function courseRow(c, q) {
     var t = TONES[c.cat] || TONES['علمي'], pm = pMatch(c, q);
@@ -558,24 +558,38 @@
   function vHome() {
     var att = courses.reduce(function (a, c) { return a + num(c.att); }, 0);
     var lec = courses.reduce(function (a, c) { return a + lectCount(c); }, 0);
-    var last = courses.slice().sort(function (a, b) { return (b.updatedAt || 0) - (a.updatedAt || 0); })[0];
-    return '<div class="screen">' +
+    var nC = courses.filter(function (c) { return !isWS(c); }).length, nW = courses.length - nC;
+    var recent = courses.slice().sort(function (a, b) { return (b.updatedAt || 0) - (a.updatedAt || 0); }).slice(0, 8);
+    var miss = courses.filter(function (c) { return missing(c).length; }).length;
+    var QI = {
+      cam: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>',
+      gal: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/></svg>',
+      add: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',
+      pdf: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6M6 18H4V10h16v8h-2"/><rect x="6" y="14" width="12" height="7" rx="1"/></svg>',
+      warn: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 8v5M12 16.5v.5"/><circle cx="12" cy="12" r="9"/></svg>',
+      img: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h6l2 2h10v10H3z"/></svg>'
+    };
+    return '<div class="screen home2' + (state.kind === 'ws' ? ' wsmode' : '') + '">' +
       '<header class="band home-head">' + glyphSVG() +
       '<img class="uoa-big" src="img/uoa-white.png" alt="شعار جامعة الأنبار"><div class="uoa-credit"><span>بإشراف أ.د.معاذ هلال جاسم</span><span>إعداد : م.م.تيسير سمير الراوي</span></div>' +
       '<div class="seal-row"><img src="img/clc-white.png" alt="شعار مركز التعليم المستمر" width="64" height="64"><div><b>مركز التعليم المستمر</b><span>شعبة التدريب ' + syncDot() + '</span></div></div>' +
       '<div style="display:flex;flex-direction:column"><h1 style="margin:0"><button class="glyph-btn press" data-act="replay" aria-label="وثيق — إعادة عرض الافتتاحية"><span class="sr">وثيق</span></button></h1>' +
-      '<div class="tag-row"><p>أرشيف الدورات الذكي</p></div>' + greetHTML() + '</div>' +
-      '<div class="stats3"><button class="press" data-go="archive"><strong data-count="' + courses.filter(function (c) { return !isWS(c); }).length + '">' + courses.filter(function (c) { return !isWS(c); }).length + '</strong><small>دورة · ' + courses.filter(isWS).length + ' ورش ‹</small></button>' +
-      '<button class="press" data-go="archive"><strong data-count="' + att + '">' + att + '</strong><small>مشاركاً</small></button>' +
-      '<button class="press" data-go="lecturers"><strong data-count="' + lec + '">' + lec + '</strong><small>محاضرين</small></button></div></header>' +
-      (function () { var n = courses.filter(function (c) { return missing(c).length; }).length; return n ? '<button class="miss-badge press" data-missing="1"><i>' + n + '</i>' + (n === 1 ? 'دورة ناقصة البيانات' : 'دورات ناقصة البيانات') + ' — اضغط لإكمالها ‹</button>' : ''; })() +
-      '<section class="section' + (state.kind === 'ws' ? ' wsmode' : '') + '"><h2>قراءة كتاب جديد</h2>' +
-      '<div class="kind" role="group" aria-label="نوع الكتاب"><button class="press' + (state.kind !== 'ws' ? ' on' : '') + '" data-kind="course" aria-pressed="' + (state.kind !== 'ws') + '">' + kIcon('course', 18) + 'أمر جامعي لدورة <i>' + courses.filter(function (c) { return !isWS(c); }).length + '</i></button><button class="ws press' + (state.kind === 'ws' ? ' on' : '') + '" data-kind="ws" aria-pressed="' + (state.kind === 'ws') + '">' + kIcon('ws', 18) + 'ورشة عمل <i>' + courses.filter(isWS).length + '</i></button></div>' +
-      '<div class="hint">' + (state.kind === 'ws' ? 'سيُحفظ الكتاب في أرشيف الورش، بالحقول نفسها' : 'اختر نوع الكتاب قبل التصوير — يُحفظ في الأرشيف المناسب') + '</div><div class="tiles">' +
-      '<button class="tile press" data-act="camera"><span class="ring" aria-hidden="true"></span><span class="in"><span class="ic">' + ICON.cam + '</span><b>تصوير الكتاب</b></span></button>' +
-      '<button class="tile rev press" data-act="gallery"><span class="ring" aria-hidden="true"></span><span class="in"><span class="ic">' + ICON.gal + '</span><b>من الاستوديو</b></span></button>' +
-      '</div></section>' +
-      '<section class="section"><h2>آخر ما تمت أرشفته<button class="press" data-go="archive">عرض الكل</button></h2>' + folderHTML(att) + '</section></div>';
+      '<div class="tag-row"><p>أرشيف الدورات الذكي</p></div>' + greetHTML() + '</div></header>' +
+      '<div class="hhero"><small>إجمالي الأرشيف</small><div class="hbig"><b data-count="' + courses.length + '">' + courses.length + '</b><span>نشاطاً مؤرشفاً</span></div>' +
+      '<div class="hmini"><button class="press" data-ktab="course" data-go="archive"><b>' + nC + '</b>دورة</button><button class="press" data-ktab="ws" data-go="archive"><b>' + nW + '</b>ورشة</button><button class="press" data-go="archive"><b>' + att + '</b>مشاركاً</button><button class="press" data-go="lecturers"><b>' + lec + '</b>محاضراً</button></div></div>' +
+      '<div class="qa4"><button class="press p" data-act="camera"><i>' + QI.cam + '</i>تصوير</button><button class="press" data-act="gallery"><i>' + QI.gal + '</i>الاستوديو</button><button class="press" data-act="manual"><i>' + QI.add + '</i>إدخال يدوي</button><button class="press" data-go="report"><i>' + QI.pdf + '</i>تقرير PDF</button></div>' +
+      '<div class="kseg" role="group" aria-label="نوع الكتاب"><button class="press' + (state.kind !== 'ws' ? ' on' : '') + '" data-kind="course" aria-pressed="' + (state.kind !== 'ws') + '">' + kIcon('course', 17) + 'أمر جامعي لدورة</button><button class="ws press' + (state.kind === 'ws' ? ' on' : '') + '" data-kind="ws" aria-pressed="' + (state.kind === 'ws') + '">' + kIcon('ws', 17) + 'ورشة عمل</button></div>' +
+      '<p class="khint">' + (state.kind === 'ws' ? 'سيُحفظ الكتاب في أرشيف الورش، بالحقول نفسها' : 'اختر نوع الكتاب قبل التصوير — يُحفظ في الأرشيف المناسب') + '</p>' +
+      (miss ? '<button class="hwarn press" data-missing="1"><i>' + QI.warn + '</i><b>' + miss + ' ' + (miss === 1 ? 'نشاط بياناته ناقصة' : 'نشاطاً بياناتها ناقصة') + '</b><span>إكمال ›</span></button>' : '') +
+      '<div class="hsec"><h2>آخر ما تمت أرشفته</h2><button class="press" data-go="archive">عرض الكل</button></div>' +
+      (recent.length ? '<div class="hrow">' + recent.map(function (c) {
+        var ws = isWS(c), t = TONES[c.cat] || TONES['علمي'];
+        return '<button class="hrc press" data-edit="' + esc(c.id) + '"><span class="tg' + (ws ? ' ws' : '') + '" style="' + (ws ? '' : 'color:' + t[2] + ';background:' + lighten(t[1], 0.45)) + '">' + (ws ? kIcon('ws', 13) + 'ورشة عمل' : kIcon('course', 13) + 'دورة' + (c.cat ? ' · ' + esc(c.cat) : '')) + '</span><b>' + esc(c.name || 'بدون اسم') + '</b><small>' + esc(c.cdate || c.date || '—') + ' · ' + num(c.att) + ' مشاركاً</small></button>';
+      }).join('') + '</div>' : '<div class="hempty">لا توجد دورات بعد — صوّر أول كتاب</div>') +
+      '<div class="hgal">' + [['course', 'صور كتب الدورات'], ['ws', 'صور كتب الورش']].map(function (o) {
+        var n = courses.filter(function (c) { return (o[0] === 'ws') === isWS(c) && (c.hasImage || c.thumb); }).length;
+        return '<button class="press hg-' + o[0] + '" data-gal="' + o[0] + '"><i>' + QI.img + '</i>' + o[1] + '<em>' + n + '</em></button>';
+      }).join('') + '</div></div>';
   }
 
   function vScan() {
@@ -904,7 +918,7 @@
     return '<div class="screen no-nav about"><div class="ab-top"><button class="ico-back press" data-act="back" aria-label="رجوع">' + ICON.back + '</button></div>' +
       '<div class="ab-logos"><img src="img/uoa-white.png" alt="شعار جامعة الأنبار"><img src="img/clc-white.png" alt="شعار مركز التعليم المستمر"></div>' +
       '<div class="ab-glyph">' + glyphMini().replace('width="34" height="34"', 'width="86" height="86"') + '</div>' +
-      '<h1 class="ab-name">وثيق</h1><p class="ab-sub">أرشيف الدورات الذكي</p><span class="ab-ver">الإصدار 7.0</span><i class="ab-line"></i>' +
+      '<h1 class="ab-name">وثيق</h1><p class="ab-sub">أرشيف الدورات الذكي</p><span class="ab-ver">الإصدار 7.1</span><i class="ab-line"></i>' +
       '<div class="ab-card"><h3>✦ الجهة</h3><p>جامعة الأنبار — مركز التعليم المستمر</p><p>شعبة التدريب</p></div>' +
       '<div class="ab-card"><h3>✦ فريق العمل</h3><p>بإشراف: أ.د. معاذ هلال جاسم</p><p>إعداد: م.م. تيسير سمير الراوي</p></div>' +
       '<div class="ab-card"><h3>✦ التقنيات</h3><p>الذكاء الاصطناعي Gemini · مزامنة Firebase · Capacitor</p></div>' +
@@ -943,7 +957,7 @@
       '<button class="trash-entry press" data-go="trash"><span>' + MI.trash + '</span><div><b>سلة المهملات</b><small>' + (trash.length ? trash.length + ' عنصر · يمكن الاسترجاع خلال ' + TRASH_DAYS + ' يوماً' : 'فارغة') + '</small></div><i>‹</i></button>' +
       '<div class="panel"><h2>قفل التطبيق</h2><p class="note">' + (settings.pinHash ? 'القفل مفعّل: يُطلب الرمز عند فتح التطبيق، وبعد دقيقة من الخروج منه.' : 'احمِ بيانات الدورات برمز من 4 إلى 6 أرقام يُطلب عند فتح التطبيق.') + '</p>' +
       (settings.pinHash ? '<div class="grid2"><button class="btn-sec press" data-act="pin-change">تغيير الرمز</button><button class="btn-sec press" data-act="pin-off">إيقاف القفل</button></div>' : '<button class="btn-main press" data-act="pin-on">تفعيل القفل برمز</button>') + '</div>' +
-      '<div class="panel"><h2>عن التطبيق</h2><p class="note">وثيق — أرشيف الدورات الذكي، الإصدار 7.0<br>مركز التعليم المستمر · شعبة التدريب · جامعة الأنبار</p><button class="btn-sec press" data-go="about" style="margin:8px 0 0">✦ صفحة «عن التطبيق»</button></div>' +
+      '<div class="panel"><h2>عن التطبيق</h2><p class="note">وثيق — أرشيف الدورات الذكي، الإصدار 7.1<br>مركز التعليم المستمر · شعبة التدريب · جامعة الأنبار</p><button class="btn-sec press" data-go="about" style="margin:8px 0 0">✦ صفحة «عن التطبيق»</button></div>' +
       '</div></div>';
   }
 
@@ -1057,7 +1071,7 @@
     app.innerHTML = (s === 'scan' ? '' : floaters()) + '<div class="view ' + state.dir + (state.enter ? ' enter' : '') + '">' + html + '</div>' + (tab ? navBar(ns) +
       '<div class="minibar" aria-hidden="true"><img src="img/clc-white.png" alt="" width="28" height="28"><b>' + TT[s] + '</b>' + syncDot() + '</div>' +
       '<button class="fab press" data-act="camera" aria-label="تصوير ' + (state.kind === 'ws' ? 'كتاب ورشة' : 'كتاب دورة') + ' جديد">' + ICON.cam + '<small>' + (state.kind === 'ws' ? 'ورشة' : 'دورة') + '</small></button>' : '');
-    document.body.classList.toggle('scrolled', false); state.enter = false;
+    document.body.classList.toggle('scrolled', false); document.body.classList.toggle('onhome', s === 'home'); state.enter = false;
     if (s === 'archive' && !RM) Array.prototype.forEach.call(document.querySelectorAll('#list .cards > *, #list .clist > *'), function (x, i) { if (i < 12) x.style.setProperty('--i', i); });
     if (s === 'home' && !state.counted) countUp();
     if (s === 'lecturers') setTimeout(initScrub, 0);
@@ -2298,7 +2312,7 @@
   document.addEventListener('click', function (e) {
     var b = e.target.closest('button'); if (!b || !app.contains(b)) return;
     var d = b.dataset;
-    if (d.go) { if (d.go === state.screen) { sfx.tap(); return; } go(d.go); return; }
+    if (d.go) { if (d.ktab) state.ktab = d.ktab; if (d.go === state.screen) { sfx.tap(); return; } go(d.go); return; }
     if (suppressClick) { suppressClick = false; return; }
     if (d.edit) { openCourse(d.edit); return; }
     if (d.missing) { state.filter = 'ناقصة'; state.year = 'all'; state.month = 'all'; state.q = ''; go('archive'); return; }
