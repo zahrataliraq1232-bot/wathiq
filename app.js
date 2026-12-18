@@ -581,14 +581,14 @@
       '<div class="kseg" role="group" aria-label="نوع الكتاب"><button class="press' + (state.kind !== 'ws' ? ' on' : '') + '" data-kind="course" aria-pressed="' + (state.kind !== 'ws') + '">' + kIcon('course', 17) + 'أمر جامعي لدورة</button><button class="ws press' + (state.kind === 'ws' ? ' on' : '') + '" data-kind="ws" aria-pressed="' + (state.kind === 'ws') + '">' + kIcon('ws', 17) + 'ورشة عمل</button></div>' +
       '<p class="khint">' + (state.kind === 'ws' ? 'سيُحفظ الكتاب في أرشيف الورش، بالحقول نفسها' : 'اختر نوع الكتاب قبل التصوير — يُحفظ في الأرشيف المناسب') + '</p>' +
       (miss ? '<button class="hwarn press" data-missing="1"><i>' + QI.warn + '</i><b>' + miss + ' ' + (miss === 1 ? 'نشاط بياناته ناقصة' : 'نشاطاً بياناتها ناقصة') + '</b><span>إكمال ›</span></button>' : '') +
-      '<div class="hsec"><h2>آخر ما تمت أرشفته</h2><button class="press" data-go="archive">عرض الكل</button></div>' +
-      (recent.length ? '<div class="hrow">' + recent.map(function (c) {
+      '<div class="hsec"><h2>آخر ما تمت أرشفته</h2><button class="hpill press" data-go="archive"><i><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></i>عرض الكل</button></div>' +
+      (recent.length ? '<div class="hgrid">' + recent.slice(0, 4).map(function (c) {
         var ws = isWS(c), t = TONES[c.cat] || TONES['علمي'];
-        return '<button class="hrc press" data-edit="' + esc(c.id) + '"><span class="tg' + (ws ? ' ws' : '') + '" style="' + (ws ? '' : 'color:' + t[2] + ';background:' + lighten(t[1], 0.45)) + '">' + (ws ? kIcon('ws', 13) + 'ورشة عمل' : kIcon('course', 13) + 'دورة' + (c.cat ? ' · ' + esc(c.cat) : '')) + '</span><b>' + esc(c.name || 'بدون اسم') + '</b><small>' + esc(c.cdate || c.date || '—') + ' · ' + num(c.att) + ' مشاركاً</small></button>';
+        return '<button class="hcard press' + (ws ? ' ws' : '') + '" data-edit="' + esc(c.id) + '"><i class="hci2" style="' + (ws ? '' : 'color:' + t[2] + ';background:' + lighten(t[1], 0.2)) + '">' + (ws ? kIcon('ws', 22) : (catIcon(c.cat, 22) || kIcon('course', 22))) + '</i><b>' + esc(c.name || 'بدون اسم') + '</b><span class="hcf"><small>' + esc(c.cdate || c.date || '—') + '</small><em>' + num(c.att) + '<s>مشاركاً</s></em></span></button>';
       }).join('') + '</div>' : '<div class="hempty">لا توجد دورات بعد — صوّر أول كتاب</div>') +
       '<div class="hgal">' + [['course', 'صور كتب الدورات'], ['ws', 'صور كتب الورش']].map(function (o) {
         var n = courses.filter(function (c) { return (o[0] === 'ws') === isWS(c) && (c.hasImage || c.thumb); }).length;
-        return '<button class="press hg-' + o[0] + '" data-gal="' + o[0] + '"><i>' + QI.img + '</i>' + o[1] + '<em>' + n + '</em></button>';
+        return '<button class="gpill press hg-' + o[0] + '" data-gal="' + o[0] + '"><i>' + QI.img + '</i><b>' + o[1] + '</b><em>' + n + '</em></button>';
       }).join('') + '</div></div>';
   }
 
@@ -844,7 +844,7 @@
     return '<div class="screen">' +
       '<header class="band" style="display:flex;flex-direction:column;gap:12px"><div class="band-row"><div><h1>' + glyphMini() + 'الأرشيف</h1><div class="sub">' + courses.filter(function (c) { return !isWS(c); }).length + ' دورة · ' + courses.filter(isWS).length + ' ورش · اضغط للتعديل</div></div>' +
       '<img src="img/clc-white.png" alt="شعار مركز التعليم المستمر" width="50" height="50"></div>' +
-      '<div class="search">' + ICON.search + '<input id="q" type="search" aria-label="بحث" placeholder="' + (state.qf === 'all' ? 'ابحث بالاسم أو العدد أو المكان أو المحاضر أو المشارك' : 'ابحث في ' + qfLabel() + '… مثلاً: ' + ({ name: 'الذكاء الاصطناعي', num: '11971', place: 'كلية الزراعة', lect: 'اسم المحاضر', parts: 'اسم المشارك' })[state.qf]) + '" value="' + esc(state.q) + '">' + '<button class="vtog press" data-act="compact" aria-pressed="' + state.compact + '" aria-label="' + (state.compact ? 'عرض البطاقات' : 'عرض مختصر') + '">' + (state.compact ? '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="4" y="4" width="16" height="7" rx="2"/><rect x="4" y="13" width="16" height="7" rx="2"/></svg>' : '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>') + '</button>' + ftog(state.fopen, [state.filter !== 'الكل', state.byf !== 'all', state.qf !== 'all', state.year !== 'all', state.month !== 'all'].filter(Boolean).length) + '</div>' +
+      '<div class="search">' + ICON.search + '<input id="q" type="search" aria-label="بحث" placeholder="' + (state.qf === 'all' ? 'ابحث بالاسم أو العدد أو المكان أو المحاضر أو المشارك' : 'ابحث في ' + qfLabel() + '… مثلاً: ' + ({ name: 'الذكاء الاصطناعي', num: '11971', place: 'كلية الزراعة', lect: 'اسم المحاضر', parts: 'اسم المشارك' })[state.qf]) + '" value="' + esc(state.q) + '">' + '' + ftog(state.fopen, [state.filter !== 'الكل', state.byf !== 'all', state.qf !== 'all', state.year !== 'all', state.month !== 'all'].filter(Boolean).length) + '</div>' +
       '<div class="ktabs" role="tablist" aria-label="نوع النشاط">' + [['course', 'الدورات', courses.filter(function (c) { return !isWS(c); }).length], ['ws', 'الورش', courses.filter(isWS).length]].map(function (o) { return '<button role="tab" class="press' + (o[0] === 'ws' ? ' ws' : '') + (state.ktab === o[0] ? ' on' : '') + '" data-ktab="' + o[0] + '" aria-selected="' + (state.ktab === o[0]) + '">' + kIcon(o[0], 20) + o[1] + ' <i>' + o[2] + '</i></button>'; }).join('') + '</div>' +
       '<div class="fpanel' + (state.fopen ? ' open' : '') + '"><div class="fin">' +
       '<div class="chips">' + ['الكل'].concat(CATS, FEES, ['ناقصة']).map(function (l) { return '<button class="press' + (state.filter === l ? ' on' : '') + '" data-filter="' + l + '">' + catIcon(l, 14) + l + '</button>'; }).join('') + '</div>' +
@@ -862,9 +862,9 @@
     var items = list.map(function (c) {
       var h = '';
       if (byMonth) { var k = mk(c); if (k !== lastK) { lastK = k; var n = list.filter(function (x) { return mk(x) === k; }).length; h = '<div class="mhead"><span>' + (k ? (byArch ? 'أُرشفت في ' : '') + MONTHS[k % 100] + ' ' + Math.floor(k / 100) : (byArch ? 'تاريخ الأرشفة غير معروف' : 'بدون تاريخ')) + '</span><i>' + n + '</i></div>'; } }
-      return h + (state.compact ? courseRow(c, q) : courseCard(c, q));
+      return h + courseCard(c, q);
     }).join('');
-    return (list.length ? '<div class="' + (state.compact ? 'clist' : 'cards') + '">' + items + '</div>' : '<div class="empty">' + (courses.length ? 'لا توجد دورات مطابقة' : 'الأرشيف فارغ حالياً') + '</div>') +
+    return (list.length ? '<div class="cards">' + items + '</div>' : '<div class="empty">' + (courses.length ? 'لا توجد دورات مطابقة' : 'الأرشيف فارغ حالياً') + '</div>') +
       (courses.length ? '<button class="export press" data-act="export">' + ICON.xl + 'تصدير الأرشيف إلى Excel</button>' : '');
   }
 
@@ -918,7 +918,7 @@
     return '<div class="screen no-nav about"><div class="ab-top"><button class="ico-back press" data-act="back" aria-label="رجوع">' + ICON.back + '</button></div>' +
       '<div class="ab-logos"><img src="img/uoa-white.png" alt="شعار جامعة الأنبار"><img src="img/clc-white.png" alt="شعار مركز التعليم المستمر"></div>' +
       '<div class="ab-glyph">' + glyphMini().replace('width="34" height="34"', 'width="86" height="86"') + '</div>' +
-      '<h1 class="ab-name">وثيق</h1><p class="ab-sub">أرشيف الدورات الذكي</p><span class="ab-ver">الإصدار 7.1</span><i class="ab-line"></i>' +
+      '<h1 class="ab-name">وثيق</h1><p class="ab-sub">أرشيف الدورات الذكي</p><span class="ab-ver">الإصدار 7.2</span><i class="ab-line"></i>' +
       '<div class="ab-card"><h3>✦ الجهة</h3><p>جامعة الأنبار — مركز التعليم المستمر</p><p>شعبة التدريب</p></div>' +
       '<div class="ab-card"><h3>✦ فريق العمل</h3><p>بإشراف: أ.د. معاذ هلال جاسم</p><p>إعداد: م.م. تيسير سمير الراوي</p></div>' +
       '<div class="ab-card"><h3>✦ التقنيات</h3><p>الذكاء الاصطناعي Gemini · مزامنة Firebase · Capacitor</p></div>' +
@@ -957,7 +957,7 @@
       '<button class="trash-entry press" data-go="trash"><span>' + MI.trash + '</span><div><b>سلة المهملات</b><small>' + (trash.length ? trash.length + ' عنصر · يمكن الاسترجاع خلال ' + TRASH_DAYS + ' يوماً' : 'فارغة') + '</small></div><i>‹</i></button>' +
       '<div class="panel"><h2>قفل التطبيق</h2><p class="note">' + (settings.pinHash ? 'القفل مفعّل: يُطلب الرمز عند فتح التطبيق، وبعد دقيقة من الخروج منه.' : 'احمِ بيانات الدورات برمز من 4 إلى 6 أرقام يُطلب عند فتح التطبيق.') + '</p>' +
       (settings.pinHash ? '<div class="grid2"><button class="btn-sec press" data-act="pin-change">تغيير الرمز</button><button class="btn-sec press" data-act="pin-off">إيقاف القفل</button></div>' : '<button class="btn-main press" data-act="pin-on">تفعيل القفل برمز</button>') + '</div>' +
-      '<div class="panel"><h2>عن التطبيق</h2><p class="note">وثيق — أرشيف الدورات الذكي، الإصدار 7.1<br>مركز التعليم المستمر · شعبة التدريب · جامعة الأنبار</p><button class="btn-sec press" data-go="about" style="margin:8px 0 0">✦ صفحة «عن التطبيق»</button></div>' +
+      '<div class="panel"><h2>عن التطبيق</h2><p class="note">وثيق — أرشيف الدورات الذكي، الإصدار 7.2<br>مركز التعليم المستمر · شعبة التدريب · جامعة الأنبار</p><button class="btn-sec press" data-go="about" style="margin:8px 0 0">✦ صفحة «عن التطبيق»</button></div>' +
       '</div></div>';
   }
 
