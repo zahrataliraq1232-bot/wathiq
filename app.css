@@ -1356,3 +1356,116 @@ body.soft .hg2 span b{color:#4E46A0}
   -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
 body.soft .course::after{background:linear-gradient(135deg,#6E66B8,#B9B3EA 50%,#6E66B8)}
 .course{overflow:hidden!important;isolation:isolate}
+/* ===================== 7.4 — واجهة الحاسوب الفاخرة ===================== */
+.dside,.dtop{display:none}
+body.desk{background:#F3F4F9}
+body.desk #app{padding-right:300px!important}
+body.desk .nav,body.desk .minibar,body.desk .fab,body.desk .floaters{display:none!important}
+body.desk .view>.screen{max-width:none!important;padding:0 32px 32px!important;background:transparent!important}
+body.desk .view{padding-top:0}
+/* الشريط الجانبي */
+.dside{position:fixed;top:0;bottom:0;right:0;width:290px;z-index:30;color:#fff;padding:24px 18px 18px;flex-direction:column;overflow:hidden;
+  background:linear-gradient(170deg,#1B2B74 0%,#14215A 55%,#2A1F5C 100%)}
+body.desk .dside{display:flex}
+.dside::before{content:'';position:absolute;inset:0;pointer-events:none;background:radial-gradient(500px 300px at 120% -10%,rgba(233,199,102,.18),transparent 60%),radial-gradient(400px 300px at -30% 110%,rgba(110,140,255,.18),transparent 60%)}
+.dside>*{position:relative}
+.dbrand{display:flex;align-items:center;gap:12px;padding-bottom:18px;border-bottom:1px solid rgba(233,199,102,.25)}
+.dbrand img{height:58px}
+.dbrand b{display:block;font-size:30px;font-weight:800;background:linear-gradient(100deg,#F6E3A3,#D4AF37);-webkit-background-clip:text;background-clip:text;color:transparent;line-height:1.2}
+.dbrand small{font-size:12.5px;color:#C9D2F5}
+.dorg{display:flex;align-items:center;gap:10px;margin:16px 0 18px;padding:11px;border-radius:16px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.08)}
+.dorg img{width:42px;height:42px}.dorg b{display:block;font-size:14px}.dorg small{font-size:12px;color:#B9C3EA;display:flex;align-items:center;gap:6px}
+.dnav{display:flex;flex-direction:column;gap:4px}
+.dnav button{display:flex;align-items:center;gap:12px;padding:12px 16px;border:0;border-radius:14px;background:transparent;color:#C9D2F5;font-family:inherit;font-size:15px;font-weight:600;text-align:right;cursor:pointer;transition:background .2s}
+.dnav button:hover{background:rgba(255,255,255,.06);color:#fff}
+.dnav button.on{background:linear-gradient(100deg,rgba(233,199,102,.24),rgba(233,199,102,.06));color:#fff;box-shadow:inset -3px 0 0 #E9C766}
+.dnav button.on svg{color:#E9C766}
+.dnav em{margin-inline-start:auto;font-style:normal;font-size:12px;background:rgba(255,255,255,.12);padding:1px 9px;border-radius:99px}
+.dglyph{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border:0;background:none;color:#D8DEFA;font-family:inherit;font-size:14px;cursor:pointer}
+.dglyph .glyph{position:static!important;width:150px!important;height:150px!important;filter:drop-shadow(0 10px 22px rgba(0,0,0,.35))}
+.dfoot{font-size:12px;color:#AFB8E0;line-height:1.9;border-top:1px solid rgba(233,199,102,.2);padding-top:12px}
+.dfoot b{color:#F1DFA0;font-weight:600}
+@media (max-height:760px){.dglyph .glyph{width:96px!important;height:96px!important}.dorg{margin:10px 0}}
+/* الشريط العلوي */
+body.desk .dtop{display:flex;align-items:center;gap:14px;padding:26px 0 20px}
+.dtt h1{margin:0;font-size:26px;font-weight:800;color:#151B33}.dtt p{margin:2px 0 0;font-size:13.5px;color:#7A809A}
+.dsearch{margin-inline-start:auto;width:min(430px,34vw);height:50px;border:0;border-radius:16px;background:#fff;display:flex;align-items:center;gap:10px;padding:0 16px;color:#9AA0B4;font-family:inherit;font-size:14px;cursor:text;box-shadow:0 6px 18px -12px rgba(20,30,90,.4),0 0 0 1px rgba(20,33,90,.05)}
+.dsearch span{flex:1;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dsearch kbd{font-family:inherit;font-size:12px;background:#F1F2F8;border-radius:8px;padding:2px 8px;color:#7A809A}
+.dk-archive .dtop .dbtn.w{margin-inline-start:auto}
+.dbtn{height:50px;border:0;border-radius:16px;padding:0 20px;display:flex;align-items:center;gap:10px;font-family:inherit;font-weight:700;font-size:14.5px;cursor:pointer;white-space:nowrap}
+.dbtn.g{background:linear-gradient(110deg,#B8891A,#E0B93E 45%,#F3D98B 60%,#C99A22);color:#2B1F00;box-shadow:0 12px 24px -14px rgba(184,137,26,.9)}
+.dbtn.w{background:#fff;color:#14215A;box-shadow:0 0 0 1px rgba(20,33,90,.08)}
+/* لوحة التحكم */
+.dkpis{display:grid;grid-template-columns:1.35fr 1fr 1fr 1fr;gap:18px}
+.dk{position:relative;border:0;text-align:right;font-family:inherit;background:#fff;border-radius:24px;padding:20px 22px;cursor:pointer;color:#151B33;display:flex;flex-direction:column;gap:2px;overflow:hidden;box-shadow:0 14px 30px -22px rgba(20,30,90,.55),0 0 0 1px rgba(20,33,90,.04)}
+.dk::after{content:'';position:absolute;inset:0;border-radius:inherit;padding:1.5px;pointer-events:none;background:linear-gradient(135deg,rgba(30,58,138,.5),rgba(212,175,55,.9) 50%,rgba(30,58,138,.5));-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
+.dk small{font-size:13px;color:#7A809A}.dk>b{font-size:40px;font-weight:800;color:#14215A;line-height:1.15}
+.dk>i{position:absolute;left:20px;top:20px;width:48px;height:48px;border-radius:15px;display:grid;place-items:center;background:#EEF0FA;color:#22358A}
+.dtr{font-size:12px;color:#1F8A5B;font-weight:600}
+.dk.hero{background:linear-gradient(140deg,#1E2F86 0%,#2A3BA0 50%,#4B3C9E 100%);color:#fff}
+.dk.hero small{color:#C9D2F5}.dk.hero>b{color:#fff;font-size:52px}.dk.hero>i{background:rgba(255,255,255,.12);color:#E9C766}
+.drow{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.drow span{background:rgba(255,255,255,.12);border-radius:99px;padding:4px 12px;font-size:12.5px}.drow b{color:#E9C766}
+.dmid{display:grid;grid-template-columns:2fr 1fr;gap:18px;margin:18px 0}
+.dcard{background:#fff;border-radius:24px;padding:20px 22px;box-shadow:0 14px 30px -22px rgba(20,30,90,.55),0 0 0 1px rgba(20,33,90,.04);display:flex;flex-direction:column}
+.dcard h3{margin:0;font-size:16.5px;display:flex;align-items:center;gap:10px;color:#151B33}.dcard h3::before{content:'';width:4px;height:18px;border-radius:4px;background:linear-gradient(#E9C766,#C9A227)}
+.dseg{margin-inline-start:auto;display:flex;gap:4px;background:#F3F4F9;border-radius:99px;padding:3px}
+.dseg button{border:0;background:none;padding:5px 14px;border-radius:99px;font-family:inherit;font-size:12.5px;color:#5B637E;font-weight:600;cursor:pointer}.dseg .on{background:#14215A;color:#fff}
+.dbars{flex:1;min-height:230px;display:flex;align-items:stretch;gap:10px;padding:18px 4px 0;border-bottom:1px solid #EEF0F6}
+.dbars>div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:6px;font-size:11.5px;color:#7A809A}
+.dbars em{font-style:normal;font-size:12px;font-weight:700;color:#14215A}
+.dst{width:72%;min-height:2px;display:flex;flex-direction:column;border-radius:10px 10px 4px 4px;overflow:hidden;background:#EEF0FA}
+.dst .c{background:linear-gradient(#3B4FC0,#22358A)}.dst .w{background:linear-gradient(#E9C766,#C9A227)}
+.dbars small{white-space:nowrap}
+.dlg{display:flex;gap:18px;font-size:12.5px;color:#7A809A;margin-top:10px}.dlg span{display:flex;align-items:center;gap:6px}.dlg i{width:10px;height:10px;border-radius:3px}.dlt{margin-inline-start:auto}
+.ddonut{display:flex;align-items:center;gap:20px;margin-top:14px}
+.dring{width:150px;height:150px;border-radius:50%;display:grid;place-items:center;flex:none}
+.dring>div{width:104px;height:104px;border-radius:50%;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center}.dring b{font-size:24px;color:#14215A}.dring small{font-size:11px;color:#7A809A}
+.ddonut ul{list-style:none;padding:0;margin:0;font-size:13.5px;line-height:2.1}.ddonut li b{color:#14215A}.ddonut li i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-inline-end:6px}.ddonut .dn{font-size:11.5px;color:#9AA0B4;line-height:1.5}
+.dalert{margin-top:14px;display:flex;align-items:center;gap:12px;padding:12px 14px;border:0;border-radius:16px;background:#FFF8E8;color:#7A5310;font-family:inherit;font-size:13.5px;font-weight:700;cursor:pointer}
+.dalert i{width:36px;height:36px;border-radius:11px;display:grid;place-items:center;background:#F6E2B2;color:#B07A10}.dalert span{margin-inline-start:auto;color:#22358A;font-weight:600}
+.dgal{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.dgal button{border:0;border-radius:16px;padding:12px;background:#EEF0FA;display:flex;align-items:center;gap:10px;font-family:inherit;font-size:12.5px;color:#5B637E;cursor:pointer}
+.dgal .ws{background:#E9F5EE}.dgal b{font-size:22px;color:#14215A}.dgal .ws b{color:#1F6B3A}
+.dmore{margin-inline-start:auto;border:0;background:none;font-family:inherit;font-size:12.5px;color:#7A809A;cursor:pointer}
+.dtbl{width:100%;margin-top:12px;border-collapse:separate;border-spacing:0 6px;font-size:13.5px}
+.dtbl th{font-size:12px;color:#7A809A;font-weight:600;text-align:right;padding:0 12px}
+.dtbl td{background:#F7F8FC;padding:11px 12px}.dtbl td:first-child{border-radius:0 12px 12px 0}.dtbl td:last-child{border-radius:12px 0 0 12px}
+.dtbl tr{cursor:pointer}.dtbl tbody tr:hover td{background:#EEF1FA}
+.dchip{display:inline-block;border-radius:99px;padding:2px 10px;font-size:12px;font-weight:700;white-space:nowrap}
+.ded{display:inline-flex;align-items:center;gap:6px;color:#4D5A7A;white-space:nowrap}
+/* إخفاء رؤوس الموبايل على الحاسوب */
+body.desk.dk-stats .view .screen>.band,body.desk.dk-settings .view .screen>.band,body.desk.dk-lecturers .view .screen>.band,body.desk.dk-trash .view .screen>.band,body.desk.dk-gallery .view .screen>.band{display:none}
+body.desk.dk-stats .dstats,body.desk.dk-settings .view .screen>div{margin-top:0!important;padding:0!important}
+/* الإحصائيات */
+body.desk .stx .kpis{grid-template-columns:repeat(4,1fr)!important}
+body.desk .dstats{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:18px!important}
+body.desk .dstats>.panel{align-self:stretch}
+/* الإعدادات: عمودان */
+body.desk.dk-settings .view .screen>div{display:block!important;columns:2;column-gap:18px}
+body.desk.dk-settings .view .screen>div>*{break-inside:avoid;margin:0 0 18px!important;display:flex;width:100%}
+body.desk.dk-settings .view .screen>div>.btn-main,body.desk.dk-settings .view .screen>div>button{display:flex}
+/* الأرشيف: الرأس كشريط أدوات فاتح */
+body.desk.dk-archive .view .screen>.band{background:transparent!important;box-shadow:none!important;padding:0 0 10px!important;border-radius:0!important;color:#151B33}
+body.desk.dk-archive .view .screen>.band::before,body.desk.dk-archive .view .screen>.band::after{display:none!important}
+body.desk.dk-archive .band .band-row{display:none}
+body.desk.dk-archive .band .search{max-width:760px}
+body.desk.dk-archive .band .ktabs{max-width:420px;grid-template-columns:1fr 1fr}
+body.desk.dk-archive .band .ktabs button{background:#fff!important;color:#5B637E!important;box-shadow:0 0 0 1px rgba(20,33,90,.07)!important}
+body.desk.dk-archive .band .ktabs button.on{background:#14215A!important;color:#fff!important}
+body.desk.dk-archive .band .ktabs button.on i{background:rgba(255,255,255,.18)!important;color:#fff!important}
+body.desk.dk-archive .band .chips button,body.desk.dk-archive .band select{background:#fff!important;color:#4A5372!important;border:0!important;box-shadow:0 0 0 1px rgba(20,33,90,.08)!important}
+body.desk.dk-archive .band .chips button.on{background:#14215A!important;color:#fff!important}
+body.desk.dk-archive .band .chl,body.desk.dk-archive .band label{color:#7A809A!important}
+body.desk.dk-archive .band select option{color:#151B33}
+body.desk.dk-archive .fsum span{background:#E6EBF8!important;color:#14215A!important}
+body.desk.dk-archive .fclr{background:#fff!important;color:#14215A!important}
+body.desk .cards{grid-template-columns:repeat(auto-fill,minmax(330px,1fr))!important}
+body.desk .warn-bar{margin:6px 0 12px!important}
+/* الاستمارة على الحاسوب */
+body.desk.dk-review .view .screen,body.desk.dk-edit .view .screen{padding-top:0!important}
+body.desk .rv-body{max-width:none!important;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)!important}
+#toast:empty{opacity:0!important;pointer-events:none}
+body.desk .dstats>.kpis,body.desk .dstats>.grid2,body.desk .dstats>.per{grid-column:1/-1}
+body.desk .dstats>.per{max-width:520px}
+body.desk .stx .kpi{padding:18px 20px!important}body.desk .stx .kpi b{font-size:36px!important}
