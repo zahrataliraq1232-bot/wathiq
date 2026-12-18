@@ -196,6 +196,12 @@
     ['--band', '--blue', '--mid', '--soft', '--tint', '--row', '--deep', '--deep2', '--pocket'].forEach(function (k, i) { r.setProperty(k, t[i + 1]); });
     var m = document.querySelector('meta[name=theme-color]'); if (m) m.content = t[8];
   }
+  /* نمط الواجهة: الكلاسيكي الحالي أو «الهادئ» بألوان ناعمة */
+  function applyUI() {
+    var soft = settings.ui === 'soft';
+    document.body.classList.toggle('soft', soft);
+    var m = document.querySelector('meta[name=theme-color]'); if (m) m.content = soft ? '#F3F3F8' : (THEMES[settings.theme] || THEMES.seal)[8];
+  }
   function applyDark() {
     var on = false;
     document.body.classList.toggle('dark', on);
@@ -454,7 +460,7 @@
 
   /* ---------- التنقل ---------- */
   var ORDER = ['home', 'gallery', 'scan', 'review', 'archive', 'stats', 'lecturers', 'lecturer', 'report', 'settings', 'trash', 'edit', 'about'];
-  var state = { kind: settings.lastKind === 'ws' ? 'ws' : 'course', ktab: 'course', lsort: 'count', lq: '', ltitle: 'الكل', lmin: false, rtype: 'month', screen: 'home', dir: 'fwd', filter: 'الكل', byf: 'all', placef: 'all', q: '', draft: null, editId: null, image: null, year: 'all', month: 'all', sort: 'arch', lecturer: null, compact: !!settings.compact };
+  var state = { kind: settings.lastKind === 'ws' ? 'ws' : 'course', ktab: 'course', lsort: 'count', lq: '', ltitle: 'الكل', lmin: false, rtype: 'month', screen: 'home', dir: 'fwd', filter: 'الكل', byf: 'all', qf: 'all', q: '', draft: null, editId: null, image: null, year: 'all', month: 'all', sort: 'arch', lecturer: null, compact: !!settings.compact };
   var history = [];
   function go(screen, opts) {
     opts = opts || {};
@@ -619,8 +625,8 @@
         (isNew ? '' : '<button class="btn-sec press" data-act="attach" style="margin:0">استبدال الصورة</button>')
         : '<div class="doc-none"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h8l4 4v14H6z M14 3v4h4 M9 12h6 M9 16h6"/></svg><span>لا توجد صورة محفوظة لهذا الكتاب</span><button class="btn-sec press" data-act="attach" style="margin:0">إرفاق صورة الكتاب</button></div>') +
       '</div>' +
-      (!isNew && (c.lastAt || c.updatedAt) > 1e12 ? '<p class="lastby">✎ آخر تعديل: <b>' + esc(c.lastBy || 'هذا الجهاز') + '</b> — ' + new Date(c.lastAt || c.updatedAt).toLocaleString('ar-IQ-u-nu-latn', { year: 'numeric', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) + '</p>' : '') +
-      (isNew ? '' : '<button class="btn-danger press" data-act="delete" style="margin:12px 0 0">🗑 نقل ' + kname(c, 'الدورة', 'الورشة') + ' إلى سلة المهملات</button>') +
+      (!isNew && (c.lastAt || c.updatedAt) > 1e12 ? '<p class="lastby">' + MI.pen + ' آخر تعديل: <b>' + esc(userName(c.lastBy) || 'هذا الجهاز') + '</b> — ' + new Date(c.lastAt || c.updatedAt).toLocaleString('ar-IQ-u-nu-latn', { year: 'numeric', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) + '</p>' : '') +
+      (isNew ? '' : '<button class="btn-danger press" data-act="delete" style="margin:12px 0 0">' + MI.trash + ' نقل ' + kname(c, 'الدورة', 'الورشة') + ' إلى سلة المهملات</button>') +
       '</div><div class="foot"><button class="btn-main press" data-act="save">' + ICON.check + (isNew ? 'حفظ في الأرشيف' : 'حفظ التعديلات') + '</button>' +
       '<button class="btn-sec press" data-act="' + (isNew ? 'rescan' : 'back') + '">' + (isNew ? 'إعادة المسح' : 'إلغاء') + '</button></div></div>';
   }
@@ -648,8 +654,8 @@
           : '<span class="gl ' + x.g + '">' + (x.g === 'm' ? 'ذكر' : 'أنثى') + '</span>') + '</div>';
     }).join('') + '</div>';
 
-    h += '<div class="p-acts">' + (hasImg ? '<button class="btn-sec press" data-act="qr-letter" style="margin:0">' + (P.length ? '🔄 إعادة قراءة الأسماء من رمز الكتاب' : 'قراءة الأسماء من رمز QR في صورة الكتاب') + '</button>' : '<p class="note">تُقرأ أسماء الحضور تلقائياً من رمز QR عند تصوير الكتاب.</p>') +
-      (c.sheet ? '<button class="btn-sec press" data-act="parts-sync" style="margin:0">🔄 إعادة قراءة الأسماء من الرابط المرتبط</button>' : '') +
+    h += '<div class="p-acts">' + (hasImg ? '<button class="qrbtn press" data-act="qr-letter"><i class="qri">' + QR_SVG + '<b class="qscan"></b></i><span><b>' + (P.length ? 'إعادة قراءة الأسماء من رمز الكتاب' : 'قراءة الأسماء من رمز QR') + '</b><small>' + (P.length ? 'يُقرأ الرمز من صورة الكتاب من جديد' : 'من صورة الكتاب — تُضاف الأسماء تلقائياً') + '</small></span></button>' : '<p class="note">أرفق صورة الكتاب لقراءة أسماء الحضور من رمز QR.</p>') +
+      (c.sheet ? '<button class="qrbtn alt press" data-act="parts-sync"><i class="qri">' + LINK_SVG + '</i><span><b>إعادة قراءة الأسماء من الرابط المرتبط</b><small>أسرع — من الرابط المحفوظ دون قراءة الصورة</small></span></button>' : '') +
       '<button class="mini-link press" data-act="names-file">أو استيراد ملف (Excel / PDF) لأسماء الحضور من الموبايل</button>' +
       (P.length ? '<button class="mini-link press" data-act="parts-clear">حذف القائمة والإدخال يدوياً</button>' : '') + '</div>';
     return h + '</div>';
@@ -715,6 +721,8 @@
     });
   }
   /* قصّ صورة العدد أو التاريخ من صورة الكتاب لعرضها فوق لوحة التعديل */
+  var QR_SVG = '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M6 6.5h1M17 6.5h1M6 17.5h1"/><path d="M14 14h3v3M21 14v.01M14 21h3M20 17v4h1M17 20v1"/></svg>';
+  var LINK_SVG = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg>';
   function headCrop(which) {
     var d = state.draft || {}, b = d.hbox && d.hbox[which];
     var src = (state.screen === 'review' && state.image) ? Promise.resolve(state.image.full) : (d.id ? getImage(d.id) : Promise.resolve(null));
@@ -724,24 +732,34 @@
     }).then(function (im) {
       if (!im) return null;
       var r = b ? [b[0], b[1], b[2], b[3]] : [0.55, 0.11, 1, 0.195], w = r[2] - r[0], h = r[3] - r[1];
-      if (b) { r[0] -= w * 0.18 + 0.01; r[2] += w * 0.18 + 0.01; r[1] -= h * 0.45 + 0.008; r[3] += h * 0.45 + 0.008; }
+      if (b) { var ph = which === 'd' ? 0.1 : 0.18; r[0] -= w * ph + 0.015; r[2] += w * ph + 0.015; r[1] -= h * 0.5 + 0.006; r[3] += h * 0.5 + 0.006; }
       r = [Math.max(0, r[0]), Math.max(0, r[1]), Math.min(1, r[2]), Math.min(1, r[3])];
       var sx = r[0] * im.width, sy = r[1] * im.height, sw = (r[2] - r[0]) * im.width, sh = (r[3] - r[1]) * im.height;
       if (sw < 8 || sh < 8) return null;
-      var k = Math.min(4, 700 / sw, 150 / sh), cv = document.createElement('canvas');
+      var k = Math.min(4, 900 / sw, 220 / sh), cv = document.createElement('canvas');
       cv.width = Math.round(sw * k); cv.height = Math.round(sh * k);
-      var cx = cv.getContext('2d'); cx.imageSmoothingQuality = 'high'; cx.filter = 'contrast(1.2)';
+      /* تحسين العرض فقط (تدرّج رمادي وتباين) — الأرقام تبقى كما في الأصل */
+      var cx = cv.getContext('2d'); cx.imageSmoothingQuality = 'high'; cx.filter = 'grayscale(1)';
       cx.drawImage(im, sx, sy, sw, sh, 0, 0, cv.width, cv.height);
+      try {
+        var id = cx.getImageData(0, 0, cv.width, cv.height), a = id.data, ink = [26, 39, 84];
+        /* تلوين الحبر بلون التطبيق الكحلي والخلفية ورقية ناصعة */
+        var hist = new Uint32Array(256), N = a.length / 4; for (var i = 0; i < a.length; i += 4) hist[a[i]]++;
+        var pct = function (q) { var c = 0; for (var v = 0; v < 256; v++) { c += hist[v]; if (c >= N * q) return v; } return 255; };
+        var lo = pct(0.02), hi = Math.max(lo + 30, pct(0.6));
+        for (i = 0; i < a.length; i += 4) { var t = Math.max(0, Math.min(1, (a[i] - lo) / (hi - lo))); t = t > 0.88 ? 1 : Math.pow(t, 1.5); a[i] = ink[0] + (250 - ink[0]) * t; a[i + 1] = ink[1] + (251 - ink[1]) * t; a[i + 2] = ink[2] + (255 - ink[2]) * t; }
+        cx.putImageData(id, 0, 0);
+      } catch (e) {}
       return { url: cv.toDataURL('image/jpeg', 0.9), exact: !!b };
     }).catch(function () { return null; });
   }
-  function hcropHTML() { return '<div class="hcrop loading"><span>صورة من الكتاب</span><div class="hci"></div></div>'; }
+  function hcropHTML() { return '<div class="hcrop loading"><span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></svg><em>صورة من الكتاب</em></span><div class="hci"></div></div>'; }
   function fillCrop(sh, which) {
     var box = sh.querySelector('.hcrop'); if (!box) return;
     headCrop(which).then(function (c) {
       if (!c) { box.remove(); return; }
       box.classList.remove('loading');
-      box.querySelector('span').textContent = c.exact ? (which === 'n' ? 'العدد كما في الكتاب' : 'التاريخ كما في الكتاب') : 'سطر العدد والتاريخ من الكتاب';
+      box.querySelector('em').textContent = c.exact ? (which === 'n' ? 'العدد كما في الكتاب' : 'التاريخ كما في الكتاب') : 'سطر العدد والتاريخ من الكتاب';
       box.querySelector('.hci').innerHTML = '<img src="' + c.url + '" alt="">';
     });
   }
@@ -795,30 +813,32 @@
       if (f === 'ناقصة') { if (!missing(c).length) return false; }
       else if (f !== 'الكل' && c.cat !== f && c.fee !== f) return false;
       if (state.byf !== 'all' && (c.by || '') !== (state.byf === 'none' ? '' : state.byf)) return false;
-      if (state.placef !== 'all' && placeKey(c.place) !== state.placef) return false;
       if (!q) return true;
-      return [c.name, c.num, c.place, (c.lect || []).join(' ')].join(' ').indexOf(q) !== -1 || !!pMatch(c, q);
+      var nq = normAr(q), has = function (v) { return normAr(String(v || '')).indexOf(nq) !== -1; };
+      if (state.qf === 'place') return has(c.place);
+      if (state.qf === 'name') return has(c.name);
+      if (state.qf === 'num') return String(c.num || '').indexOf(q) !== -1;
+      if (state.qf === 'lect') return has((c.lect || []).join(' '));
+      if (state.qf === 'parts') return !!pMatch(c, q);
+      return [c.name, c.num, c.place, (c.lect || []).join(' ')].join(' ').indexOf(q) !== -1 || has(c.place) || has(c.name) || !!pMatch(c, q);
     });
   }
-  function placeKey(p) { return String(p || '').replace(/[\u064B-\u0652]/g, '').replace(/[إأآ]/g, 'ا').replace(/ة\b/g, 'ه').replace(/\s*[\/\-–—،,]\s*/g, '/').replace(/\s+/g, ' ').trim(); }
-  function placeOptions() {
-    var m = {}; courses.forEach(function (c) { var k = placeKey(c.place); if (!k) return; if (!m[k]) m[k] = { k: k, t: String(c.place).trim(), n: 0 }; m[k].n++; });
-    return Object.keys(m).map(function (k) { return m[k]; }).sort(function (a, b) { return b.n - a.n || a.t.localeCompare(b.t, 'ar'); });
-  }
+  var QF = [['all', 'الكل'], ['name', 'اسم الدورة'], ['num', 'العدد'], ['place', 'مكان الإقامة'], ['lect', 'المحاضر'], ['parts', 'المشارك']];
+  function qfLabel() { var o = QF.filter(function (x) { return x[0] === state.qf; })[0]; return o ? o[1] : 'الكل'; }
   function vArchive() {
     var list = filtered();
     return '<div class="screen">' +
       '<header class="band" style="display:flex;flex-direction:column;gap:12px"><div class="band-row"><div><h1>' + glyphMini() + 'الأرشيف</h1><div class="sub">' + courses.filter(function (c) { return !isWS(c); }).length + ' دورة · ' + courses.filter(isWS).length + ' ورش · اضغط للتعديل</div></div>' +
       '<img src="img/clc-white.png" alt="شعار مركز التعليم المستمر" width="50" height="50"></div>' +
-      '<div class="search">' + ICON.search + '<input id="q" type="search" aria-label="بحث" placeholder="ابحث بالاسم أو العدد أو المكان أو المحاضر أو المشارك" value="' + esc(state.q) + '">' + '<button class="vtog press" data-act="compact" aria-pressed="' + state.compact + '" aria-label="' + (state.compact ? 'عرض البطاقات' : 'عرض مختصر') + '">' + (state.compact ? '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="4" y="4" width="16" height="7" rx="2"/><rect x="4" y="13" width="16" height="7" rx="2"/></svg>' : '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>') + '</button>' + ftog(state.fopen, [state.filter !== 'الكل', state.byf !== 'all', state.placef !== 'all', state.year !== 'all', state.month !== 'all'].filter(Boolean).length) + '</div>' +
+      '<div class="search">' + ICON.search + '<input id="q" type="search" aria-label="بحث" placeholder="' + (state.qf === 'all' ? 'ابحث بالاسم أو العدد أو المكان أو المحاضر أو المشارك' : 'ابحث في ' + qfLabel() + '… مثلاً: ' + ({ name: 'الذكاء الاصطناعي', num: '11971', place: 'كلية الزراعة', lect: 'اسم المحاضر', parts: 'اسم المشارك' })[state.qf]) + '" value="' + esc(state.q) + '">' + '<button class="vtog press" data-act="compact" aria-pressed="' + state.compact + '" aria-label="' + (state.compact ? 'عرض البطاقات' : 'عرض مختصر') + '">' + (state.compact ? '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="4" y="4" width="16" height="7" rx="2"/><rect x="4" y="13" width="16" height="7" rx="2"/></svg>' : '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>') + '</button>' + ftog(state.fopen, [state.filter !== 'الكل', state.byf !== 'all', state.qf !== 'all', state.year !== 'all', state.month !== 'all'].filter(Boolean).length) + '</div>' +
       '<div class="ktabs" role="tablist" aria-label="نوع النشاط">' + [['course', 'الدورات', courses.filter(function (c) { return !isWS(c); }).length], ['ws', 'الورش', courses.filter(isWS).length]].map(function (o) { return '<button role="tab" class="press' + (o[0] === 'ws' ? ' ws' : '') + (state.ktab === o[0] ? ' on' : '') + '" data-ktab="' + o[0] + '" aria-selected="' + (state.ktab === o[0]) + '">' + kIcon(o[0], 20) + o[1] + ' <i>' + o[2] + '</i></button>'; }).join('') + '</div>' +
       '<div class="fpanel' + (state.fopen ? ' open' : '') + '"><div class="fin">' +
       '<div class="chips">' + ['الكل'].concat(CATS, FEES, ['ناقصة']).map(function (l) { return '<button class="press' + (state.filter === l ? ' on' : '') + '" data-filter="' + l + '">' + catIcon(l, 14) + l + '</button>'; }).join('') + '</div>' +
       '<div class="chips bychips"><span class="chl">' + edIcon('', 15) + 'المحرر</span>' + [['all', 'الكل']].concat(EDITORS.map(function (e) { return [e[0], e[0]]; }), [['none', 'غير محدد']]).map(function (o) { return '<button class="press' + (state.byf === o[0] ? ' on' : '') + '" data-byf="' + o[0] + '">' + (edOf(o[0]) ? edIcon(o[0], 16) : '') + o[1] + ' <i>' + (o[0] === 'all' ? courses.length : courses.filter(function (c) { return (c.by || '') === (o[0] === 'none' ? '' : o[0]); }).length) + '</i></button>'; }).join('') + '</div>' +
-      (function () { var P = placeOptions(); if (state.placef !== 'all' && !P.some(function (o) { return o.k === state.placef; })) state.placef = 'all'; return P.length ? '<div class="placef"><span class="chl"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>مكان الإقامة</span><select id="placef" data-placef="1" aria-label="مكان الإقامة"><option value="all">كل الأماكن</option>' + P.map(function (o) { return '<option value="' + esc(o.k) + '"' + (state.placef === o.k ? ' selected' : '') + '>' + esc(o.t) + ' (' + o.n + ')</option>'; }).join('') + '</select></div>' : ''; })() +
+      '<div class="chips qfchips"><span class="chl">' + ICON.search + 'البحث في</span>' + QF.map(function (o) { return '<button class="press' + (state.qf === o[0] ? ' on' : '') + '" data-qf="' + o[0] + '">' + o[1] + '</button>'; }).join('') + '</div>' +
       '<div class="tools">' + periodSelects('ap') + '<label class="sr" for="sort">الترتيب</label><select id="sort" data-sort="1">' +
       [['arch', 'الأحدث أرشفة'], ['new', 'الأحدث تاريخاً'], ['old', 'الأقدم تاريخاً'], ['att', 'الأكثر حضوراً'], ['num', 'حسب العدد']].map(function (o) { return '<option value="' + o[0] + '"' + (state.sort === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></div></div></div>' +
-      fsummary(['', state.filter !== 'الكل' ? state.filter : '', state.byf !== 'all' ? (state.byf === 'none' ? 'بلا محرر' : 'حرّره: ' + state.byf) : '', state.placef !== 'all' ? (function () { var o = placeOptions().filter(function (x) { return x.k === state.placef; })[0]; return o ? o.t : ''; })() : '', state.year !== 'all' ? String(state.year) : '', state.month !== 'all' ? MONTHS[state.month] : '']) + '</header>' +
+      fsummary(['', state.filter !== 'الكل' ? state.filter : '', state.byf !== 'all' ? (state.byf === 'none' ? 'بلا محرر' : 'حرّره: ' + state.byf) : '', state.qf !== 'all' ? 'البحث في: ' + qfLabel() : '', state.year !== 'all' ? String(state.year) : '', state.month !== 'all' ? MONTHS[state.month] : '']) + '</header>' +
       (function () { var n = courses.filter(function (c) { return missing(c).length; }).length; return n && state.filter !== 'ناقصة' ? '<button class="warn-bar press" data-filter="ناقصة">⚠ ' + n + ' ' + (n === 1 ? 'دورة بياناتها ناقصة' : 'دورات بياناتها ناقصة') + ' — اضغط لعرضها</button>' : ''; })() +
       '<div class="list" id="list">' + listHTML(list) + '</div></div>';
   }
@@ -884,7 +904,7 @@
     return '<div class="screen no-nav about"><div class="ab-top"><button class="ico-back press" data-act="back" aria-label="رجوع">' + ICON.back + '</button></div>' +
       '<div class="ab-logos"><img src="img/uoa-white.png" alt="شعار جامعة الأنبار"><img src="img/clc-white.png" alt="شعار مركز التعليم المستمر"></div>' +
       '<div class="ab-glyph">' + glyphMini().replace('width="34" height="34"', 'width="86" height="86"') + '</div>' +
-      '<h1 class="ab-name">وثيق</h1><p class="ab-sub">أرشيف الدورات الذكي</p><span class="ab-ver">الإصدار 6.8</span><i class="ab-line"></i>' +
+      '<h1 class="ab-name">وثيق</h1><p class="ab-sub">أرشيف الدورات الذكي</p><span class="ab-ver">الإصدار 7.0</span><i class="ab-line"></i>' +
       '<div class="ab-card"><h3>✦ الجهة</h3><p>جامعة الأنبار — مركز التعليم المستمر</p><p>شعبة التدريب</p></div>' +
       '<div class="ab-card"><h3>✦ فريق العمل</h3><p>بإشراف: أ.د. معاذ هلال جاسم</p><p>إعداد: م.م. تيسير سمير الراوي</p></div>' +
       '<div class="ab-card"><h3>✦ التقنيات</h3><p>الذكاء الاصطناعي Gemini · مزامنة Firebase · Capacitor</p></div>' +
@@ -909,6 +929,8 @@
       '<label class="field">المفتاح السري<input id="s-gskey" type="password" autocomplete="off" dir="ltr" value="' + esc(settings.gsKey || '') + '"></label>' +
       '<p class="note">' + (settings.gsUrl && settings.gsKey ? '✓ مفعّلة: روابط Google Docs و Drive في رمز QR تُفتح بحساب الجامعة وتُستخرج أسماؤها تلقائياً.' : 'عند تفعيلها تُفتح روابط Google Docs و Drive الخاصة بحساب الجامعة، دون أي كلمة سر داخل التطبيق.') + '</p></div>' +
       '<button class="btn-main press" data-act="save-settings">' + ICON.check + 'حفظ الإعدادات</button></div>' +
+      '<div class="panel"><h2>نمط الواجهة</h2><div class="uipick" role="group" aria-label="نمط الواجهة">' +
+        [['classic', 'الكلاسيكي', 'الشكل الحالي بتدرّجاته الفاخرة'], ['soft', 'الهادئ', 'ألوان ناعمة وقوائم بيضاء مستديرة']].map(function (o) { var on = (settings.ui || 'classic') === o[0]; return '<button class="press uip ' + o[0] + (on ? ' on' : '') + '" data-ui="' + o[0] + '" aria-pressed="' + on + '"><span class="uiprev" aria-hidden="true"><i></i><i></i><i></i><i></i></span><b>' + o[1] + '</b><small>' + o[2] + '</small></button>'; }).join('') + '</div></div>' +
       '<div class="panel"><h2>ألوان التطبيق</h2><div class="swatches" role="group" aria-label="ألوان التطبيق">' + Object.keys(THEMES).map(function (k) { return '<button class="sw press' + ((settings.theme || 'seal') === k ? ' on' : '') + '" data-theme="' + k + '" aria-pressed="' + ((settings.theme || 'seal') === k) + '"><i style="background:' + THEMES[k][1] + '"></i>' + THEMES[k][0] + '</button>'; }).join('') + '</div>' +
       '<button class="btn-sec press" data-theme="seal" style="margin:0">' + ((settings.theme || 'seal') === 'seal' ? '✓ ' : '') + 'اللون الأصلي — ألوان شعار المركز</button></div>' +
       '<div class="panel"><h2>حجم العرض</h2><div class="seg three" role="group" aria-label="حجم العرض">' + [['auto', 'تلقائي'], ['phone', 'موبايل'], ['tablet', 'آيباد / تابلت']].map(function (o) { return '<button class="press' + ((settings.display || 'auto') === o[0] ? ' on' : '') + '" data-display="' + o[0] + '" aria-pressed="' + ((settings.display || 'auto') === o[0]) + '">' + o[1] + '</button>'; }).join('') + '</div><p class="note">«تلقائي» يكبّر التصميم ليملأ شاشة الآيباد أو التابلت، ويبقى بحجم الموبايل على الهاتف.</p></div>' +
@@ -918,10 +940,10 @@
       '<label class="switch">تضمين صور الكتب الأصلية<input id="s-bimg" type="checkbox"' + (settings.backupImages !== false ? ' checked' : '') + '></label>' +
       '<div class="grid2"><button class="btn-main press" data-act="backup">حفظ نسخة</button><button class="btn-sec press" data-act="restore">استعادة نسخة</button></div>' +
       '<button class="btn-sec press" data-act="export" style="width:100%">تصدير Excel</button></div>' +
-      '<button class="trash-entry press" data-go="trash"><span>🗑</span><div><b>سلة المهملات</b><small>' + (trash.length ? trash.length + ' عنصر · يمكن الاسترجاع خلال ' + TRASH_DAYS + ' يوماً' : 'فارغة') + '</small></div><i>‹</i></button>' +
+      '<button class="trash-entry press" data-go="trash"><span>' + MI.trash + '</span><div><b>سلة المهملات</b><small>' + (trash.length ? trash.length + ' عنصر · يمكن الاسترجاع خلال ' + TRASH_DAYS + ' يوماً' : 'فارغة') + '</small></div><i>‹</i></button>' +
       '<div class="panel"><h2>قفل التطبيق</h2><p class="note">' + (settings.pinHash ? 'القفل مفعّل: يُطلب الرمز عند فتح التطبيق، وبعد دقيقة من الخروج منه.' : 'احمِ بيانات الدورات برمز من 4 إلى 6 أرقام يُطلب عند فتح التطبيق.') + '</p>' +
       (settings.pinHash ? '<div class="grid2"><button class="btn-sec press" data-act="pin-change">تغيير الرمز</button><button class="btn-sec press" data-act="pin-off">إيقاف القفل</button></div>' : '<button class="btn-main press" data-act="pin-on">تفعيل القفل برمز</button>') + '</div>' +
-      '<div class="panel"><h2>عن التطبيق</h2><p class="note">وثيق — أرشيف الدورات الذكي، الإصدار 6.8<br>مركز التعليم المستمر · شعبة التدريب · جامعة الأنبار</p><button class="btn-sec press" data-go="about" style="margin:8px 0 0">✦ صفحة «عن التطبيق»</button></div>' +
+      '<div class="panel"><h2>عن التطبيق</h2><p class="note">وثيق — أرشيف الدورات الذكي، الإصدار 7.0<br>مركز التعليم المستمر · شعبة التدريب · جامعة الأنبار</p><button class="btn-sec press" data-go="about" style="margin:8px 0 0">✦ صفحة «عن التطبيق»</button></div>' +
       '</div></div>';
   }
 
@@ -1090,17 +1112,22 @@
     return '<div class="screen no-nav">' + subHeader('سلة المهملات', L.length ? L.length + ' عنصر · تُحذف نهائياً بعد ' + TRASH_DAYS + ' يوماً' : 'فارغة') +
       '<div class="trash-list">' + (L.length ? L.map(function (c) {
         return '<div class="tcard"><div class="ti"><b>' + (isWS(c) ? '🛠 ' : '') + esc(c.name || 'بدون اسم') + '</b><small>' + esc(numParts(c.num)[0] ? numParts(c.num)[0] + '/م.ت.م' : '') + ' · ' + esc(c.cdate || c.date || '') + '</small>' +
-          '<small class="tw">حُذفت ' + new Date(c.trashed).toLocaleDateString('ar-IQ-u-nu-latn') + (c.lastBy ? ' بواسطة ' + esc(c.lastBy) : '') + ' · تبقّى ' + days(c) + ' يوماً</small></div>' +
+          '<small class="tw">حُذفت ' + new Date(c.trashed).toLocaleDateString('ar-IQ-u-nu-latn') + (c.lastBy ? ' بواسطة ' + esc(userName(c.lastBy)) : '') + ' · تبقّى ' + days(c) + ' يوماً</small></div>' +
           '<div class="ta"><button class="press t-res" data-restore="' + esc(c.id) + '">↺ استرجاع</button><button class="press t-del" data-purge="' + esc(c.id) + '">حذف نهائي</button></div></div>';
-      }).join('') + '<button class="btn-danger press" data-act="empty-trash" style="margin:6px 0 0">إفراغ السلة نهائياً</button>' : '<div class="empty">🗑 السلة فارغة — الدورات المحذوفة تظهر هنا ويمكن استرجاعها خلال ' + TRASH_DAYS + ' يوماً</div>') + '</div></div>';
+      }).join('') + '<button class="btn-danger press" data-act="empty-trash" style="margin:6px 0 0">إفراغ السلة نهائياً</button>' : '<div class="empty">' + MI.trash + ' السلة فارغة — الدورات المحذوفة تظهر هنا ويمكن استرجاعها خلال ' + TRASH_DAYS + ' يوماً</div>') + '</div></div>';
   }
+  var MI = { edit: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>', doc: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg>', trash: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg>', chev: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>', pen: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>' };
+  /* عرض اسم المحرّر بدل حساب الدخول */
+  var USER_NAMES = { 'zahrataliraq1232': 'م.م.تيسير سمير جاسم' };
+  function userName(u) { u = String(u || ''); var k = u.toLowerCase().split('@')[0]; return /@gmail\.com$/i.test(u) && USER_NAMES[k] ? USER_NAMES[k] : u; }
   function courseMenu(id) {
     var c = courses.find(function (x) { return x.id === id; }); if (!c) return;
     haptic(15);
-    openSheet('<div class="bsh"><div><b>' + esc(c.name || 'بدون اسم') + '</b><small>' + esc(c.cdate || c.date || '') + ' · ' + num(c.att) + ' مشاركاً</small></div></div><div class="cmenu">' +
-      '<button class="press" data-m="edit">✏️ <span>تعديل</span></button>' +
-      ((c.hasImage || c.thumb) ? '<button class="press" data-m="img">🖼 <span>عرض صورة الكتاب</span></button>' : '') +
-      '<button class="press danger" data-m="trash">🗑 <span>نقل إلى سلة المهملات</span></button></div>', function (sh, close) {
+    var ws = isWS(c);
+    openSheet('<div class="cmhead' + (ws ? ' ws' : '') + '"><i>' + kIcon(ws ? 'ws' : 'course', 24) + '</i><div><b>' + esc(c.name || 'بدون اسم') + '</b><small>' + (ws ? 'ورشة عمل' : 'دورة') + ' · ' + esc(c.cdate || c.date || '') + ' · ' + num(c.att) + ' مشاركاً</small></div></div><div class="cmenu">' +
+      '<button class="press" data-m="edit"><i>' + MI.edit + '</i><span><b>تعديل البيانات</b><small>فتح الاستمارة وتعديل الحقول</small></span>' + MI.chev + '</button>' +
+      ((c.hasImage || c.thumb) ? '<button class="press" data-m="img"><i>' + MI.doc + '</i><span><b>عرض صورة الكتاب</b><small>الكتاب الأصلي كما صُوّر</small></span>' + MI.chev + '</button>' : '') +
+      '<button class="press danger" data-m="trash"><i>' + MI.trash + '</i><span><b>نقل إلى سلة المهملات</b><small>يمكن استرجاعه خلال ' + TRASH_DAYS + ' يوماً</small></span>' + MI.chev + '</button></div>', function (sh, close) {
       sh.querySelector('.cmenu').onclick = function (e) {
         var b = e.target.closest('button'); if (!b) return; close();
         if (b.dataset.m === 'edit') openCourse(id);
@@ -1187,7 +1214,7 @@
     return 'هذه صورة مقرّبة لأعلى كتاب رسمي عراقي (أمر جامعي) من مركز التعليم المستمر بجامعة الأنبار. في الجهة اليمنى تحت الترويسة العربية سطر مطبوع فيه «العدد / م.ت.م /» يليه رقم الكتاب، ثم كلمة «التاريخ» يليها تاريخ الكتاب. الرقم والتاريخ مكتوبان غالباً بخط اليد وبالأرقام العربية المشرقية (٠ ١ ٢ ٣ ٤ ٥ ٦ ٧ ٨ ٩)، والتاريخ بصيغة سنة/شهر/يوم مثل ٢٠٢٦/١١/٦، وقد يُكتب بالترتيب المعكوس يوم/شهر/سنة.\n' +
       'اقرأهما بدقة شديدة رقماً رقماً، وانتبه لتمييز الأرقام المتشابهة بخط اليد: ٧ مفتوحة للأعلى مثل V و٨ مفتوحة للأسفل مثل Λ، و٢ لها سنّ واحد و٣ لها سنّان، و٥ دائرة صغيرة و٠ نقطة، و٦ تشبه 7 المعكوسة، و٤ لها انحناءتان، و٩ لها رأس دائري. لا تخمّن من سياق آخر ولا تُكمل أرقاماً غير موجودة.\n' +
       'السنة غالباً ' + y + ' أو ' + (y - 1) + '، والشهر بين 1 و12، واليوم بين 1 و31.\n' +
-      'أعد كائن JSON واحداً فقط بهذا الشكل: {"num_ar":"الرقم كما هو بالأرقام المشرقية","num":"الرقم نفسه بالأرقام الإنجليزية","date_ar":"التاريخ كما هو مكتوب","date":"YYYY/M/D","num_box":[ymin,xmin,ymax,xmax],"date_box":[ymin,xmin,ymax,xmax],"uncertain":[]} حيث num_box وdate_box مستطيلان يحيطان بقيمة رقم الكتاب وقيمة التاريخ فقط (دون الكلمات المطبوعة قبلهما) بإحداثيات من 0 إلى 1000 نسبةً إلى هذه الصورة، وضع في uncertain كلمة "num" أو "date" إن لم تتأكد من أي رقم فيهما، واترك الحقل نصاً فارغاً إن لم تجده.';
+      'أعد كائن JSON واحداً فقط بهذا الشكل: {"num_ar":"الرقم كما هو بالأرقام المشرقية","num":"الرقم نفسه بالأرقام الإنجليزية","date_ar":"التاريخ كما هو مكتوب","date":"YYYY/M/D","num_box":[ymin,xmin,ymax,xmax],"date_box":[ymin,xmin,ymax,xmax],"uncertain":[]} حيث num_box مستطيل يحيط برقم الكتاب المكتوب فقط، وdate_box مستطيل يبدأ من كلمة «التاريخ» المطبوعة ويمتد حتى نهاية السنة المكتوبة بكاملها (اليوم والشهر والسنة كاملة دون قطع أي رقم)، بإحداثيات من 0 إلى 1000 نسبةً إلى هذه الصورة بالترتيب [ymin,xmin,ymax,xmax]، وضع في uncertain كلمة "num" أو "date" إن لم تتأكد من أي رقم فيهما، واترك الحقل نصاً فارغاً إن لم تجده.';
   }
   function headRead(blob, cropped) {
     if (settings.provider !== 'gemini' || !settings.geminiKey) return Promise.resolve(null);
@@ -1451,7 +1478,7 @@
       '<span class="zw"><b>أستغفرُ الله</b><b>سبحانَ الله</b><b>الحمدُ لله</b></span></div>';
   }
   var PG = (function () {
-    var el = null, cur = 0, cap = 0, timer = null, stepI = 0, openedAt = 0, C1 = 2 * Math.PI * 86, C2 = 2 * Math.PI * 80;
+    var el = null, cur = 0, cap = 0, tgt = 0, fin = false, timer = null, stepI = 0, openedAt = 0, C1 = 2 * Math.PI * 86, C2 = 2 * Math.PI * 80;
     var STEPS = ['رمز QR', 'الجدول', 'التصنيف', 'الحفظ'];
     function draw() {
       if (!el) return;
@@ -1464,25 +1491,29 @@
     var api = {
       open: function () {
         if (el) return api;
-        cur = 0; cap = 0; stepI = 0; openedAt = Date.now();
+        cur = 0; cap = 0; tgt = 0; fin = false; stepI = 0; openedAt = Date.now();
         el = document.createElement('div'); el.className = 'pov'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'جارٍ استدعاء الأسماء');
         el.innerHTML = '<div class="pcard">' + zikrHTML() + '<div class="ring" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><svg viewBox="0 0 200 200" aria-hidden="true"><defs><linearGradient id="pgG" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#6A4FE0"/><stop offset=".55" stop-color="#6E8FE8"/><stop offset="1" stop-color="#6FE7DD"/></linearGradient></defs>' +
           '<circle cx="100" cy="100" r="86" fill="none" stroke="#202A3B" stroke-width="20"/><circle class="a1" cx="100" cy="100" r="86" fill="none" stroke="url(#pgG)" stroke-width="20" stroke-dasharray="0 540"/><circle class="a2" cx="100" cy="100" r="80" fill="none" stroke="rgba(255,255,255,.22)" stroke-width="5" stroke-dasharray="0 540"/></svg>' +
           '<div class="disc"></div><div class="pn2"><b><span class="pnum">0</span><sup>%</sup></b><i></i></div></div><div class="pstage"></div><div class="psub"></div><div class="psteps"></div></div>';
         document.body.appendChild(el); draw();
-        timer = setInterval(function () { if (cur < cap) { cur = Math.min(cap, cur + Math.max(0.15, (cap - cur) * 0.06)); draw(); } }, 80);
+        /* عدّاد انسيابي: يتقدّم رقماً رقماً نحو الهدف دون قفزات، ثم يزحف ببطء أثناء الانتظار */
+        timer = setInterval(function () {
+          if (cur < tgt) { cur = Math.min(tgt, cur + Math.min(fin ? 2.2 : 0.9, Math.max(0.35, (tgt - cur) * 0.08))); draw(); }
+          else if (cur < cap) { cur = Math.min(cap, cur + Math.max(0.06, (cap - cur) * 0.025)); draw(); }
+        }, 45);
         return api;
       },
       on: function () { return !!el; },
       stage: function (i, title, sub) { if (!el) api.open(); stepI = i; el.querySelector('.pstage').textContent = title; el.querySelector('.psub').textContent = sub || ''; draw(); return api; },
       sub: function (t) { if (el) el.querySelector('.psub').textContent = t; return api; },
-      to: function (v) { cur = Math.max(cur, v); cap = Math.max(cap, v); draw(); return api; },
+      to: function (v) { tgt = Math.max(tgt, v); cap = Math.max(cap, v); return api; },
       creep: function (v) { cap = Math.max(cap, v); return api; },
       done: function (sub) {
         if (!el) return Promise.resolve();
-        stepI = 4; cur = cap = 100; el.querySelector('.pstage').textContent = 'اكتمل الاستدعاء ✓'; el.querySelector('.psub').textContent = sub || ''; draw(); sfx.ok();
+        stepI = 4; fin = true; tgt = cap = 100; el.querySelector('.pstage').textContent = 'اكتمل الاستدعاء ✓'; el.querySelector('.psub').textContent = sub || ''; draw(); sfx.ok();
         /* ننتظر حتى تكتمل الأذكار الثلاثة إن كان الاستدعاء سريعاً */
-        var wait = Math.max(1200, 9300 - (Date.now() - openedAt));
+        var wait = Math.max(1200 + (100 - cur) * 22, 9300 - (Date.now() - openedAt));
         return new Promise(function (r) { setTimeout(function () { api.close(); r(); }, wait); });
       },
       close: function () { if (timer) clearInterval(timer); timer = null; if (el) { var e = el; e.classList.add('out'); setTimeout(function () { e.remove(); }, 250); } el = null; }
@@ -1603,8 +1634,8 @@
     for (var k = 0; k < n; k++) {
       if (dv.getUint32(off, true) !== 0x02014b50) break;
       var meth = dv.getUint16(off + 10, true), csz = dv.getUint32(off + 20, true), nl = dv.getUint16(off + 28, true), xl = dv.getUint16(off + 30, true), cl = dv.getUint16(off + 32, true), lo = dv.getUint32(off + 42, true);
-      var name = new TextDecoder().decode(u.subarray(off + 46, off + 46 + nl));
-      if (name === want) {
+      var name = new TextDecoder().decode(u.subarray(off + 46, off + 46 + nl)).replace(/\\/g, '/');
+      if (typeof want === 'function' ? want(name) : name === want) {
         var st = lo + 30 + dv.getUint16(lo + 26, true) + dv.getUint16(lo + 28, true), raw = u.subarray(st, st + csz);
         if (meth === 0) return Promise.resolve(new TextDecoder().decode(raw));
         if (typeof DecompressionStream === 'undefined') return Promise.reject(new Error('المتصفح لا يدعم فك ملفات Word'));
@@ -1614,8 +1645,75 @@
     }
     return Promise.reject(new Error('ليس ملف Word'));
   }
+  /* استخراج نص أي ملف مستند: Word الحديث (docx) أو القديم (doc) أو RTF أو HTML أو نص */
+  function anyDocText(u, mt) {
+    var head = String.fromCharCode.apply(null, u.subarray(0, 8));
+    if (u[0] === 0x50 && u[1] === 0x4B) return docxText(u);
+    if (u[0] === 0xD0 && u[1] === 0xCF && u[2] === 0x11 && u[3] === 0xE0) return Promise.resolve(docBinText(u));
+    if (/^\{\\rtf/.test(head)) return Promise.resolve(rtfText(u));
+    var t = '';
+    try { t = new TextDecoder('utf-8', { fatal: true }).decode(u); } catch (e) { try { t = new TextDecoder('windows-1256').decode(u); } catch (e2) { t = ''; } }
+    if (/<html|<table|<body|<div|<p[\s>]/i.test(t.slice(0, 5000))) t = t.replace(/<\/(td|th)>/gi, '\t').replace(/<\/tr>|<br\s*\/?>|<\/p>|<\/div>/gi, '\n').replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>');
+    if (!/[\u0600-\u06FF]{2}/.test(t)) return Promise.reject(new Error('صيغة الملف غير مدعومة' + (mt ? ' (' + mt + ')' : '')));
+    return Promise.resolve(t);
+  }
+  /* Word القديم (.doc): النص العربي مخزّن بترميز UTF-16 — نلتقط مقاطعه المقروءة */
+  function docBinText(u) {
+    var best = '', bestN = 0;
+    [0, 1].forEach(function (al) {
+      var out = [], run = '', n = 0;
+      for (var i = al; i + 1 < u.length; i += 2) {
+        var c = u[i] | (u[i + 1] << 8), ok = (c >= 0x0600 && c <= 0x06FF) || (c >= 0x20 && c < 0x7F) || c === 0x07 || c === 0x0D || c === 0x0B || c === 0xA0 || (c >= 0x2000 && c <= 0x206F) || (c >= 0xFB50 && c <= 0xFEFF && c !== 0xFEFF);
+        if (ok) { run += String.fromCharCode(c); if (c >= 0x0600 && c <= 0x06FF) n++; }
+        else { if (run.length >= 3 && /[\u0600-\u06FF]/.test(run)) out.push(run); run = ''; }
+      }
+      if (run.length >= 3 && /[\u0600-\u06FF]/.test(run)) out.push(run);
+      if (n > bestN) { bestN = n; best = out.join('\n'); }
+    });
+    if (!bestN) throw new Error('تعذّرت قراءة ملف Word القديم');
+    return best.replace(/\x07\x07/g, '\n').replace(/\x07/g, '\t').replace(/[\r\x0B]/g, '\n').replace(/\u00A0/g, ' ');
+  }
+  /* ملفات RTF: فك الرموز العربية \uNNNN و \'hh وتحويل الجداول إلى أعمدة */
+  function rtfText(u) {
+    var str = ''; for (var i = 0; i < u.length; i += 0x8000) str += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000));
+    var dec1256 = null; try { dec1256 = new TextDecoder('windows-1256'); } catch (e) {}
+    var skipDepth = -1, depth = 0, uc = 1, bytes = [], out = '', pend = 0;
+    var flush = function () { if (bytes.length) { out += dec1256 ? dec1256.decode(new Uint8Array(bytes)) : String.fromCharCode.apply(null, bytes); bytes = []; } };
+    var SKIP = /^(fonttbl|colortbl|stylesheet|info|pict|header|footer|headerl|headerr|footerl|footerr|listtable|listoverridetable|rsidtbl|generator|xmlnstbl|themedata|colorschememapping|latentstyles|datastore|object|fldinst)$/;
+    for (var k = 0; k < str.length; k++) {
+      var ch = str[k];
+      if (ch === '{') { depth++; continue; }
+      if (ch === '}') { if (skipDepth === depth) skipDepth = -1; depth--; continue; }
+      if (skipDepth >= 0) { continue; }
+      if (ch === '\\') {
+        var nx = str[k + 1];
+        if (nx === "'") { var hx = str.substr(k + 2, 2); k += 3; if (pend > 0) { pend--; continue; } bytes.push(parseInt(hx, 16) || 32); continue; }
+        if (nx === '*') { skipDepth = depth; k++; continue; }
+        if (nx === '\\' || nx === '{' || nx === '}') { flush(); out += nx; k++; continue; }
+        var m = /^([a-zA-Z]+)(-?\d+)? ?/.exec(str.substr(k + 1, 40));
+        if (!m) { k++; continue; }
+        k += m[0].length; var w = m[1], arg = m[2];
+        if (SKIP.test(w)) { skipDepth = depth; continue; }
+        flush();
+        if (w === 'u') { var cc = +arg; if (cc < 0) cc += 65536; out += String.fromCharCode(cc); pend = uc; continue; }
+        if (w === 'uc') { uc = +arg || 1; continue; }
+        if (w === 'cell') out += '\t'; else if (w === 'row' || w === 'par' || w === 'line' || w === 'sect') out += '\n'; else if (w === 'tab') out += ' ';
+        continue;
+      }
+      if (ch === '\r' || ch === '\n') continue;
+      if (pend > 0) { pend--; continue; }
+      flush(); out += ch;
+    }
+    flush();
+    return out.replace(/\t\n/g, '\n');
+  }
   function docxText(u) {
-    return zipEntry(u, 'word/document.xml').then(function (x) {
+    var odt = false;
+    return zipEntry(u, function (n) { return /^\/?word\/document\d*\.xml$/i.test(n); }).catch(function () {
+      return zipEntry(u, function (n) { return /(^|\/)document\d*\.xml$/i.test(n) && !/glossary|rels/i.test(n); });
+    }).catch(function () { odt = true; return zipEntry(u, 'content.xml'); }).then(function (x) {
+      if (odt) return x.replace(/<table:table-cell[\s\S]*?<\/table:table-cell>/g, function (c) { return c.replace(/<\/text:p>/g, ' ').replace(/<[^>]+>/g, '').trim() + '\t'; })
+        .replace(/<\/table:table-row>|<\/text:p>|<\/text:h>/g, '\n').replace(/<[^>]+>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, '&').replace(/\t\n/g, '\n');
       return x.replace(/<w:tc[\s>][\s\S]*?<\/w:tc>/g, function (c) { return c.replace(/<\/w:p>/g, ' ').replace(/<[^>]+>/g, '').trim() + '\t'; }).replace(/<\/w:tr>|<\/w:p>/g, '\n').replace(/<w:tab\/>/g, ' ').replace(/<[^>]+>/g, '')
         .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, '&').replace(/\t\n/g, '\n');
     });
@@ -1650,8 +1748,7 @@
           if (/pdf/.test(mt) || isPDF(u8)) j = { type: 'pdf', data: j.data };
           else if (/^image\//.test(mt)) { if (!ai) throw new Error('قراءة الصور تحتاج مفتاح Gemini'); return geminiNames([{ inline_data: { mime_type: mt, data: j.data } }, { text: 'هذه صورة فيها قائمة بأسماء المشاركين. ' + NAMES_ASK }]); }
           else if (/sheet|excel/.test(mt)) j = { type: 'text', text: xlsxToCSV(u8) };
-          else if (/word|document/.test(mt) || u8[0] === 0x50) return docxText(u8).then(function (t) { return textNames(t); });
-          else throw new Error('نوع الملف غير مدعوم: ' + mt);
+          else return anyDocText(u8, mt).then(function (t) { return textNames(t); });
         }
         function textNames(t) {
           t = String(t || '');
@@ -1825,10 +1922,26 @@
       var srcC = im, cw = im.width, ch = im.height;
       while (cw / 2 > w * 1.4) { var tc = document.createElement('canvas'); tc.width = Math.round(cw / 2); tc.height = Math.round(ch / 2); var tx = tc.getContext('2d'); tx.imageSmoothingQuality = 'high'; tx.drawImage(srcC, 0, 0, tc.width, tc.height); srcC = tc; cw = tc.width; ch = tc.height; }
       var cv = document.createElement('canvas'); cv.width = w; cv.height = h; var cx = cv.getContext('2d', { willReadFrequently: true }); cx.imageSmoothingQuality = 'high'; cx.drawImage(srcC, 0, 0, w, h);
-      var q = findPaper(cx.getImageData(0, 0, w, h).data, w, h);
+      var px = cx.getImageData(0, 0, w, h).data, q = findPaper(px, w, h);
       if (!q) return { q: inset(0.02), found: false };
       var mx = (q[0][0] + q[1][0] + q[2][0] + q[3][0]) / 4, my = (q[0][1] + q[1][1] + q[2][1] + q[3][1]) / 4;
-      return { found: true, q: q.map(function (p) { var dx = p[0] - mx, dy = p[1] - my, d = Math.hypot(dx, dy) || 1, e = 2.5; return [Math.max(0, Math.min(im.width, (p[0] + dx / d * e) / sc)), Math.max(0, Math.min(im.height, (p[1] + dy / d * e) / sc))]; }) };
+      /* الثقة: ورقة فاتحة واضحة على خلفية أغمق → نعتمد التحديد فوراً دون انتظار Gemini */
+      var inQ = function (x, y) { var c = false; for (var i = 0, j = 3; i < 4; j = i++) { var a = q[i], b = q[j]; if ((a[1] > y) !== (b[1] > y) && x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; };
+      var si = 0, ni = 0, so = 0, no = 0;
+      for (var yy = 2; yy < h; yy += 4) for (var xx = 2; xx < w; xx += 4) { var k = (yy * w + xx) * 4, L = px[k] * 0.3 + px[k + 1] * 0.59 + px[k + 2] * 0.11; if (inQ(xx, yy)) { si += L; ni++; } else { so += L; no++; } }
+      var area = ni / ((ni + no) || 1), Li = ni ? si / ni : 0, Lo = no ? so / no : 255;
+      /* ونتحقق أن كل ضلع يفصل فعلاً بين داخل فاتح وخارج غامق */
+      var Lat = function (x, y) { x = Math.max(0, Math.min(w - 1, Math.round(x))); y = Math.max(0, Math.min(h - 1, Math.round(y))); var k2 = (y * w + x) * 4; return px[k2] * 0.3 + px[k2 + 1] * 0.59 + px[k2 + 2] * 0.11; };
+      var edgesOk = [0, 1, 2, 3].every(function (e) {
+        var a = q[e], b = q[(e + 1) % 4], inS = 0, outS = 0, n = 0;
+        for (var t = 0.1; t <= 0.9; t += 0.08) {
+          var x = a[0] + (b[0] - a[0]) * t, y = a[1] + (b[1] - a[1]) * t, dx = mx - x, dy = my - y, d = Math.hypot(dx, dy) || 1, o = Math.max(3, Math.min(w, h) * 0.025);
+          inS += Lat(x + dx / d * o, y + dy / d * o); outS += Lat(x - dx / d * o, y - dy / d * o); n++;
+        }
+        return inS / n > 130 && inS / n - outS / n > 45;
+      });
+      var sure = edgesOk && area > 0.18 && area < 0.97 && Li > 135 && Li - Lo > 55;
+      return { found: true, sure: sure, q: q.map(function (p) { var dx = p[0] - mx, dy = p[1] - my, d = Math.hypot(dx, dy) || 1, e = 2.5; return [Math.max(0, Math.min(im.width, (p[0] + dx / d * e) / sc)), Math.max(0, Math.min(im.height, (p[1] + dy / d * e) / sc))]; }) };
     } catch (e) { return { q: inset(0.02), found: false }; }
   }
   /* يبحث عن الورقة: يجرّب عتبات إضاءة متعددة ويختار المنطقة الأكثر شبهاً بورقة بيضاء مستطيلة */
@@ -1992,11 +2105,11 @@
   function warpQuad(im, q) {
     var dist = function (a, b) { return Math.hypot(a[0] - b[0], a[1] - b[1]); };
     var W = Math.max(dist(q[0], q[1]), dist(q[3], q[2])), H = Math.max(dist(q[0], q[3]), dist(q[1], q[2]));
-    var MAXS = 3000, ss = Math.min(1, MAXS / Math.max(im.width, im.height));
+    var MAXS = 2400, ss = Math.min(1, MAXS / Math.max(im.width, im.height));
     var src = document.createElement('canvas'); src.width = Math.round(im.width * ss); src.height = Math.round(im.height * ss);
     var sx = src.getContext('2d', { willReadFrequently: true }); sx.drawImage(im, 0, 0, src.width, src.height);
     var sd = sx.getImageData(0, 0, src.width, src.height).data, SW = src.width, SH = src.height;
-    var os = Math.min(1, 2200 / Math.max(W * ss, H * ss)), ow = Math.max(10, Math.round(W * ss * os)), oh = Math.max(10, Math.round(H * ss * os));
+    var os = Math.min(1, 1800 / Math.max(W * ss, H * ss)), ow = Math.max(10, Math.round(W * ss * os)), oh = Math.max(10, Math.round(H * ss * os));
     var Hm = solveH(q.map(function (p) { return [p[0] * ss, p[1] * ss]; }), [[0, 0], [ow - 1, 0], [ow - 1, oh - 1], [0, oh - 1]]);
     var out = document.createElement('canvas'); out.width = ow; out.height = oh; var ox = out.getContext('2d'), od = ox.createImageData(ow, oh), o = od.data;
     for (var y = 0; y < oh; y++) for (var x = 0; x < ow; x++) {
@@ -2031,15 +2144,16 @@
           (function st(t) { var k = Math.min(1, (t - t0) / D), e = 1 - Math.pow(1 - k, 3); q = from.map(function (p, i) { return [p[0] + (to[i][0] - p[0]) * e, p[1] + (to[i][1] - p[1]) * e]; }); draw(); if (k < 1) anim = requestAnimationFrame(st); })(t0); };
         el.classList.add('scanning');
         var touched = false, closed = false, aiOn = settings.provider === 'gemini' && !!settings.geminiKey && navigator.onLine !== false;
-        var aiP = aiOn ? aiCorners(im) : Promise.resolve(null);
         setTimeout(function () { if (closed) return; var r = detectQuad(im); auto = r.q;
           if (!touched) glide(auto);
+          if (r.sure) { aiOn = false; el.classList.remove('scanning'); haptic(12); el.classList.add('found'); sub.textContent = 'حُدّدت حدود الكتاب تلقائياً — عدّل الزوايا إن لزم، ثم اضغط «قص ومتابعة»'; return; }
+          var aiP = aiOn ? aiCorners(im) : Promise.resolve(null);
           if (aiOn) { sub.textContent = 'جارٍ التحديد الدقيق لحدود الكتاب…'; }
           else { el.classList.remove('scanning'); sub.textContent = r.found ? 'حُدّدت حدود الكتاب تلقائياً — عدّل الزوايا إن لزم، ثم اضغط «قص ومتابعة»' : 'لم تتضح حدود الورقة — اسحب الزوايا الأربع إلى أطرافها، ثم اضغط «قص ومتابعة»'; if (r.found) { haptic(12); el.classList.add('found'); } }
           aiP.then(function (aq) { if (closed || !aiOn) return; el.classList.remove('scanning');
             if (aq) { auto = aq; if (!touched) glide(aq); haptic(12); el.classList.remove('found'); void el.offsetWidth; el.classList.add('found'); sub.textContent = 'حُدّدت حدود الكتاب بدقة — عدّل الزوايا إن لزم، ثم اضغط «قص ومتابعة»'; }
             else sub.textContent = r.found ? 'حُدّدت حدود الكتاب تلقائياً — عدّل الزوايا إن لزم، ثم اضغط «قص ومتابعة»' : 'لم تتضح حدود الورقة — اسحب الزوايا الأربع إلى أطرافها، ثم اضغط «قص ومتابعة»'; });
-        }, 380);
+        }, 120);
         img.src = im.src; el.classList.add('loading');
         (img.decode ? img.decode() : Promise.resolve()).then(function () { el.classList.remove('loading'); requestAnimationFrame(fit); }, function () { el.classList.remove('loading'); requestAnimationFrame(fit); });
         requestAnimationFrame(fit);
@@ -2202,6 +2316,7 @@
       return;
     }
     if (d.byf) { sfx.tap(); state.byf = d.byf; state.fopen = false; render(); return; }
+    if (d.qf) { sfx.tap(); state.qf = d.qf; state.fopen = false; render(); setTimeout(function () { var qi = document.getElementById('q'); if (qi) qi.focus(); }, 120); return; }
     if (d.fee || d.cat) {
       sfx.tap(); readForm();
       if (d.fee) state.draft.fee = state.draft.fee === d.fee ? '' : d.fee; else state.draft.cat = d.cat;
@@ -2234,6 +2349,7 @@
     if (d.pset) { readForm(); var ps = d.pset.split(':'), pp = state.draft.parts[+ps[0]]; if (pp) { pp.g = ps[1]; state.pedit = null; sfx.tap(); render(); } return; }
     if (d.pedit !== undefined) { readForm(); state.pedit = state.pedit === +d.pedit ? null : +d.pedit; sfx.tap(); render(); return; }
     if (d.act === 'ftoggle') { sfx.tap(); var fp = document.querySelector('.fpanel'); var op = !fp.classList.contains('open'); fp.classList.toggle('open', op); b.setAttribute('aria-expanded', op); state[state.screen === 'lecturers' ? 'lfopen' : 'fopen'] = op; return; }
+    if (d.ui) { sfx.tap(); settings.ui = d.ui; saveSettings(); applyUI(); render(); toast(d.ui === 'soft' ? 'تم تفعيل النمط الهادئ' : 'تمت العودة إلى النمط الكلاسيكي'); return; }
     if (d.theme) { sfx.tap(); settings.theme = d.theme; saveSettings(); applyTheme(); render(); toast(d.theme === 'seal' ? 'تمت استعادة الألوان الأصلية' : 'تم تغيير ألوان التطبيق'); return; }
     if (d.display) { sfx.tap(); settings.display = d.display; saveSettings(); applyScale(); render(); return; }
     if (d.lsort) { sfx.tap(); state.lsort = d.lsort; render(); initScrub(); return; }
@@ -2282,7 +2398,7 @@
       }
       case 'delete': askTrash(state.editId, function () { go('archive', { silent: true, replace: true }); }); break;
       case 'empty-trash': confirmBox('حذف كل ما في السلة (' + trash.length + ') نهائياً؟ لا يمكن التراجع.', 'إفراغ السلة', function () { trash.slice().forEach(function (c) { purgeCourse(c.id); }); haptic(30); sfx.back(); toast('تم إفراغ السلة'); render(); }); break;
-      case 'fclear': sfx.tap(); state.filter = 'الكل'; state.byf = 'all'; state.placef = 'all'; state.year = 'all'; state.month = 'all'; state.fopen = false; render(); break;
+      case 'fclear': sfx.tap(); state.filter = 'الكل'; state.byf = 'all'; state.qf = 'all'; state.year = 'all'; state.month = 'all'; state.fopen = false; render(); break;
       case 'compact': sfx.tap(); state.compact = !state.compact; settings.compact = state.compact; saveSettings(); render(); break;
       case 'export': exportExcel(); break;
       case 'view-image': viewImage(); break;
@@ -2313,7 +2429,6 @@
     if (e.target.id === 's-sound') { settings.sound = e.target.checked; saveSettings(); if (settings.sound) sfx.tap(); }
     if (e.target.id === 's-bimg') { settings.backupImages = e.target.checked; saveSettings(); }
     if (e.target.dataset && e.target.dataset.period) { if (e.target.dataset.period === 'y') { state.year = e.target.value; if (state.year === 'all') state.month = 'all'; } else state.month = e.target.value; sfx.tap(); render(); return; }
-    if (e.target.dataset && e.target.dataset.placef) { state.placef = e.target.value; state.fopen = false; sfx.tap(); render(); return; }
     if (e.target.dataset && e.target.dataset.sort) { state.sort = e.target.value; sfx.tap(); document.getElementById('list').innerHTML = listHTML(filtered()); return; }
     if (e.target.id === 'in-restore') { var rf = e.target.files && e.target.files[0]; e.target.value = ''; if (rf) restore(rf); }
     if (e.target.id === 'in-attach') { var fa = e.target.files && e.target.files[0]; e.target.value = ''; if (fa) readImage(fa).then(function (img) { if (state.screen === 'review') state.image = img; else state.attach = img; sfx.save(); render(); toast('تم إرفاق صورة الكتاب — احفظ لتثبيتها'); }, function (er) { toast(er.message); }); return; }
@@ -2686,7 +2801,7 @@
   render();
   purgeOld();
   cloud.init(); document.addEventListener('focusout', function () { setTimeout(cloud.flush, 300); });
-  applyTheme(); applyDark(); applyScale(); window.addEventListener('resize', applyScale);
+  applyTheme(); applyDark(); applyUI(); applyScale(); window.addEventListener('resize', applyScale);
   /* الافتتاحية تبدأ كاملة بعد انتهاء التحقق من الحساب */
   if (document.querySelector('.gate')) splashWait = true; else showSplash();
   var P = window.Capacitor && window.Capacitor.Plugins;
