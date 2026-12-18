@@ -581,15 +581,11 @@
       '<div class="kseg" role="group" aria-label="نوع الكتاب"><button class="press' + (state.kind !== 'ws' ? ' on' : '') + '" data-kind="course" aria-pressed="' + (state.kind !== 'ws') + '">' + kIcon('course', 17) + 'أمر جامعي لدورة</button><button class="ws press' + (state.kind === 'ws' ? ' on' : '') + '" data-kind="ws" aria-pressed="' + (state.kind === 'ws') + '">' + kIcon('ws', 17) + 'ورشة عمل</button></div>' +
       '<p class="khint">' + (state.kind === 'ws' ? 'سيُحفظ الكتاب في أرشيف الورش، بالحقول نفسها' : 'اختر نوع الكتاب قبل التصوير — يُحفظ في الأرشيف المناسب') + '</p>' +
       (miss ? '<button class="hwarn press" data-missing="1"><i>' + QI.warn + '</i><b>' + miss + ' ' + (miss === 1 ? 'نشاط بياناته ناقصة' : 'نشاطاً بياناتها ناقصة') + '</b><span>إكمال ›</span></button>' : '') +
-      '<div class="hsec"><h2>آخر ما تمت أرشفته</h2><button class="hpill press" data-go="archive"><i><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></i>عرض الكل</button></div>' +
-      (recent.length ? '<div class="hgrid">' + recent.slice(0, 4).map(function (c) {
-        var ws = isWS(c), t = TONES[c.cat] || TONES['علمي'];
-        return '<button class="hcard press' + (ws ? ' ws' : '') + '" data-edit="' + esc(c.id) + '"><i class="hci2" style="' + (ws ? '' : 'color:' + t[2] + ';background:' + lighten(t[1], 0.2)) + '">' + (ws ? kIcon('ws', 22) : (catIcon(c.cat, 22) || kIcon('course', 22))) + '</i><b>' + esc(c.name || 'بدون اسم') + '</b><span class="hcf"><small>' + esc(c.cdate || c.date || '—') + '</small><em>' + num(c.att) + '<s>مشاركاً</s></em></span></button>';
-      }).join('') + '</div>' : '<div class="hempty">لا توجد دورات بعد — صوّر أول كتاب</div>') +
-      '<div class="hgal">' + [['course', 'صور كتب الدورات'], ['ws', 'صور كتب الورش']].map(function (o) {
-        var n = courses.filter(function (c) { return (o[0] === 'ws') === isWS(c) && (c.hasImage || c.thumb); }).length;
-        return '<button class="gpill press hg-' + o[0] + '" data-gal="' + o[0] + '"><i>' + QI.img + '</i><b>' + o[1] + '</b><em>' + n + '</em></button>';
-      }).join('') + '</div></div>';
+      (function () {
+        var G = [['course', 'صور كتب الدورات'], ['ws', 'صور كتب الورش']].map(function (o) { return [o[0], o[1], courses.filter(function (c) { return (o[0] === 'ws') === isWS(c) && (c.hasImage || c.thumb); }).length]; });
+        return '<div class="hhero hgal2"><small>أرشيف صور الكتب</small><div class="hbig"><b>' + (G[0][2] + G[1][2]) + '</b><span>صورة كتاب محفوظة</span></div><div class="hg2">' +
+          G.map(function (g) { return '<button class="press hg-' + g[0] + '" data-gal="' + g[0] + '"><i>' + QI.img + '</i><span><b>' + g[2] + '</b>' + g[1] + '</span><em>›</em></button>'; }).join('') + '</div></div>';
+      })() + '</div>';
   }
 
   function vScan() {
@@ -918,7 +914,7 @@
     return '<div class="screen no-nav about"><div class="ab-top"><button class="ico-back press" data-act="back" aria-label="رجوع">' + ICON.back + '</button></div>' +
       '<div class="ab-logos"><img src="img/uoa-white.png" alt="شعار جامعة الأنبار"><img src="img/clc-white.png" alt="شعار مركز التعليم المستمر"></div>' +
       '<div class="ab-glyph">' + glyphMini().replace('width="34" height="34"', 'width="86" height="86"') + '</div>' +
-      '<h1 class="ab-name">وثيق</h1><p class="ab-sub">أرشيف الدورات الذكي</p><span class="ab-ver">الإصدار 7.2</span><i class="ab-line"></i>' +
+      '<h1 class="ab-name">وثيق</h1><p class="ab-sub">أرشيف الدورات الذكي</p><span class="ab-ver">الإصدار 7.3</span><i class="ab-line"></i>' +
       '<div class="ab-card"><h3>✦ الجهة</h3><p>جامعة الأنبار — مركز التعليم المستمر</p><p>شعبة التدريب</p></div>' +
       '<div class="ab-card"><h3>✦ فريق العمل</h3><p>بإشراف: أ.د. معاذ هلال جاسم</p><p>إعداد: م.م. تيسير سمير الراوي</p></div>' +
       '<div class="ab-card"><h3>✦ التقنيات</h3><p>الذكاء الاصطناعي Gemini · مزامنة Firebase · Capacitor</p></div>' +
@@ -957,7 +953,7 @@
       '<button class="trash-entry press" data-go="trash"><span>' + MI.trash + '</span><div><b>سلة المهملات</b><small>' + (trash.length ? trash.length + ' عنصر · يمكن الاسترجاع خلال ' + TRASH_DAYS + ' يوماً' : 'فارغة') + '</small></div><i>‹</i></button>' +
       '<div class="panel"><h2>قفل التطبيق</h2><p class="note">' + (settings.pinHash ? 'القفل مفعّل: يُطلب الرمز عند فتح التطبيق، وبعد دقيقة من الخروج منه.' : 'احمِ بيانات الدورات برمز من 4 إلى 6 أرقام يُطلب عند فتح التطبيق.') + '</p>' +
       (settings.pinHash ? '<div class="grid2"><button class="btn-sec press" data-act="pin-change">تغيير الرمز</button><button class="btn-sec press" data-act="pin-off">إيقاف القفل</button></div>' : '<button class="btn-main press" data-act="pin-on">تفعيل القفل برمز</button>') + '</div>' +
-      '<div class="panel"><h2>عن التطبيق</h2><p class="note">وثيق — أرشيف الدورات الذكي، الإصدار 7.2<br>مركز التعليم المستمر · شعبة التدريب · جامعة الأنبار</p><button class="btn-sec press" data-go="about" style="margin:8px 0 0">✦ صفحة «عن التطبيق»</button></div>' +
+      '<div class="panel"><h2>عن التطبيق</h2><p class="note">وثيق — أرشيف الدورات الذكي، الإصدار 7.3<br>مركز التعليم المستمر · شعبة التدريب · جامعة الأنبار</p><button class="btn-sec press" data-go="about" style="margin:8px 0 0">✦ صفحة «عن التطبيق»</button></div>' +
       '</div></div>';
   }
 

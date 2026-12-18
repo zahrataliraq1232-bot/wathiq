@@ -1339,3 +1339,20 @@ body.soft .hci2{background:#E9E7F8;color:#4E46A0}
 body.soft .rv-body .sheet::after{background:linear-gradient(135deg,#6E66B8,#B9B3EA 50%,#6E66B8)}
 .rv-body .sheet{padding-top:14px!important}
 body:not(.soft) .btn-main,body:not(.soft) .btn-main *{color:#fff!important}
+/* 7.3 — بطاقة صور الكتب بستايل إجمالي الأرشيف */
+.hgal2{margin:16px 16px 0}
+.hg2{display:grid;grid-template-columns:1fr 1fr;gap:8px;position:relative;z-index:1}
+.hg2 button{display:flex;align-items:center;gap:10px;border:0;border-radius:18px;padding:10px 12px;background:#EEF0FA;font-family:inherit;text-align:right;color:#5B637E;font-size:12px}
+.hg2 i{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:#fff;color:#2E3A8C;flex:none;box-shadow:0 4px 10px -6px rgba(30,40,90,.5)}
+.hg2 span{display:flex;flex-direction:column;line-height:1.35}
+.hg2 span b{font-size:22px;font-weight:800;color:#2E3A8C}
+.hg2 em{margin-inline-start:auto;font-style:normal;font-size:18px;color:#9AA0B4}
+.hg2 .hg-ws{background:#E9F5EE}.hg2 .hg-ws i{color:#1F6B3A}.hg2 .hg-ws span b{color:#1F6B3A}
+body.soft .hg2 span b{color:#4E46A0}
+/* إطار كحلي وذهبي لبطاقات الدورات والورش */
+.course{position:relative}
+.course::after{content:'';position:absolute;inset:0;border-radius:inherit;padding:1.6px;pointer-events:none;z-index:4;
+  background:linear-gradient(135deg,#1E3A8A 0%,#3C4FA8 30%,#D4AF37 50%,#3C4FA8 70%,#1E3A8A 100%);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
+body.soft .course::after{background:linear-gradient(135deg,#6E66B8,#B9B3EA 50%,#6E66B8)}
+.course{overflow:hidden!important;isolation:isolate}
