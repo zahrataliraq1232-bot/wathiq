@@ -124,7 +124,7 @@
         auth.onAuthStateChanged(function (u) {
           if (!settings.noGate) gate(u ? null : 'login');
           api.user = u ? (u.email || 'مستخدم') : null;
-          if (u) { migrated = false; api.seen = false; listen(); } else { if (unsub) unsub(); unsub = null; api.status = 'off'; }
+          if (u) { migrated = false; api.seen = false; listen(); api.pullShared(); } else { if (unsub) unsub(); unsub = null; api.status = 'off'; }
           paintDot();
           if (state.screen === 'settings') quietRender();
         });
@@ -149,6 +149,22 @@
     api.getImage = function (id) {
       if (!api.on()) return Promise.resolve(null);
       return db.collection('images').doc(id).get().then(function (s) { var d = s.exists ? s.data().data : null; if (d) idb.put(id, d).catch(function () {}); return d; }, function () { return null; });
+    };
+    /* إعدادات خدمة ملفات Google مشتركة بين كل أجهزة الشعبة (بعد تسجيل الدخول فقط) */
+    var SHARED = function () { return db.collection('images').doc('_wathiq_config'); };
+    api.pushShared = function () {
+      if (!api.on() || !settings.gsUrl || !settings.gsKey) return;
+      SHARED().set({ cfg: { gsUrl: settings.gsUrl, gsKey: settings.gsKey }, at: Date.now(), by: api.user }).catch(function () {});
+    };
+    api.pullShared = function () {
+      if (!api.on()) return;
+      SHARED().get().then(function (snap) {
+        var c = snap.exists && snap.data() && snap.data().cfg;
+        if (c && c.gsUrl && c.gsKey && (c.gsUrl !== settings.gsUrl || c.gsKey !== settings.gsKey)) {
+          settings.gsUrl = c.gsUrl; settings.gsKey = c.gsKey; saveSettings();
+          if (state.screen === 'settings') quietRender();
+        } else if (!c && settings.gsUrl && settings.gsKey) api.pushShared();
+      }).catch(function () {});
     };
     api.pushAll = function () { courses.concat(trash).forEach(function (c) { api.put(c); }); return courses.length; };
     api.resync = function (cb) { if (!api.on()) return false; api.onFresh = cb; listen(); return true; };
@@ -917,7 +933,7 @@
     return '<div class="screen no-nav about"><div class="ab-top"><button class="ico-back press" data-act="back" aria-label="رجوع">' + ICON.back + '</button></div>' +
       '<div class="ab-logos"><img src="img/uoa-white.png" alt="شعار جامعة الأنبار"><img src="img/clc-white.png" alt="شعار مركز التعليم المستمر"></div>' +
       '<div class="ab-glyph">' + glyphMini().replace('width="34" height="34"', 'width="86" height="86"') + '</div>' +
-      '<h1 class="ab-name">وثيق</h1><p class="ab-sub">أرشيف الدورات الذكي</p><span class="ab-ver">الإصدار 7.7</span><i class="ab-line"></i>' +
+      '<h1 class="ab-name">وثيق</h1><p class="ab-sub">أرشيف الدورات الذكي</p><span class="ab-ver">الإصدار 7.8</span><i class="ab-line"></i>' +
       '<div class="ab-card"><h3>✦ الجهة المستفيدة</h3><p>جامعة الأنبار — مركز التعليم المستمر</p><p>شعبة التدريب</p></div>' +
       '<div class="ab-card"><h3>✦ فريق العمل</h3><p>بإشراف: أ.د. معاذ هلال جاسم</p><p>إعداد: م.م. تيسير سمير الراوي</p></div>' +
       '<div class="ab-card"><h3>✦ التقنيات</h3><p>الذكاء الاصطناعي Gemini · مزامنة Firebase · Capacitor</p></div>' +
@@ -956,7 +972,7 @@
       '<button class="trash-entry press" data-go="trash"><span>' + MI.trash + '</span><div><b>سلة المهملات</b><small>' + (trash.length ? trash.length + ' عنصر · يمكن الاسترجاع خلال ' + TRASH_DAYS + ' يوماً' : 'فارغة') + '</small></div><i>‹</i></button>' +
       '<div class="panel"><h2>قفل التطبيق</h2><p class="note">' + (settings.pinHash ? 'القفل مفعّل: يُطلب الرمز عند فتح التطبيق، وبعد دقيقة من الخروج منه.' : 'احمِ بيانات الدورات برمز من 4 إلى 6 أرقام يُطلب عند فتح التطبيق.') + '</p>' +
       (settings.pinHash ? '<div class="grid2"><button class="btn-sec press" data-act="pin-change">تغيير الرمز</button><button class="btn-sec press" data-act="pin-off">إيقاف القفل</button></div>' : '<button class="btn-main press" data-act="pin-on">تفعيل القفل برمز</button>') + '</div>' +
-      '<div class="panel"><h2>عن التطبيق</h2><p class="note">وثيق — أرشيف الدورات الذكي، الإصدار 7.7<br>مركز التعليم المستمر · شعبة التدريب · جامعة الأنبار</p><button class="btn-sec press" data-go="about" style="margin:8px 0 0">✦ صفحة «عن التطبيق»</button></div>' +
+      '<div class="panel"><h2>عن التطبيق</h2><p class="note">وثيق — أرشيف الدورات الذكي، الإصدار 7.8<br>مركز التعليم المستمر · شعبة التدريب · جامعة الأنبار</p><button class="btn-sec press" data-go="about" style="margin:8px 0 0">✦ صفحة «عن التطبيق»</button></div>' +
       '</div></div>';
   }
 
@@ -1051,7 +1067,7 @@
       '<p class="note">' + (sc === 'all' ? 'تقرير واحد فيه قسم للدورات وقسم للورش، مع مجموع كل قسم والمجموع العام.' : sc === 'course' ? 'تقرير بالدورات التدريبية فقط.' : 'تقرير بورش العمل فقط.') + ' يُنشأ على ورقة المركز الرسمية مع ملخص بالأرقام والتوقيعات، ثم يُحفظ PDF أو Excel بعد المعاينة.</p></div></div></div>';
   }
   /* ================= واجهة الحاسوب ================= */
-  var APPVER = 'الإصدار 7.7';
+  var APPVER = 'الإصدار 7.8';
   function isDesk() { return document.body.classList.contains('desk'); }
   var DI = {
     home: '<path d="M3 11l9-7 9 7v9H3z"/>', arch: '<rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v11h14V9M10 13h4"/>',
@@ -1880,6 +1896,10 @@
   }
   function noAccess(diag) {
     sfx.err();
+    if (!gsOn()) {
+      confirmBox('قُرئ رمز QR، لكن ملف الأسماء خاص بجامعة الأنبار، و«خدمة ملفات Google الخاصة» غير مفعّلة على هذا الجهاز.\n\nالحل: الإعدادات ← «ملفات Google الخاصة» ← أدخل الرابط والمفتاح ثم «حفظ» مرة واحدة على أي جهاز، وتنتقل تلقائياً لباقي الأجهزة بعد تسجيل الدخول. أو استورد ملف الأسماء من الموبايل الآن.', 'استيراد ملف', function () { document.getElementById('in-names').click(); }, null, 'إلغاء');
+      return;
+    }
     confirmBox('قُرئ رمز QR، لكن جدول الأسماء المرتبط به غير مشارك للعامة، فلا يستطيع التطبيق فتحه.\n\nالحل: يفتح صاحب الجدول الملف في Google Drive ← مشاركة ← الوصول العام: «أي شخص لديه الرابط» بصلاحية «عارض». بعدها اضغط «إعادة قراءة الأسماء».\n\nأو استورد ملف الأسماء (Excel أو PDF) من الموبايل الآن.' + (diag ? '\n\n(تفاصيل للدعم: ' + diag + ')' : ''), 'استيراد ملف', function () { document.getElementById('in-names').click(); });
   }
   function importNamesFile(file) {
@@ -2511,7 +2531,7 @@
         if (gu) settings.gsUrl = gu.value.trim(); if (gk) settings.gsKey = gk.value.trim();
         if (settings.provider === 'gemini') { settings.geminiKey = document.getElementById('s-gkey').value.trim(); settings.geminiModel = document.getElementById('s-gmodel').value.trim() || DEFAULT_GEMINI; }
         else { settings.apiKey = document.getElementById('s-key').value.trim(); settings.model = document.getElementById('s-model').value.trim() || DEFAULT_MODEL; }
-        saveSettings(); sfx.save(); toast('تم حفظ الإعدادات'); break;
+        saveSettings(); cloud.pushShared(); sfx.save(); toast('تم حفظ الإعدادات'); break;
     }
   });
   document.addEventListener('input', function (e) {
