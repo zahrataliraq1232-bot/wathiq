@@ -176,10 +176,10 @@
   /* ---------- سلة المهملات ---------- */
   var TRASH_DAYS = 30;
   function stamp2(rec) { rec.lastBy = cloud.user || 'هذا الجهاز'; rec.lastAt = Date.now(); return rec; }
-  function trashCourse(id) {
+  function trashCourse(id, quiet) {
     var c = courses.find(function (x) { return x.id === id; }); if (!c) return;
     courses = courses.filter(function (x) { return x.id !== id; });
-    c.trashed = Date.now(); stamp2(c); trash.push(c); saveCourses(); cloud.put(c); haptic(30);
+    c.trashed = Date.now(); stamp2(c); trash.push(c); saveCourses(); cloud.put(c); if (quiet) return; haptic(30);
     toast('نُقلت إلى سلة المهملات — يمكن استرجاعها خلال ' + TRASH_DAYS + ' يوماً');
   }
   function restoreCourse(id) {
@@ -197,6 +197,12 @@
     var n = numParts(c.num)[0]; if (!n) return null;
     var y = (parseDate(c.date) || {}).y;
     return courses.find(function (x) { if (x.id === c.id || numParts(x.num)[0] !== n) return false; var y2 = (parseDate(x.date) || {}).y; return !y || !y2 || y === y2; }) || null;
+  }
+  /* تطابق تام بالعدد والتاريخ (يوم/شهر/سنة) */
+  function sameDate(a, b) { var p = parseDate(a.date), q = parseDate(b.date); return !!(p && q && p.y === q.y && p.m === q.m && p.d === q.d); }
+  function exactDupOf(c) {
+    var n = numParts(c.num)[0]; if (!n) return null;
+    return courses.find(function (x) { return x.id !== c.id && numParts(x.num)[0] === n && sameDate(x, c); }) || null;
   }
   var THEMES = {
     seal: ['الأصلي', 'linear-gradient(160deg, #2F4FA8 0%, #3C3F94 55%, #5A3E80 100%)', '#1E3A8A', '#2F5BD3', '#7FA3F5', '#DCE5F7', '#EEF3FD', '#26468F', '#172F6E', '#3459B8'],
@@ -1067,7 +1073,7 @@
       '<p class="note">' + (sc === 'all' ? 'تقرير واحد فيه قسم للدورات وقسم للورش، مع مجموع كل قسم والمجموع العام.' : sc === 'course' ? 'تقرير بالدورات التدريبية فقط.' : 'تقرير بورش العمل فقط.') + ' يُنشأ على ورقة المركز الرسمية مع ملخص بالأرقام والتوقيعات، ثم يُحفظ PDF أو Excel بعد المعاينة.</p></div></div></div>';
   }
   /* ================= واجهة الحاسوب ================= */
-  var APPVER = 'الإصدار 7.8';
+  var APPVER = 'الإصدار 7.9';
   function isDesk() { return document.body.classList.contains('desk'); }
   var DI = {
     home: '<path d="M3 11l9-7 9 7v9H3z"/>', arch: '<rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v11h14V9M10 13h4"/>',
@@ -2500,7 +2506,7 @@
       case 'save': {
         readForm(); var c2 = state.draft; var now = Date.now();
         if (!c2.name) { sfx.err(); toast('يرجى كتابة اسم الدورة'); document.getElementById('f-name').focus(); return; }
-        var dup = dupOf(c2);
+        var exact = exactDupOf(c2), dup = exact || dupOf(c2), replaced = false;
         var doSave = function () {
           var rec = Object.assign({}, c2); delete rec.suggested; delete rec.doubt; rec.updatedAt = now; stamp2(rec);
           if (rec.parts && rec.parts.length) { var gc = gCount(rec); rec.male = String(gc.m); rec.female = String(gc.f); }
@@ -2509,9 +2515,10 @@
           var i = courses.findIndex(function (x) { return x.id === rec.id; });
           if (i === -1) { rec.createdAt = now; courses.push(rec); } else courses[i] = rec;
           cloud.put(rec);
-          if (saveCourses()) { sfx.save(); haptic(25); toast(i === -1 ? 'تم الحفظ في الأرشيف' : 'تم حفظ التعديلات'); history = ['home']; state.justId = rec.id; if (i === -1) okFx(); go('archive', { silent: true, replace: true }); var je = document.querySelector('.just'); if (je) je.scrollIntoView({ block: 'center' }); }
+          if (saveCourses()) { sfx.save(); haptic(25); toast(replaced ? 'تم الحفظ — نُقلت النسخة القديمة إلى السلة' : i === -1 ? 'تم الحفظ في الأرشيف' : 'تم حفظ التعديلات'); history = ['home']; state.justId = rec.id; if (i === -1) okFx(); go('archive', { silent: true, replace: true }); var je = document.querySelector('.just'); if (je) je.scrollIntoView({ block: 'center' }); }
         };
-        if (dup && state.screen === 'review') confirmBox('يوجد في الأرشيف كتاب بالعدد نفسه (' + numParts(c2.num)[0] + ' — «' + (dup && dup.name || '') + '»). هل تريد حفظه مع ذلك؟', 'حفظ', doSave); else doSave();
+        if (exact && state.screen === 'review') confirmBox('يوجد في الأرشيف كتاب بالعدد والتاريخ نفسيهما (' + numParts(c2.num)[0] + ' — «' + (exact.name || '') + '»). عند الحفظ تُنقل النسخة القديمة إلى سلة المهملات.', 'حفظ واستبدال', function () { trashCourse(exact.id, true); replaced = true; doSave(); });
+        else if (dup && state.screen === 'review') confirmBox('يوجد في الأرشيف كتاب بالعدد نفسه (' + numParts(c2.num)[0] + ' — «' + (dup && dup.name || '') + '»). هل تريد حفظه مع ذلك؟', 'حفظ', doSave); else doSave();
         break;
       }
       case 'delete': askTrash(state.editId, function () { go('archive', { silent: true, replace: true }); }); break;
