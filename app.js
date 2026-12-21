@@ -370,6 +370,12 @@
   }
   function utf8b64(str) { var bytes = new TextEncoder().encode(str), bin = '', CH = 0x8000; for (var i = 0; i < bytes.length; i += CH) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + CH)); return btoa(bin); }
   function stamp() { var d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
+  /* دورات مركزنا: الدورات التي مكان إقامتها الرئيسي «مركز التعليم المستمر» (لا التي فيها المركز شريكاً) */
+  var CENTER = 'مركز التعليم المستمر';
+  var CEN_LOGO = 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMTQ5IDI5MjgiPjxwYXRoIGZpbGw9IiMxQjM2NUQiIGZpbGwtcnVsZT0iZXZlbm9kZCIgZD0iTTAgMjkxNkwwIDI5MjRMMiAyOTI2TDIxNDggMjkyNkwyMTQ4IDI5MTNMMjEyOSAyOTAzTDIxMDcgMjg3Nkw0MyAyODc2TDIxIDI5MDJMOCAyOTExTDIgMjkxM1pNMTMyMyAyODUwTDEzMjMgMjg1N0wxMzI1IDI4NTlMMjEwMSAyODU4TDIxMDEgMjg0OUwyMDk5IDI4NDhMMTMyNSAyODQ4Wk00NyAyODUwTDQ3IDI4NTdMNDkgMjg1OUw4MjMgMjg1OUw4MjUgMjg1N0w4MjUgMjg1MEw4MjMgMjg0OEw0OSAyODQ4Wk04ODYgMjc1NEw4ODUgMjg0NUw4ODggMjg0OEwxMjYzIDI4NDdMMTI2MiAyNzUzWk03MzMgMjczMkw2ODUgMjczMkw2NzYgMjc1MEw2NzggMjc1Mkw2ODkgMjc0Mkw3MjEgMjc0Mkw3MjMgMjc0NEw2OTYgMjgyMEw2OTYgMjgyM0w3MDEgMjgyNEw3MDQgMjgyMUw3MTcgMjc4MEw3MzQgMjczNFpNMTU3MyAyNzMxTDE1NjUgMjczNUwxNTU1IDI3NDdMMTU1MCAyNzY0TDE1NDkgMjc4M0wxNTUyIDI3OTlMMTU1OSAyODE0TDE1NzAgMjgyM0wxNTgzIDI4MjRMMTU5NCAyODE4TDE2MDQgMjgwM0wxNjA4IDI3ODVMMTYwOCAyNzY1TDE2MDEgMjc0NUwxNTkxIDI3MzRMMTU4NSAyNzMxWk0xNTc3IDI3MzRMMTU4MyAyNzM1TDE1OTEgMjc0M0wxNTk2IDI3NjhMMTU5NiAyNzg1TDE1OTMgMjgwNUwxNTg5IDI4MTRMMTU4MiAyODIwTDE1NzUgMjgyMEwxNTY3IDI4MTNMMTU2MyAyODAxTDE1NjEgMjc4MUwxNTYzIDI3NTRMMTU2NiAyNzQ0TDE1NzEgMjczN1pNMTQ0NSAyNzMxTDE0NDAgMjczMUwxNDIzIDI3NDBMMTQyMyAyNzQyTDE0MzIgMjc0MkwxNDM1IDI3NDZMMTQzNSAyODE1TDE0MzAgMjgyMEwxNDI0IDI4MjFMMTQyNSAyODIzTDE0NTYgMjgyMkwxNDQ4IDI4MTlMMTQ0NSAyODE0Wk01MDIgMjczMUw0OTggMjczMUw0ODAgMjc0MEw0ODAgMjc0Mkw0ODggMjc0MUw0OTIgMjc0NUw0OTMgMjc4Mkw0OTIgMjgxNkw0ODggMjgyMEw0ODIgMjgyMUw0ODIgMjgyM0w1MTMgMjgyM0w1MTMgMjgyMUw1MDYgMjgxOUw1MDMgMjgxNVpNMTY0NCAyNzMwTDE2MzMgMjczNEwxNjI0IDI3NDRMMTYyNCAyNzU5TDE2MjkgMjc2N0wxNjM5IDI3NzZMMTYzOSAyNzc4TDE2MjUgMjc5MUwxNjIyIDI3OThMMTYyMiAyODA2TDE2MjQgMjgxMkwxNjMzIDI4MjFMMTY0MSAyODI0TDE2NTUgMjgyNEwxNjY3IDI4MThMMTY3NCAyODA4TDE2NzUgMjc5N0wxNjcyIDI3ODlMMTY1NiAyNzc0TDE2NTYgMjc3MkwxNjcxIDI3NThMMTY3MyAyNzQ4TDE2NzAgMjc0MEwxNjY0IDI3MzRMMTY1MyAyNzMwWk0xNjQ0IDI3ODBMMTY2MSAyNzk0TDE2NjYgMjgwNEwxNjY0IDI4MTNMMTY1OCAyODE5TDE2NTMgMjgyMUwxNjQyIDI4MjBMMTYzNSAyODE0TDE2MzIgMjgwOEwxNjMyIDI3OTNMMTYzNiAyNzg2Wk0xNjQ0IDI3MzRMMTY1NSAyNzM1TDE2NjMgMjc0M0wxNjYzIDI3NTVMMTY2MCAyNzYxTDE2NTIgMjc2OUwxNjQ1IDI3NjZMMTYzNSAyNzU2TDE2MzMgMjc1MUwxNjMzIDI3NDRMMTYzNSAyNzQwWk0xNTIyIDI3MzBMMTUxOSAyNzMxTDE1MTAgMjc0MkwxNDc4IDI3ODhMMTQ3NiAyNzk1TDE0NzggMjc5OUwxNTEzIDI3OTlMMTUxNiAyODAyTDE1MTcgMjgyM0wxNTI2IDI4MjJMMTUyNiAyODAxTDE1MjggMjc5OUwxNTM4IDI3OThMMTUzNyAyNzkwTDE1MjggMjc5MEwxNTI2IDI3ODhMMTUyNiAyNzMyWk0xNTE0IDI3NDdMMTUxNiAyNzQ5TDE1MTUgMjc4OEwxNTEzIDI3OTBMMTQ4NiAyNzkwTDE0ODYgMjc4NVpNNjMzIDI3MzBMNjIxIDI3MzRMNjE0IDI3NDFMNjExIDI3NDlMNjEzIDI3NjJMNjI2IDI3NzdMNjEzIDI3OTBMNjEwIDI3OTZMNjEwIDI4MDlMNjE5IDI4MjBMNjI1IDI4MjNMNjQ0IDI4MjRMNjU0IDI4MTlMNjYyIDI4MDdMNjYzIDI4MDFMNjYwIDI3OTBMNjQzIDI3NzNMNjU3IDI3NjBMNjYwIDI3NTRMNjYwIDI3NDZMNjU1IDI3MzdMNjQ1IDI3MzFaTTYzMCAyNzgxTDYzNSAyNzgyTDY0OSAyNzk1TDY1MyAyODAzTDY1MiAyODEzTDY0MSAyODIxTDYzMyAyODIxTDYyOCAyODE5TDYyMSAyODEyTDYxOSAyODA2TDYyMSAyNzkxWk02MzIgMjczNEw2NDMgMjczNUw2NDggMjczOUw2NTEgMjc0Nkw2NDkgMjc1OEw2MzkgMjc2OUw2MzAgMjc2NEw2MjEgMjc1Mkw2MjIgMjc0MUw2MjcgMjczNlpNNTc0IDI3MzFMNTYyIDI3MzBMNTUzIDI3MzNMNTQzIDI3NDJMNTM4IDI3NTJMNTM4IDI3NzJMNTQxIDI3NzhMNTQ4IDI3ODVMNTU5IDI3ODlMNTY5IDI3ODhMNTc1IDI3ODVMNTgwIDI3ODdMNTc0IDI4MDBMNTY4IDI4MDhMNTU2IDI4MThMNTQ0IDI4MjJMNTQyIDI4MjVMNTU2IDI4MjNMNTY5IDI4MTZMNTg0IDI4MDFMNTkxIDI3ODlMNTk1IDI3NzJMNTk0IDI3NTZMNTg3IDI3NDFMNTgwIDI3MzRaTTU2MSAyNzM1TDU2OCAyNzM1TDU3MiAyNzM3TDU3NyAyNzQyTDU4MiAyNzU2TDU4MiAyNzc2TDU3MCAyNzgzTDU2NCAyNzgzTDU1NyAyNzgwTDU1MiAyNzc0TDU0OSAyNzY2TDU0OSAyNzQ4TDU1MiAyNzQyWk0xOTM4IDI2ODNMMTkyNyAyNjg5TDE5MTkgMjY5OUwxOTE1IDI3MTFMMTkxNiAyNzI1TDE5MjEgMjczNUwxOTMyIDI3NDVMMTkzOSAyNzQ4TDE5NTcgMjc0OEwxOTY1IDI3NDVMMTk3NiAyNzM1TDE5ODAgMjcyN0wxOTgyIDI3MTdMMTk4MCAyNzA0TDE5NzYgMjY5NkwxOTY3IDI2ODdMMTk1NCAyNjgyWk0zODkgMjY4MkwzNzcgMjY4NkwzNjcgMjY5NUwzNjEgMjcwN0wzNjAgMjcxOUwzNjQgMjczMkwzNzQgMjc0M0wzODQgMjc0OEwzOTcgMjc0OUw0MDkgMjc0NUw0MjEgMjczNEw0MjYgMjcyMkw0MjYgMjcwOUw0MTggMjY5M0w0MTEgMjY4N0wzOTkgMjY4MlpNMTE0NSAyNDI2TDExNDQgMjQ5OEwxMTQ5IDI3MzVMMTE1MiAyNzM5TDEyMjMgMjczOUwxMjI1IDI3MzhMMTIyNSAyNzEwTDEyMTkgMjU4OEwxMjE1IDI0NTVMMTIwNSAyNDQ5Wk0xMDAzIDI0MjZMOTU3IDI0NDNMOTM0IDI0NTNMOTMzIDI0NTZMOTIyIDI3MzRMOTIzIDI3MzhMOTI1IDI3MzlMOTk4IDI3MzhMMTAwNCAyNDc2Wk0xMDE4IDI0MjVMMTAxNiAyNDI3TDEwMTEgMjczN0wxMDEzIDI3MzlMMTEzNSAyNzM5TDExMzcgMjczN0wxMTM3IDI2OTNMMTEzMSAyNDI2Wk0xNDEgMjM3OUwxNDIgMjM4NEwxNDggMjM5MUwxNjYgMjQyNkwxNzUgMjQ1M0wxODAgMjQ4OUwxNzkgMjUyMEwxNzUgMjU0M0wxNjkgMjU2MkwxNTkgMjU4NEwxNDAgMjYxMkwxMTQgMjYzOEw5NiAyNjUwTDcyIDI2NjFMNDggMjY2OEwzMyAyNjcwTDQgMjY2OUw4IDI2NzNMMzIgMjY4NEw1OSAyNjkxTDk1IDI2OTFMMTIyIDI2ODRMMTQyIDI2NzVMMTYzIDI2NjFMMTg2IDI2MzhMMjA0IDI2MTFMMjE2IDI1ODRMMjIyIDI1NjFMMjI1IDI1MjZMMjIyIDI0OTZMMjEzIDI0NjRMMTk4IDI0MzRMMTgxIDI0MTFMMTY4IDIzOThaTTExNTEgMjM2NUwxMTUxIDI0MTVMMTIyMCAyNDQ0TDEyMjYgMjQ0NEwxMjI1IDIzOTVMMTIwNiAyMzg2Wk05OTcgMjM2NUw5MjMgMjM5NUw5MjMgMjQ0NEw5OTEgMjQxOEw5OTcgMjQxNFpNMTAwOSAyMzYzTDEwMTAgMjQxM0wxMTM5IDI0MTJMMTEzOCAyMzYyWk01OTUgMjI2M0w1ODQgMjI2OUw1NzQgMjI4M0w1NzQgMjMwNkw1NzggMjMxNEw1OTEgMjMyNUw2MDAgMjMyOEw2MTEgMjMyOEw2MTggMjMyNkw2MjUgMjMyMkw2MzYgMjMwOEw2MzggMjMwMkw2MzggMjI4OEw2MzYgMjI4MUw2MjcgMjI2OUw2MTYgMjI2M1pNMTQ2OSAyMTk0TDE0NDQgMjIyOUwxNDI3IDIyNDVMMTQxMSAyMjU2TDE0MjMgMjI3N0wxNDI2IDIyOTZMMTQyNiAyNDQ2TDE0MjMgMjQ1N0wxNDE2IDI0NjhMMTM4MyAyNDkyTDEzNzIgMjUwNEwxMzU4IDI1MzNMMTM1NCAyNTUzTDEzNTQgMjY2OUwxMzU3IDI2NzVMMTM2NSAyNjgzTDEzNzkgMjY4N0wxNzU2IDI2ODdMMTc2OSAyNjg0TDE3NzkgMjY3NUwxNzgzIDI2NjFMMTc4MiAyNDQyTDE3ODAgMjQ0MUwxNzYwIDI0NDZMMTczMiAyNDU4TDE3MDMgMjQ3OUwxNjg4IDI0OTZMMTY3NSAyNTE4TDE2NjcgMjU0MkwxNjYzIDI1NjJMMTY2MiAyNjAzTDE2NjAgMjYwNUwxNjE4IDI2MDZMMTYwMiAyNjAyTDE1ODMgMjU5MEwxNTcwIDI1NzZMMTU1OCAyNTU0TDE1NTEgMjUyNkwxNTUxIDI1MDVMMTU1NSAyNDg3TDE1NjMgMjQ3MUwxNTc2IDI0NTdMMTU5NCAyNDQ5TDE2MDkgMjQ0OUwxNjIzIDI0NTRMMTYzMSAyNDYwTDE2MzQgMjQ1OUwxNjIyIDI0MzNMMTYwMiAyNDA5TDE2MDIgMjM4MEwxNTk0IDIzNjNMMTU5MiAyMzY0TDE1ODkgMjM3OEwxNTgwIDIzOTRMMTU3MSAyNDA0TDE1NTIgMjQxOUwxNTMxIDI0NDJMMTUxOSAyNDY0TDE1MTMgMjQ4MkwxNTEwIDI0OThMMTUxMCAyNTMxTDE1MTMgMjU0N0wxNTIyIDI1NzNMMTUzMSAyNTkwTDE1NDEgMjYwNEwxNDg4IDI2MDVMMTQ3OSAyNjAwTDE0NzMgMjU5M0wxNDcwIDI1ODVMMTQ2OSAyNTM5Wk0xNzEzIDI1NDdMMTczMyAyNTQ3TDE3NDAgMjU1MUwxNzUwIDI1NjRMMTc1MyAyNTc1TDE3NTAgMjU4OUwxNzQwIDI2MDFMMTczMyAyNjA1TDE3MTMgMjYwNUwxNzAzIDI1OTlMMTY5NSAyNTg4TDE2OTMgMjU4MUwxNjk1IDI1NjVMMTY5OCAyNTU5TDE3MDYgMjU1MVpNMTQwMSAyNTQ3TDE0MjAgMjU0N0wxNDI5IDI1NTJMMTQ0MCAyNTY2TDE0NDEgMjU4M0wxNDM5IDI1ODhMMTQzMCAyNjAwTDE0MjEgMjYwNUwxNDAxIDI2MDVMMTM5NCAyNjAxTDEzODYgMjU5M0wxMzgxIDI1ODBMMTM4MyAyNTY1TDEzODYgMjU1OUwxMzk1IDI1NTBaTTE0MTIgMjA5M0wxNDAxIDIwOTlMMTM5NCAyMTA3TDEzODkgMjEyMEwxMzkwIDIxMzRMMTM5NyAyMTQ3TDE0MDYgMjE1NEwxNDIwIDIxNThMMTQzMiAyMTU3TDE0NDMgMjE1MUwxNDUyIDIxNDBMMTQ1NSAyMTMyTDE0NTUgMjExOEwxNDQ5IDIxMDVMMTQ0MCAyMDk3TDE0MjYgMjA5MlpNMTQxMiAyMDA2TDE0MDIgMjAxMUwxMzkzIDIwMjFMMTM4OSAyMDMxTDEzOTAgMjA1MEwxMzk3IDIwNjFMMTQwOSAyMDY5TDE0MTcgMjA3MUwxNDMyIDIwNzBMMTQ0MyAyMDY0TDE0NTAgMjA1NkwxNDU1IDIwNDNMMTQ1NSAyMDMyTDE0NTAgMjAyMEwxNDM4IDIwMDlMMTQyOCAyMDA1Wk0xMTMzIDE4NzRMMTEzMiAxODg2TDExNDEgMjI4M0wxMTQxIDIzNDdMMTE0OCAyMzUyTDExNjcgMjM1OEwxMjA4IDIzNzZMMTIxMCAyMzc1TDEyMDkgMjMyMkwxMjAwIDIxMzFMMTE5MiAxOTAzTDExNzggMTg5NEwxMTM2IDE4NzRaTTEwMTQgMTg3M0w5NTkgMTkwMEw5NTYgMTkwNEw5NDAgMjI5MUw5NDAgMjMyNUw5MzcgMjM2N0w5MzggMjM3NUwxMDAwIDIzNTJMMTAwNiAyMzQ4TDEwMTYgMTg3NFpNMTAzMCAxODcwTDEwMjggMTg3MUwxMDE4IDIzNDhMMTAyMCAyMzUwTDExMjggMjM1MEwxMTMwIDIzNDdMMTEyMCAxODcyTDExMTggMTg3MFpNMTEzNSAxODM4TDExMzQgMTg0NEwxMTM2IDE4NjJMMTE5NSAxODkxTDExOTkgMTg5MEwxMTk5IDE4NzFMMTE5NyAxODY3Wk0xMDE0IDE4MzlMMTAxMiAxODM4TDk1MSAxODY3TDk0OSAxODcwTDk0OSAxODkwTDk1MyAxODkxTDEwMTIgMTg2MkwxMDE0IDE4NTlaTTEwMjUgMTgzOEwxMDI2IDE4NTdMMTAyOSAxODU5TDExMjEgMTg1OUwxMTIzIDE4NTdMMTEyMyAxODM2TDExMjAgMTgzNEwxMDI4IDE4MzRaTTExMjcgMTU5OUwxMTI2IDE2MTJMMTEzMSAxODIxTDExMzggMTgyN0wxMTg4IDE4NTFMMTE4OSAxODM0TDExODEgMTYyN0wxMTgwIDE2MjVMMTEzMCAxNTk5Wk0xMDIxIDE1OTlMMTAxOCAxNTk5TDk2OSAxNjI0TDk2NyAxNjI3TDk2MSAxODA2TDk1OCAxODUwTDk2MCAxODUxTDEwMTMgMTgyNkwxMDE3IDE4MjFaTTEwMzUgMTU5NEwxMDMzIDE1OTdMMTAzMyAxNjUyTDEwMjggMTgyMUwxMDMwIDE4MjNMMTExOCAxODIzTDExMTkgMTc4M0wxMTE1IDE1OTZMMTExMiAxNTk0Wk0xMTM3IDE1NTBMMTEyNyAxNTgzTDExMjggMTU4NkwxMTgxIDE2MTNMMTE5NyAxNTgyTDExOTYgMTU4MEwxMTUyIDE1NTZaTTEwMTEgMTU0OUw5NTIgMTU4MEw5NTIgMTU4NUw5NjYgMTYxMkw5NzAgMTYxMkwxMDIwIDE1ODZMMTAyMSAxNTgyTDEwMTQgMTU1NFpNMTAyNCAxNTQ3TDEwMzAgMTU3NUwxMDM0IDE1ODNMMTExNSAxNTgzTDExMjUgMTU1MEwxMTI0IDE1NDZaTTY3NyAxNDkyTDY1NyAxNTA0TDY0MCAxNTIwTDYyOSAxNTM1TDYyMCAxNTU0TDYxNCAxNTgwTDYxNCAxNjAyTDYxNiAxNjE1TDYyMyAxNjM2TDYzNCAxNjU1TDY1MSAxNjc0TDY2OSAxNjg3TDY4NSAxNjk1TDcwNiAxNzAxTDcyOSAxNzAyTDc0NiAxNzAwTDc3MCAxNjkyTDc5MiAxNjc4TDgxMCAxNjYwTDgxMSAxNjU3TDc5MiAxNjY2TDc2OSAxNjcyTDc0MCAxNjcyTDcyNSAxNjY5TDcwMiAxNjU5TDY4OSAxNjUwTDY3MyAxNjM0TDY2MCAxNjE0TDY1MSAxNTg4TDY0OSAxNTcyTDY1MCAxNTU1TDY1NCAxNTM3TDY2MCAxNTIyTDY2OSAxNTA3TDY4MiAxNDkxWk0xMDA4IDE0ODVMOTcyIDE1MDRMOTUwIDE1MThMOTUwIDE1NjlMMTAxMCAxNTM1TDEwMTAgMTQ4N1pNMTEzOSAxNDg0TDExMzkgMTUzNUwxMTQ1IDE1NDBMMTE5OCAxNTY5TDExOTkgMTUzNEwxMTk3IDE1MTdaTTEwMjEgMTQ4MkwxMDIyIDE1MzRMMTEyNSAxNTM1TDExMjggMTUzMkwxMTI4IDE0ODNMMTEyNiAxNDgxWk05OTMgMTM1OEw5OTEgMTM3MEw5OTcgMTM3N0w5OTggMTQ3NEwxMDA5IDE0NzBMMTAwOSAxMzk2TDEwMTIgMTM4NEwxMDIyIDEzNzNMMTAyNyAxMzc2TDEwMzQgMTM5MEwxMDM0IDE0NjdMMTA1MCAxNDY4TDEwNTIgMTQ2NkwxMDUyIDEzODZMMTA1NCAxMzc4TDEwNTkgMTM3MEwxMDczIDEzNjBMMTA3NiAxMzYwTDEwODQgMTM2NUwxMDkxIDEzNzJMMTA5NiAxMzgzTDEwOTcgMTQ2N0wxMTEyIDE0NjhMMTExNCAxNDY2TDExMTUgMTM4OUwxMTE2IDEzODRMMTEyMiAxMzc0TDExMjYgMTM3MkwxMTM3IDEzODVMMTEzOSAxMzkzTDExMzkgMTQ2OUwxMTQ2IDE0NzNMMTE1MSAxNDczTDExNTEgMTM3OEwxMTU3IDEzNzBMMTE1NyAxMzYxTDExNDggMTM1MkwxMTI1IDEzMzlMMTEwNSAxMzMzTDEwODYgMTMzMEwxMDYxIDEzMzBMMTA0MiAxMzMzTDEwMjMgMTMzOUwxMDA5IDEzNDZaTTEwMDYgMTMyN0wxMDA2IDEzMzZMMTAyOSAxMzI2TDEwNTAgMTMyMUwxMDkxIDEzMjBMMTExOSAxMzI2TDExNDMgMTMzNkwxMTQwIDEzMTZMMTEzMSAxMjk3TDExMTYgMTI3OUwxMDgwIDEyNTZMMTA3NSAxMjMwTDEwNzIgMTIzMUwxMDY4IDEyNTZMMTAzOSAxMjc0TDEwMjMgMTI4OUwxMDExIDEzMDlaTTEwNzYgMTEzMEwxMDY4IDExMzJMOTI1IDEyMTdMOTIwIDEyMjJMOTExIDE0NDhMODgzIDE0NzNMODgwIDE1NzVMODc3IDE2MjBMODc3IDE2NTVMODQ0IDI1MjhMODQ0IDI1NjdMODQyIDI1ODBMODM3IDI1OTFMODI4IDI2MDBMODE3IDI2MDVMNzk0IDI2MDZMNzc1IDI2MDFMNzY4IDI1OTZMNzYwIDI1ODZMNzU0IDI1NjhMNzU0IDE4OTZMNzU4IDE4NzlMNzY4IDE4NjVMNzY4IDE4NjJMNzU0IDE4NTJMNzM2IDE4MzVMNzI0IDE4MjBMNzEzIDE4MDFMNzEwIDE4MDFMNzEwIDI2NjZMNzE0IDI2NzZMNzIwIDI2ODJMNzI4IDI2ODZMODM1IDI2ODdMODUxIDI2ODVMODYzIDI2NzlMODczIDI2NzBMODc5IDI2NjFMODgyIDI2NTJMODg0IDI2MzhMODg5IDI0NzFMOTAwIDIyMTBMOTAwIDIxNzVMOTA2IDIwNDdMOTI1IDE0OTdMOTU0IDE0NzBMOTU3IDEzNjVMOTYzIDEyNDZMMTA3MiAxMTgxTDEwNzYgMTE4MUwxMTc5IDEyNDJMMTE4NiAxMjQ4TDExOTUgMTQ3MEwxMjIyIDE0OTRMMTI2NCAyNjM4TDEyNjcgMjY1NkwxMjcwIDI2NjNMMTI4NCAyNjc5TDEyOTUgMjY4NUwxMzAzIDI2ODdMMTMwOSAyNjg2TDEzMTAgMjY4M0wxMjkwIDIxNzJMMTI4NyAyMDU3TDEyODQgMjAxMUwxMjg0IDE5NzZMMTI2NyAxNTQxTDEyNjYgMTQ3NUwxMjM3IDE0NDdMMTIyOCAxMjIyTDEyMjMgMTIxN1pNMTA2NyA2NjlMMTA2MSA2NzBMMTA0OSA2NzZMMTAzNyA2ODhMMTAzMCA3MDRMMTAzMCA3MjJMMTAzNiA3MzdMMTA0OCA3NTBMMTA2MCA3NTZMMTA3NyA3NThMMTA5MSA3NTVMMTEwOCA3NDNMMTExNiA3MjlMMTExOCA3MjFMMTExOCA3MDVMMTExMyA2OTFMMTEwMiA2NzhMMTA4NiA2NzBaTTEwNjkgMzkzTDEwNTQgMzk3TDEwNDQgNDAzTDEwMjMgNDI0TDEwMTMgNDM5TDEwMDMgNDU5TDk4NyA1MDJMOTQxIDQ4Mkw5MTggNDc1TDg5NyA0NzJMODY5IDQ3NUw4NTMgNDgzTDg0NCA0OTJMODM1IDUxMEw4MzMgNTI3TDgzNSA1NTFMODQ1IDU4NUw4NjMgNjI1TDg1OSA2MjhMODE4IDY0M0w3OTEgNjU4TDc3OSA2NjdMNzYxIDY4OEw3NTUgNzAzTDc1NCA3MTZMNzYwIDczNkw3NzEgNzUxTDc4MiA3NjFMODEyIDc4MEw4NDAgNzkyTDg2MCA3OThMODYzIDgwMkw4NDQgODQ1TDgzOCA4NjNMODM0IDg4NUw4MzUgOTE0TDg0MiA5MzFMODUyIDk0Mkw4NjQgOTQ5TDg4MSA5NTNMOTE2IDk1MUw5NDggOTQxTDk4NiA5MjNMOTkwIDkyOEw5OTQgOTQzTDEwMDkgOTc5TDEwMjcgMTAwN0wxMDQwIDEwMjBMMTA1NSAxMDI5TDEwNjUgMTAzMkwxMDg1IDEwMzJMMTEwNiAxMDIyTDExMTYgMTAxM0wxMTMxIDk5NEwxMTQzIDk3MkwxMTU0IDk0NUwxMTU5IDkyN0wxMTYyIDkyM0wxMTg4IDkzNkwxMjExIDk0NUwxMjQ1IDk1M0wxMjY3IDk1M0wxMjc4IDk1MUwxMjg5IDk0N0wxMzAyIDkzN0wxMzExIDkyMkwxMzE0IDkxMkwxMzE0IDg3OUwxMzA1IDg0NkwxMjg1IDgwMEwxMzM1IDc4MEwxMzcwIDc1OEwxMzgxIDc0N0wxMzg5IDczNUwxMzk0IDcyMEwxMzk0IDcwNEwxMzg3IDY4NkwxMzgxIDY3OEwxMzY0IDY2MkwxMzM4IDY0NkwxMzE4IDYzN0wxMjkwIDYyOEwxMjg2IDYyNUwxMzA1IDU4MUwxMzEzIDU1NEwxMzE1IDUzOUwxMzE0IDUxM0wxMzA4IDQ5N0wxMjk5IDQ4NkwxMjg3IDQ3OEwxMjcxIDQ3M0wxMjQzIDQ3M0wxMjA4IDQ4MkwxMTYyIDUwMkwxMTQzIDQ1M0wxMTIwIDQxN0wxMTA5IDQwNkwxMDk1IDM5N0wxMDg2IDM5NFpNMTA3MyA4NjZMMTA3OCA4NjdMMTE0NiA5MTVMMTE0MSA5MzRMMTEyOSA5NjRMMTExMSA5OTVMMTA5MiAxMDEyTDEwNzcgMTAxN0wxMDcxIDEwMTdMMTA1NyAxMDEyTDEwMzggOTk1TDEwMTcgOTU4TDEwMDMgOTE5TDEwMDMgOTE0TDEwMzAgODk3Wk0xMDU0IDgyN0wxMDU2IDgyNUwxMDk0IDgyNkwxMDk0IDgyOEwxMDc2IDg0NEwxMDczIDg0NFpNMTEyMiA4MjVMMTE1MiA4MjNMMTE2NCA4MjRMMTE1OSA4NjRMMTE1MyA4OTJMMTE1MCA4OTdMMTE0NiA4OTZMMTA5MSA4NThMMTA4OCA4NTRaTTk4NCA4MjRMOTg5IDgyMkw5OTkgODI0TDEwMjcgODI1TDEwNTggODUxTDEwNjAgODU2TDEwMjAgODg1TDEwMDQgODk1TDk5OCA4OTZMOTkwIDg2NFpNMTI2OCA4MDVMMTI4NSA4MzhMMTI5NyA4NzVMMTI5OSA5MDRMMTI5NyA5MTNMMTI5MSA5MjRMMTI4NSA5MzBMMTI3MyA5MzZMMTI0OSA5MzdMMTIxMiA5MjhMMTE3MCA5MDlMMTE2NiA5MDVMMTE3MyA4NzVMMTE4MiA4MjJMMTE4NiA4MTlMMTIxNCA4MTZaTTg4MSA4MDVMOTMzIDgxNkw5NjMgODE5TDk2NyA4MjJMOTczIDg2MUw5ODMgOTAzTDk3OSA5MDlMOTM5IDkyN0w5MTYgOTM0TDg5OCA5MzdMODgwIDkzN0w4NzAgOTM0TDg1NyA5MjNMODUwIDkwNUw4NTAgODg1TDg1MiA4NzRMODYxIDg0NEw4NzcgODA5Wk0xMTY4IDc4MUwxMTY5IDc4N0wxMTY3IDgwNEwxMTY0IDgwN0wxMTQyIDgwOEwxMTQxIDgwNkwxMTY2IDc4MVpNOTc5IDc4Mkw5ODEgNzgwTDEwMDkgODA3TDEwMDYgODA5TDk4MyA4MDZMOTgxIDgwM1pNMTIxNyA3MjdMMTIzNCA3NDhMMTI1NSA3ODBMMTI1OSA3ODlMMTI1MSA3OTNMMTE4NiA4MDRMMTE4NCA4MDJMMTE4NSA3NjJMMTIxMyA3MjlaTTkzMSA3MjdMOTQwIDczNUw5NjIgNzYxTDk2NiA4MDBMOTY0IDgwNEw5MjcgNzk5TDg5OCA3OTNMODkwIDc4OUw4OTAgNzg2TDg5OCA3NzNaTTExODkgNjkzTDEyMDYgNzExTDEyMDYgNzE0TDExOTAgNzMyTDExODcgNzMwTDExODcgNjk1Wk05NjAgNjkzTDk2MSA3MzFMOTU5IDczM0w5NDMgNzE1TDk0MyA3MTFaTTg3MCA2NDFMODc1IDY0NEw4OTggNjgyTDkyMCA3MTFMOTIwIDcxNUw4OTIgNzUzTDg3NCA3ODNMODcxIDc4NUw4MjkgNzcwTDgwMCA3NTRMNzc5IDczNUw3NzEgNzIxTDc3MCA3MTRMNzcxIDcwNEw3NzQgNjk3TDc4MCA2ODlMNzk3IDY3NEw4MzEgNjU1Wk0xMjc4IDY0MEwxMzE5IDY1NUwxMzUwIDY3MkwxMzY5IDY4OUwxMzc4IDcwN0wxMzc4IDcxN0wxMzc1IDcyNkwxMzY4IDczN0wxMzYwIDc0NUwxMzI4IDc2NkwxMjgyIDc4NEwxMjc2IDc4NEwxMjczIDc4MUwxMjUxIDc0NUwxMjI4IDcxM0wxMjYwIDY2N0wxMjc1IDY0MlpNOTYzIDYyMkw5NjUgNjI0TDk2MiA2NjRMOTM3IDY5NEw5MzEgNjk4TDkxMyA2NzZMODkxIDY0Mkw4OTAgNjM3TDkwNiA2MzFaTTExODcgNjIxTDEyMzkgNjMwTDEyNTUgNjM0TDEyNTkgNjM3TDEyNDMgNjY1TDEyMTcgNjk5TDExODYgNjYzTDExODMgNjI0Wk0xMTQzIDYxOUwxMTY1IDYxOUwxMTY4IDYyMkwxMTcwIDY0MkwxMTY3IDY0NEwxMTQzIDYyMVpNMTAwNyA2MTlMOTg0IDY0M0w5NzkgNjQzTDk4MSA2MjJMOTg0IDYxOVpNMTAzMyA2MTdMMTA1MSA2MTVMMTEwMiA2MTVMMTExNSA2MTdMMTE0NSA2NDRMMTE3MSA2NzJMMTE3MSA3NTNMMTE2MiA3NjRMMTExNSA4MDlMMTAzNSA4MDlMMTAxNiA3OTNMOTc4IDc1M0w5NzggNjcxWk0xMDU0IDU5OEwxMDczIDU4MUwxMDc3IDU4MkwxMDk0IDU5OEwxMDkyIDYwMEwxMDU2IDYwMFpNMTE1MCA1MjlMMTE1MyA1MzNMMTE1NiA1NDVMMTE2NSA2MDFMMTE2MyA2MDNMMTEyMyA2MDFMMTA4OCA1NzFMMTA5MSA1NjdMMTE0NiA1MzBaTTk5OCA1MjlMMTAyNSA1NDRMMTA2MCA1NjlMMTA2MCA1NzJMMTAyNSA2MDFMOTg2IDYwM0w5ODQgNjAxTDk5MCA1NTlaTTEyODYgNDk2TDEyOTIgNTAyTDEyOTcgNTExTDEyOTkgNTIwTDEyOTkgNTQwTDEyOTEgNTczTDEyNzAgNjE5TDEyNjUgNjIxTDEyMTkgNjEwTDExODQgNjA2TDExODAgNTk3TDExNzYgNTY2TDExNjYgNTIyTDExNjcgNTE5TDEyMDIgNTAxTDEyNDMgNDg5TDEyNzEgNDg5Wk04NjQgNDk1TDg3NyA0ODlMOTA2IDQ4OUw5MzkgNDk4TDk3OCA1MTZMOTgyIDUyMEw5ODIgNTI2TDk3MyA1NjNMOTY5IDU5N0w5NjUgNjA2TDkzMiA2MTBMODgwIDYyMUw4NzggNjE5TDg1OSA1NzhMODUyIDU1NEw4NDkgNTM0TDg1MiA1MTBMODU2IDUwM1pNMTA3MCA0MDlMMTA3OCA0MDlMMTA5MSA0MTRMMTExMCA0MzFMMTEyMyA0NTBMMTEzMiA0NjhMMTE0NyA1MDlMMTE0NSA1MTNMMTEwMCA1NDFMMTA3NSA1NjBMMTAyNiA1MjZMMTAwNSA1MTRMMTAwMiA1MTBMMTAxNyA0NjdMMTAzNSA0MzVMMTA1NyA0MTRaTTEyMzEgMTEwTDEyMjkgMTE2TDEyMzAgMTIwTDEzMDMgMTUwTDEzNjAgMTc4TDE0MTMgMjA4TDE0NjUgMjQyTDE1NDUgMzA0TDE1NzQgMzMwTDE2MjMgMzgwTDE2NzEgNDM3TDE3MDEgNDc4TDE3MjkgNTIxTDE3NTggNTcyTDE3ODUgNjI3TDE4MDcgNjgwTDE4MjUgNzMzTDE4NDMgNzk3TDE4NTggODcyTDE4NjcgOTQ0TDE4NzEgMTAyM0wxODcwIDEwODlMMTg2NyAxMTM2TDE4NTggMTIxMEwxODQzIDEyODlMMTgxOSAxMzgwTDE3ODYgMTQ3MUwxNzgzIDE0ODZMMTc4MyAyMzkzTDE3ODUgMjM5NkwxNzkzIDIzOTZMMTc5NCAxNDgzTDE4MjQgMTQwMEwxODUxIDEzMDNMMTg2NiAxMjI4TDE4NzIgMTE4N0wxODgxIDEwODhMMTg4MiAxMDI0TDE4NzggOTQ1TDE4NjYgODU0TDE4NTEgNzg1TDE4MzkgNzQxTDE4MTQgNjY4TDE3OTcgNjI3TDE3NjcgNTY2TDE3MzcgNTEzTDE3MDkgNDcwTDE2NzcgNDI3TDE2MjkgMzcwTDE1OTUgMzM1TDE1NDMgMjg4TDE0OTYgMjUxTDE0NDMgMjE0TDEzODMgMTc4TDEzMzcgMTU0TDEyNjMgMTIxTDEyMzUgMTEwWk05MTYgMTA5TDg0MyAxMzlMNzg4IDE2Nkw3MzMgMTk3TDY4MiAyMzBMNjQ2IDI1Nkw1OTEgMzAxTDU3MCAzMjBMNTA0IDM4OEw0NjYgNDM0TDQyNCA0OTNMMzk0IDU0M0wzNjQgNjAwTDM0MCA2NTVMMzE5IDcxMUwzMDIgNzY4TDI4OSA4MjJMMjc3IDg5MUwyNjggOTgwTDI2NyAxMDY1TDI3MSAxMTM5TDI4MCAxMjEyTDI5OCAxMzA2TDMyMiAxMzkyTDM1NCAxNDgwTDM1NCAyNTU4TDM1NiAyNTYxTDM2MyAyNTYxTDM2NSAyNTU5TDM2NSAxNDc2TDMzMyAxMzkxTDMwOSAxMzA1TDI5MSAxMjE0TDI4MiAxMTQwTDI3OCAxMDY4TDI3OSA5NzdMMjg4IDg5MEwzMDYgNzk2TDMyNCA3MzFMMzQzIDY3N0wzNjYgNjIyTDM5MCA1NzNMNDM4IDQ5Mkw0NzQgNDQyTDUwOSAzOTlMNTQzIDM2Mkw1OTIgMzE1TDYzMSAyODJMNjkxIDIzN0w3NTEgMTk5TDgwMiAxNzFMODUyIDE0N0w5MTkgMTIwTDkxOSAxMTNaTTExNjkgMEwxMTY5IDNMMTE3NyAxNUwxMjExIDQ4TDEyMTggNjFMMTIyMSA3M0wxMjI0IDc2TDEyNjUgOTBMMTMyMiAxMTRMMTQxMSAxNjBMMTQ1NCAxODZMMTUxMSAyMjVMMTU1OCAyNjJMMTYwMSAzMDBMMTY0NyAzNDZMMTY3OSAzODJMMTcxNyA0MzBMMTc0NyA0NzNMMTc4MCA1MjdMMTgxMCA1ODRMMTgzNCA2MzhMMTg1MSA2ODJMMTg2NyA3MzFMMTg4MiA3ODZMMTkwMCA4ODFMMTkwOSA5NjRMMTkxMSAxMDAyTDE5MTEgMTA3MUwxOTA5IDExMTZMMTkwMyAxMTc4TDE4ODUgMTI4N0wxODU4IDEzOTFMMTgzNyAxNDUzTDE4MjQgMTQ4NUwxODI0IDI2NjhMMTgyNyAyNjc1TDE4MzUgMjY4M0wxODUwIDI2ODdMMTkwMSAyNjg3TDE5MjUgMjY2N0wxOTQ2IDI2NjFMMTk1OCAyNjYyTDE5NzIgMjY2N0wxOTgxIDI2NzNMMTk5NCAyNjg2TDIwNzYgMjY4N0wyMTA3IDI2ODJMMjEyOCAyNjcyTDIxNDUgMjY2MUwyMTQ2IDI2NThMMjExOSAyNjU2TDIwOTYgMjY1MEwyMDczIDI2NDBMMjA1NiAyNjI5TDIwMzEgMjYwNUwyMDE2IDI1ODZMMTk5OCAyNTUzTDE5ODYgMjUxNEwxOTgzIDI0OTRMMTk4MyAyNDU1TDE5OTIgMjQxM0wyMDAxIDIzODlMMjAxMCAyMzczTDIwMDkgMjM3MUwxOTkxIDIzODZMMTk3OCAyNDAwTDE5NjYgMjQxN0wxOTUxIDI0NDlMMTk0MyAyNDgwTDE5NDIgMjUyNUwxOTQ1IDI1NDRMMTk1NCAyNTc0TDE5NjkgMjYwNEwxOTY3IDI2MDZMMTkwOCAyNjA1TDE5MDAgMjYwMkwxODkxIDI1OTRMMTg4NSAyNTc5TDE4ODUgMTQ4N0wxOTE2IDEzOTNMMTk0NCAxMjc1TDE5NTkgMTE3NUwxOTY2IDEwNjVMMTk2NSA5NzlMMTk1OSA5MDRMMTk1MyA4NjBMMTk0NCA4MTBMMTkzMiA3NTlMMTkxNyA3MDVMMTkwNCA2NjZMMTg4NCA2MTRMMTg1NCA1NDhMMTgzMCA1MDJMMTgwMyA0NTdMMTc2NSA0MDJMMTcyMiAzNDdMMTY5MCAzMTFMMTYyNSAyNDdMMTU3OSAyMDhMMTUyNiAxNjhMMTQ2MyAxMjdMMTQxMyA5OEwxMzU3IDcwTDEzMDMgNDZMMTIyNCAxNlpNOTgwIDBMOTcxIDFMOTE2IDE5TDgzMSA1Mkw3OTEgNzBMNzExIDExMkw2NTEgMTQ5TDU4NSAxOTZMNTE3IDI1M0w0NjkgMzAwTDQyMSAzNTRMMzc5IDQwOEwzNDYgNDU3TDMwNyA1MjRMMjc0IDU5MkwyNTcgNjMzTDIzNSA2OTVMMjE0IDc2OEwxOTYgODU5TDE4NyA5MzJMMTgzIDk5OEwxODMgMTA4MkwxOTAgMTE4MEwyMDUgMTI3OUwyMTQgMTMyMkwyMzIgMTM5MkwyNjQgMTQ4OEwyNjQgMjY2NkwyNjcgMjY3NUwyNzggMjY4NUwyODkgMjY4N0wzNDcgMjY4N0wzNjggMjY2OEwzODQgMjY2MkwzOTggMjY2MUw0MTMgMjY2NUw0MjIgMjY3MEw0NDEgMjY4N0w0OTYgMjY4Nkw1MDUgMjY4NEw1MTcgMjY3N0w1MjUgMjY2OEw1MzAgMjY1OUw1MzMgMjY2MUw1MzYgMjY2OEw1NDQgMjY3OEw1NjEgMjY4Nkw2MzUgMjY4N0w2NDkgMjY4Mkw2NTYgMjY3NEw2NTkgMjY2Nkw2NjAgMjM3OUw2NTggMjM3OEw2NTUgMjM4MUw2NTIgMjM4OEw2MzYgMjQxMEw2MjEgMjQyNUw2MDAgMjQ0MEw2MTAgMjQ1NEw2MTUgMjQ3MEw2MTYgMjQ4MEw2MTYgMjU4M0w2MTIgMjU5NEw2MDQgMjYwMkw1OTggMjYwNUw1NzIgMjYwNEw1NjIgMjU5N0w1NTYgMjU4M0w1NTYgMjM3OEw1NTMgMjM3OUw1NDIgMjM5OEw1MjYgMjQxN0w0OTYgMjQ0MEw1MDggMjQ1OEw1MTIgMjQ3NUw1MTIgMjU4MEw1MTAgMjU4OUw1MDIgMjYwMEw0OTIgMjYwNUwzNDYgMjYwNUwzMzQgMjU5OEwzMjggMjU5MEwzMjUgMjU3OUwzMjYgMTQ5NUwzMjUgMTQ4NUwzMDMgMTQzMEwyODUgMTM3MkwyNjEgMTI3N0wyNDYgMTE4NEwyNDAgMTEyNUwyMzggMTA4M0wyMzggOTk5TDI0MyA5MjVMMjUyIDg1N0wyNzAgNzcyTDI4MiA3MjlMMzA2IDY1OUwzMjcgNjA5TDM1OCA1NDZMMzg3IDQ5Nkw0MjEgNDQ1TDQ2MCAzOTRMNDkwIDM1OUw1NTEgMjk3TDU3OSAyNzJMNjQ1IDIyMEw2OTQgMTg2TDc1MyAxNTFMODEzIDEyMEw4NjggOTZMOTI2IDc1TDkzMyA1Nkw5MzkgNDZMOTY3IDE5WiIvPjwvc3ZnPg==';
+  function mainPlace(p) { return normAr(p).split(/\s+(?:بالتعاون\s+)?مع\s+|\s+بالتعاون\s+/)[0].replace(/\s+/g, ' ').trim(); }
+  function inCenter(c) { return mainPlace(c.place) === normAr(CENTER); }
+  function centerList() { return courses.filter(inCenter); }
   var ICON = {
     back: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1E3A8A" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>',
     cam: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="4"/></svg>',
@@ -536,14 +542,16 @@
   }
 
   /* ---------- التنقل ---------- */
-  var ORDER = ['home', 'gallery', 'scan', 'review', 'archive', 'stats', 'lecturers', 'lecturer', 'report', 'settings', 'trash', 'edit', 'about'];
+  var ORDER = ['home', 'gallery', 'scan', 'review', 'archive', 'center', 'stats', 'lecturers', 'lecturer', 'report', 'settings', 'trash', 'edit', 'about'];
   var state = { kind: settings.lastKind === 'ws' ? 'ws' : 'course', ktab: 'course', lsort: 'count', lq: '', ltitle: 'الكل', lmin: false, rtype: 'month', screen: 'home', dir: 'fwd', filter: 'الكل', byf: 'all', qf: 'all', q: '', draft: null, editId: null, image: null, year: 'all', month: 'all', sort: 'arch', lecturer: null, compact: !!settings.compact };
   var history = [];
   function go(screen, opts) {
     opts = opts || {};
     if (screen !== 'edit' && state.fixQ && !opts.keepQ) state.fixQ = null;
     if (screen !== 'archive' && state.sel) { state.sel = null; document.body.classList.remove('selmode'); }
-    if (state.screen === 'archive' && screen !== 'archive') resetFind();
+    if (state.screen === 'archive' && screen !== 'archive' && screen !== 'edit') resetFind();
+    if (screen === 'report' && !opts.center) state.rplace = null;
+    if (state.screen === 'report' && screen !== 'report') state.rplace = null;
     var dir = ORDER.indexOf(screen) >= ORDER.indexOf(state.screen) ? 'fwd' : 'back';
     if (!opts.silent) (NAVS.indexOf(screen) !== -1 && NAVS.indexOf(state.screen) !== -1 ? sfx.tab : dir === 'fwd' ? sfx.nav : sfx.back)();
     state.mem = state.mem || {};
@@ -570,12 +578,13 @@
   }
 
   /* ---------- القوالب ---------- */
-  var NAVS = ['home', 'archive', 'stats', 'settings'], lastTab = 'home';
+  var NAVS = ['home', 'archive', 'center', 'stats', 'settings'], lastTab = 'home';
   function navBar(active) {
     var prev = NAVS.indexOf(lastTab), moved = lastTab !== active;
-    var items = [['home', 'الرئيسية', ICON.home], ['archive', 'الأرشيف', ICON.arch], ['stats', 'الإحصائيات', ICON.stats], ['settings', 'الإعدادات', ICON.set]];
+    var items = [['home', 'الرئيسية', ICON.home], ['archive', 'الأرشيف', ICON.arch], ['center', 'دورات مركزنا', ICON.arch], ['stats', 'الإحصائيات', ICON.stats], ['settings', 'الإعدادات', ICON.set]];
     return '<nav class="nav' + (moved ? ' moved' : '') + '" aria-label="التنقل الرئيسي" style="--i:' + (prev < 0 ? NAVS.indexOf(active) : prev) + '"><span class="blob" aria-hidden="true"></span>' + items.map(function (it) {
       var on = active === it[0], was = moved && lastTab === it[0];
+      if (it[0] === 'center') return '<button class="press cen-tab' + (on ? ' on' : '') + (was ? ' was' : '') + '" data-go="center"' + (on ? ' aria-current="page"' : '') + '><span class="ni cen"><img src="' + CEN_LOGO + '" alt=""></span>' + it[1] + '</button>';
       return '<button class="press' + (on ? ' on' : '') + (was ? ' was' : '') + '" data-go="' + it[0] + '"' + (on ? ' aria-current="page"' : '') + '><span class="ni">' + svgNav(it[2]).replace('<svg ', '<svg class="o" ') + '<svg class="f" width="20" height="20" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" aria-hidden="true">' + it[2] + '</svg>' + (on && moved ? '<i class="drop"></i>' : '') + '</span>' + it[1] + '</button>';
     }).join('') + '</nav>';
   }
@@ -873,6 +882,68 @@
     return api;
   }
   var WDAYS = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+  /* عجلة حلقية: تدور ٣٦٠ درجة بلا نهاية (بعد ٣١ يأتي ١)، ونغمة لطيفة عند كل رقم */
+  var CYC_NOTES = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5];
+  function makeCycle(el, items, idx, onChange) {
+    var n = items.length, STEP = 22, R = 115, ROWPX = 44, RN = 9, pos = idx, drag = null, anim = null, lastBase = null;
+    var mod = function (a) { return ((a % n) + n) % n; };
+    el.classList.add('cyc'); el.innerHTML = '';
+    var rows = [];
+    for (var k = -RN; k <= RN; k++) { var rw = document.createElement('div'); rw.className = 'cyr'; el.appendChild(rw); rows.push(rw); }
+    var paint = function () {
+      var base = Math.round(pos);
+      for (var j = 0; j < rows.length; j++) {
+        var a = base + (j - RN), ang = (pos - a) * STEP, c = Math.cos(ang * Math.PI / 180), rw2 = rows[j];
+        rw2.textContent = items[mod(a)];
+        rw2.style.transform = 'rotateX(' + ang.toFixed(2) + 'deg) translateZ(' + R + 'px)';
+        rw2.style.opacity = c > 0 ? Math.pow(c, 1.4).toFixed(3) : '0';
+        rw2.style.fontSize = (15 + 7 * c).toFixed(1) + 'px';
+        rw2.style.color = 'rgba(14,21,48,' + (0.35 + 0.65 * c).toFixed(3) + ')';
+      }
+      if (base !== lastBase) {
+        var first = lastBase === null; lastBase = base;
+        if (!first) { var f = CYC_NOTES[mod(base) % CYC_NOTES.length]; tick(0, 0.02); blip(f, 0, 0.045, 0.11, 'triangle'); blip(f * 2, 0, 0.01, 0.05, 'sine'); onChange(mod(base)); }
+      }
+    };
+    var setPos = function (p) { pos = p; paint(); };
+    var settle = function (target, dur) {
+      if (anim) { cancelAnimationFrame(anim); anim = null; }
+      if (!dur) { setPos(target); return; }
+      var p0 = pos, t0 = performance.now();
+      var step = function (t) { var kk = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - kk, 3); setPos(p0 + (target - p0) * e); anim = kk < 1 ? requestAnimationFrame(step) : null; };
+      anim = requestAnimationFrame(step);
+    };
+    el.addEventListener('pointerdown', function (e) {
+      if (anim) { cancelAnimationFrame(anim); anim = null; }
+      drag = { y: e.clientY, p0: pos, moved: 0, v: 0, lastY: e.clientY, lastT: performance.now() };
+      try { el.setPointerCapture(e.pointerId); } catch (x) {}
+      el.classList.add('active');
+    });
+    el.addEventListener('pointermove', function (e) {
+      if (!drag) return;
+      var dy = e.clientY - drag.y, now = performance.now(), dt = Math.max(1, now - drag.lastT);
+      drag.moved = Math.max(drag.moved, Math.abs(dy)); drag.v = (e.clientY - drag.lastY) / dt; drag.lastY = e.clientY; drag.lastT = now;
+      setPos(drag.p0 - dy / ROWPX);
+    });
+    var end = function (e) {
+      if (!drag) return;
+      var d = drag; drag = null; el.classList.remove('active');
+      if (d.moved < 6) { var rc = el.getBoundingClientRect(), off = (e.clientY - (rc.top + rc.height / 2)) / ROWPX; settle(Math.round(pos) + Math.round(off), 240); return; }
+      var fling = Math.max(-6, Math.min(6, -d.v * 180 / ROWPX));
+      settle(Math.round(pos + fling), 320);
+    };
+    el.addEventListener('pointerup', end);
+    el.addEventListener('pointercancel', end);
+    el.addEventListener('wheel', function (e) { e.preventDefault(); settle(Math.round(pos) + (e.deltaY > 0 ? -1 : 1), 200); }, { passive: false });
+    el.tabIndex = 0;
+    el.addEventListener('keydown', function (e) { if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { settle(Math.round(pos) + (e.key === 'ArrowDown' ? 1 : -1), 200); e.preventDefault(); } });
+    var api = {
+      set: function (i, smooth) { var base = Math.round(pos), d = mod(i) - mod(base); if (d > n / 2) d -= n; if (d < -n / 2) d += n; settle(base + d, smooth ? 320 : 0); },
+      get: function () { return mod(Math.round(pos)); }
+    };
+    paint();
+    return api;
+  }
   function pickDate(k, title) {
     var cur = parseDate(document.getElementById('f-' + k).value) || (function () { var t = new Date(); return { y: t.getFullYear(), m: t.getMonth() + 1, d: t.getDate() }; })();
     var Y0 = Math.min(cur.y, new Date().getFullYear()) - 6, YS = []; for (var y = Y0; y <= Y0 + 14; y++) YS.push(y);
@@ -885,11 +956,10 @@
       if (k === 'date') fillCrop(sh, 'd');
       var dim = function () { return new Date(sel.y, sel.m, 0).getDate(); };
       var sub = function () { if (sel.d > dim()) { sel.d = dim(); wd.set(sel.d - 1, true); } var w = new Date(sel.y, sel.m - 1, sel.d).getDay(); sh.querySelector('#pk-sub').textContent = WDAYS[w] + ' ' + sel.y + '/' + sel.m + '/' + sel.d; };
-      var wd = makeWheel(sh.querySelector('#wd'), DS, sel.d - 1, function (i) { sel.d = i + 1; sub(); });
-      makeWheel(sh.querySelector('#wm'), MS, sel.m - 1, function (i) { sel.m = i + 1; sub(); });
-      var wy = makeWheel(sh.querySelector('#wy'), YS, Math.max(0, YS.indexOf(sel.y)), function (i) { sel.y = YS[i]; sub(); });
-      var wmApi = null;
-      sh.querySelector('.today').onclick = function () { var t = new Date(); sel = { y: t.getFullYear(), m: t.getMonth() + 1, d: t.getDate() }; wy.set(YS.indexOf(sel.y), true); makeWheel(sh.querySelector('#wm'), MS, sel.m - 1, function (i) { sel.m = i + 1; sub(); }); wd.set(sel.d - 1, true); sub(); };
+      var wd = makeCycle(sh.querySelector('#wd'), DS, sel.d - 1, function (i) { sel.d = i + 1; sub(); });
+      var wm = makeCycle(sh.querySelector('#wm'), MS, sel.m - 1, function (i) { sel.m = i + 1; sub(); });
+      var wy = makeCycle(sh.querySelector('#wy'), YS, Math.max(0, YS.indexOf(sel.y)), function (i) { sel.y = YS[i]; sub(); });
+      sh.querySelector('.today').onclick = function () { var t = new Date(); sel = { y: t.getFullYear(), m: t.getMonth() + 1, d: t.getDate() }; wy.set(Math.max(0, YS.indexOf(sel.y)), true); wm.set(sel.m - 1, true); wd.set(sel.d - 1, true); sub(); };
       sh.querySelector('.okb').onclick = function () { setField(k, sel.y + '/' + sel.m + '/' + sel.d); sfx.ok(); close(); };
       sub();
     });
@@ -979,6 +1049,17 @@
     return state.sort === 'old' ? (ka || 99999999) - (kb || 99999999) : kb - ka;
   }
   function inScope() { return courses.filter(function (c) { return inPeriod(c, state.year, state.month); }); }
+  /* مطابقة البحث: المكان يُقرأ من المكان الرئيسي فقط، فلا تطابق «كلية الصيدلة بالتعاون مع مركز التعليم المستمر» */
+  function matchCourse(c, q, qf) {
+    var nq = normAr(q), has = function (v) { return normAr(String(v || '')).indexOf(nq) !== -1; };
+    var place = function () { return mainPlace(c.place).indexOf(nq) !== -1; };
+    if (qf === 'place') return place();
+    if (qf === 'name') return has(c.name);
+    if (qf === 'num') return String(c.num || '').indexOf(q) !== -1;
+    if (qf === 'lect') return has((c.lect || []).join(' '));
+    if (qf === 'parts') return !!pMatch(c, q);
+    return has(c.name) || String(c.num || '').indexOf(q) !== -1 || place() || has((c.lect || []).join(' ')) || !!pMatch(c, q);
+  }
   function filtered() {
     var f = state.filter, q = digits(state.q.trim());
     return inScope().sort(sorter).filter(function (c) {
@@ -990,13 +1071,7 @@
       else if (f !== 'الكل' && c.cat !== f && c.fee !== f) return false;
       if (state.byf !== 'all' && (c.by || '') !== (state.byf === 'none' ? '' : state.byf)) return false;
       if (!q) return true;
-      var nq = normAr(q), has = function (v) { return normAr(String(v || '')).indexOf(nq) !== -1; };
-      if (state.qf === 'place') return has(c.place);
-      if (state.qf === 'name') return has(c.name);
-      if (state.qf === 'num') return String(c.num || '').indexOf(q) !== -1;
-      if (state.qf === 'lect') return has((c.lect || []).join(' '));
-      if (state.qf === 'parts') return !!pMatch(c, q);
-      return [c.name, c.num, c.place, (c.lect || []).join(' ')].join(' ').indexOf(q) !== -1 || has(c.place) || has(c.name) || !!pMatch(c, q);
+      return matchCourse(c, q, state.qf);
     });
   }
   var QF = [['all', 'الكل'], ['name', 'اسم الدورة'], ['num', 'العدد'], ['place', 'مكان الإقامة'], ['lect', 'المحاضر'], ['parts', 'المشارك']];
@@ -1017,6 +1092,16 @@
       fsummary(['', state.filter !== 'الكل' ? state.filter : '', state.byf !== 'all' ? (state.byf === 'none' ? 'بلا محرر' : 'حرّره: ' + state.byf) : '', state.qf !== 'all' ? 'البحث في: ' + qfLabel() : '', state.year !== 'all' ? String(state.year) : '', state.month !== 'all' ? MONTHS[state.month] : '']) + '</header>' +
       (function () { var n = courses.filter(function (c) { return missing(c).length; }).length; return n && state.filter !== 'ناقصة' ? '<button class="warn-bar press" data-filter="ناقصة">⚠ ' + n + ' ' + (n === 1 ? 'دورة بياناتها ناقصة' : 'دورات بياناتها ناقصة') + ' — اضغط لعرضها</button>' : ''; })() +
       '<div class="list" id="list">' + listHTML(list) + '</div></div>';
+  }
+  /* شاشة دورات مركزنا: نفس السجلات المعروضة في الأرشيف، مصفّاة على مكان الإقامة الرئيسي */
+  function vCenter() {
+    var list = centerList().sort(sorter), nC = list.filter(function (c) { return !isWS(c); }).length, nW = list.length - nC;
+    return '<div class="screen">' +
+      '<header class="band" style="display:flex;flex-direction:column;gap:12px"><div class="band-row"><div><h1>دورات مركزنا</h1><div class="sub">' + esc(CENTER) + ' · ' + nC + ' دورة · ' + nW + ' ورشة</div></div>' +
+      '<img class="cen-h" src="' + CEN_LOGO + '" alt="" width="52" height="52"></div></header>' +
+      '<div class="cen-tools"><button class="btn-main press" data-act="center-report">تقرير دورات المركز</button></div>' +
+      (list.length ? '<div class="list" id="list">' + listHTML(list) + '</div>' : '<div class="cen-empty"><b>لا توجد دورات في مركز التعليم المستمر بعد</b><small>أي كتاب تحفظه بمكان الإقامة «' + esc(CENTER) + '» يظهر هنا تلقائياً</small></div>') +
+      '</div>';
   }
   function selBar() {
     if (!state.sel) return '';
@@ -1054,7 +1139,7 @@
   function emptyHTML() {
     if (!courses.length) return '<div class="empty">الأرشيف فارغ حالياً</div>';
     var q = state.q.trim(), fl = state.filter !== 'الكل' || state.byf !== 'all' || state.year !== 'all' || state.month !== 'all', other = state.ktab === 'course' ? 'ws' : 'course';
-    var inOther = q ? courses.filter(function (c) { return (other === 'ws') === isWS(c); }).filter(function (c) { return normAr(JSON.stringify([c.name, c.num, c.place, c.lect])).indexOf(normAr(q)) !== -1; }).length : 0;
+    var inOther = q ? courses.filter(function (c) { return (other === 'ws') === isWS(c); }).filter(function (c) { return matchCourse(c, digits(q), 'all'); }).length : 0;
     var near = null; if (q && q.length > 2) { var bs = 0; courses.forEach(function (c) { var sc = Math.max(nameSim(c.name, q), normAr(c.name).indexOf(normAr(q).slice(0, 4)) !== -1 ? 0.3 : 0); if (sc > bs && sc >= 0.3) { bs = sc; near = c; } }); }
     var B = [];
     if (q && state.qf !== 'all') B.push('<button class="press" data-qf="all">البحث في كل الحقول</button>');
@@ -1253,7 +1338,7 @@
     var ys = years(), y = state.year === 'all' ? (ys[0] || new Date().getFullYear()) : state.year;
     if (state.rtype !== 'year') state.rtype = 'month';
     var sc = state.rscope || 'all';
-    return '<div class="screen no-nav">' + subHeader('التقرير الرسمي', 'على ورقة المركز · معاينة ثم حفظ PDF أو Excel') +
+    return '<div class="screen no-nav">' + subHeader(state.rplace === 'center' ? 'تقرير دورات المركز' : 'التقرير الرسمي', state.rplace === 'center' ? 'دورات مركز التعليم المستمر فقط · معاينة ثم حفظ PDF' : 'على ورقة المركز · معاينة ثم حفظ PDF أو Excel') +
       '<div style="margin-top:-36px;padding:0 16px 20px;display:flex;flex-direction:column;gap:12px">' +
       '<div class="panel"><h2>محتوى التقرير</h2><div class="seg three rscope" role="group" aria-label="محتوى التقرير">' +
       [['all', 'دورات + ورش'], ['course', 'دورات فقط'], ['ws', 'ورش فقط']].map(function (o) { return '<button class="press' + (sc === o[0] ? ' on' : '') + '" data-rscope="' + o[0] + '">' + o[1] + '</button>'; }).join('') + '</div>' +
@@ -1265,7 +1350,7 @@
       '<p class="note">' + (sc === 'all' ? 'تقرير واحد فيه قسم للدورات وقسم للورش، مع مجموع كل قسم والمجموع العام.' : sc === 'course' ? 'تقرير بالدورات التدريبية فقط.' : 'تقرير بورش العمل فقط.') + ' يُنشأ على ورقة المركز الرسمية مع ملخص بالأرقام والتوقيعات، ثم يُحفظ PDF أو Excel بعد المعاينة.</p></div></div></div>';
   }
   /* ================= واجهة الحاسوب ================= */
-  var APPVER = 'الإصدار 8.2';
+  var APPVER = 'الإصدار 8.3';
   function isDesk() { return document.body.classList.contains('desk'); }
   var DI = {
     home: '<path d="M3 11l9-7 9 7v9H3z"/>', arch: '<rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v11h14V9M10 13h4"/>',
@@ -1288,6 +1373,7 @@
       it(s === 'home', 'data-go="home"', 'home', 'لوحة التحكم') +
       it(ar && state.ktab !== 'ws', 'data-go="archive" data-ktab="course"', 'arch', 'أرشيف الدورات', nC) +
       it(ar && state.ktab === 'ws', 'data-go="archive" data-ktab="ws"', 'ws', 'أرشيف الورش', nW) +
+      it(s === 'center', 'data-go="center"', 'arch', 'دورات مركزنا', centerList().length) +
       it(s === 'stats' || s === 'report', 'data-go="stats"', 'stats', 'الإحصائيات والتقارير') +
       it(s === 'lecturers' || s === 'lecturer', 'data-go="lecturers"', 'lec', 'المحاضرون', lecturers().length) +
       it(s === 'gallery', 'data-gal="' + (state.gkind || 'course') + '"', 'gal', 'صور الكتب') +
@@ -1346,6 +1432,7 @@
     else if (s === 'review') html = vReview(true);
     else if (s === 'edit') html = vReview(false);
     else if (s === 'archive') html = vArchive();
+    else if (s === 'center') html = vCenter();
     else if (s === 'stats') html = vStats();
     else if (s === 'lecturers') html = vLecturers();
     else if (s === 'lecturer') html = vLecturer();
@@ -1354,8 +1441,8 @@
     else if (s === 'trash') html = vTrash();
     else if (s === 'about') html = vAbout();
     else html = vSettings();
-    var tab = ['home', 'archive', 'lecturers', 'stats', 'settings'].indexOf(s) !== -1, ns = s === 'lecturers' ? 'stats' : s;
-    var TT = { home: 'وثيق', archive: 'الأرشيف', stats: 'الإحصائيات', lecturers: 'المحاضرون', settings: 'الإعدادات' };
+    var tab = ['home', 'archive', 'center', 'lecturers', 'stats', 'settings'].indexOf(s) !== -1, ns = s === 'lecturers' ? 'stats' : s;
+    var TT = { home: 'وثيق', archive: 'الأرشيف', center: 'دورات مركزنا', stats: 'الإحصائيات', lecturers: 'المحاضرون', settings: 'الإعدادات' };
     if (dk && s !== 'review' && s !== 'edit') html = deskTop(s) + html;
     document.body.className = document.body.className.replace(/\b(dk|scr)-\S+/g, '').trim(); if (dk) document.body.classList.add('dk-' + s); document.body.classList.add('scr-' + s);
     app.innerHTML = (s === 'scan' ? '' : floaters()) + (dk ? deskSide(s) : '') + '<div class="view ' + state.dir + (state.enter ? ' enter' : '') + '">' + html + '</div>' + (tab ? navBar(ns) +
@@ -2771,6 +2858,7 @@
       case 'pin-change': pinAsk('أدخل الرمز الحالي', function (ok) { if (ok) pinSetup(); }); break;
       case 'pin-off': pinAsk('أدخل الرمز الحالي لإيقاف القفل', function (ok) { if (ok) { delete settings.pinHash; saveSettings(); toast('تم إيقاف القفل'); render(); } }); break;
       case 'make-report': makeReport(); break;
+      case 'center-report': state.rplace = 'center'; state.rtype = state.rtype || 'month'; go('report', { center: true }); break;
       case 'save-settings':
         var gu = document.getElementById('s-gsurl'), gk = document.getElementById('s-gskey');
         if (gu) settings.gsUrl = gu.value.trim(); if (gk) settings.gsKey = gk.value.trim();
@@ -2917,6 +3005,7 @@
     if (!window.jspdf || !window.html2canvas) { toast('مكتبة التقارير غير متوفرة في هذه النسخة'); return; }
     var y = +document.getElementById('r-y').value, pEl = document.getElementById('r-p'), t = state.rtype === 'year' ? 'year' : 'month', pv = t === 'month' && pEl ? +pEl.value : 0, sc = state.rscope || 'all';
     var list = courses.filter(function (c) {
+      if (state.rplace === 'center' && !inCenter(c)) return false;
       if (sc === 'course' && isWS(c)) return false;
       if (sc === 'ws' && !isWS(c)) return false;
       var d = cDate(c); if (!d || d.y !== y) return false;
@@ -2941,10 +3030,9 @@
       list.forEach(function (c) { items.push({ c: c }); });
       items.push({ tot: 'المجموع', s: R.tot, n: list.length });
     }
-    var pages = [], first = 9, per = 15;
-    pages.push(items.slice(0, first));
-    for (var i = first; i < items.length; i += per) pages.push(items.slice(i, i + per));
-    if (pages.length > 1 && pages[pages.length - 1].length === 1 && pages[pages.length - 1][0].tot) pages[pages.length - 2].push(pages.pop()[0]);
+    var pages = [[]], per = 15;
+    for (var i = 0; i < items.length; i += per) pages.push(items.slice(i, i + per));
+    if (pages.length > 2 && pages[pages.length - 1].length === 1 && pages[pages.length - 1][0].tot) pages[pages.length - 2].push(pages.pop()[0]);
     var stage = document.createElement('div'); stage.className = 'rstage'; document.body.appendChild(stage);
     var n0 = 0, T = R.tot;
     var boxes = (sc === 'all' ? [['الدورات', T.c], ['الورش', T.w]] : [[sc === 'ws' ? 'الورش' : 'الدورات', list.length]]).concat([['المشاركون', T.att], ['ذكور', T.m], ['إناث', T.f], ['المحاضرون', T.lec]]);
@@ -2952,8 +3040,8 @@
     stage.innerHTML = pages.map(function (rows, pi) {
       var summary = pi === 0 ? '<h1>' + R.title + '</h1><h2>' + esc(label) + '</h2>' +
         '<div class="rsum n' + boxes.length + '">' + boxes.map(function (k) { return '<div><small>' + k[0] + '</small><b>' + k[1] + '</b></div>'; }).join('') + '</div>' +
-        '<p class="rcat">التصنيف: ' + esc(R.catLine) + ' &nbsp;·&nbsp; مجانية: ' + T.free + ' · غير مجانية: ' + T.paid + '</p>' : '';
-      var table = '<table><thead><tr>' + R.head.map(function (h) { return '<th>' + h + '</th>'; }).join('') + '</tr></thead><tbody>' +
+        '<p class="rcat">التصنيف: ' + esc(R.catLine) + ' &nbsp;·&nbsp; مجانية: ' + T.free + ' · غير مجانية: ' + T.paid + '</p>' + reportCharts(list, T, sc) : '';
+      var table = !rows.length ? '' : '<table><thead><tr>' + R.head.map(function (h) { return '<th>' + h + '</th>'; }).join('') + '</tr></thead><tbody>' +
         rows.map(function (it) {
           if (it.sec) return '<tr class="sec"><td colspan="11">' + esc(it.sec) + '</td></tr>';
           if (it.sub) return sumRow('sub', it.sub, it.s);
@@ -2975,14 +3063,34 @@
       }, Promise.resolve()).then(function () { return shots; });
     }).then(function (shots) { stage.remove(); previewReport(shots, R); }, function () { stage.remove(); sfx.err(); toast('تعذّر إنشاء التقرير'); });
   }
+  /* مخططات النسب في التقرير: أشرطة مقسّمة وقوائم نسبية بمكوّنات CSS لتظهر كما هي في ملف PDF */
+  /* إحصائيات التقرير بنفس نمط تبويب الإحصائيات: لوحات بإطار كحلي وذهبي، جدول الذكور والإناث، وأشرطة لكل تصنيف */
+  function reportCharts(list, T, sc) {
+    var pct = function (v, t) { return t ? Math.round(v / t * 100) : 0; };
+    var panel = function (title, body, wide) { return '<div class="rpx' + (wide ? ' wide' : '') + '"><div class="rpx-in"><h3><i></i>' + esc(title) + '</h3>' + body + '</div></div>'; };
+    var gsum = function (L) { return L.reduce(function (a, c) { var x = gCount(c); a.m += x.m; a.f += x.f; a.att += num(c.att); return a; }, { m: 0, f: 0, att: 0 }); };
+    var row = function (lbl, L, tot) { var g = gsum(L); return '<tr' + (tot ? ' class="t"' : '') + '><td>' + lbl + '</td><td>' + L.length + '</td><td>' + g.att + '</td><td class="m">' + g.m + '</td><td class="f">' + g.f + '</td></tr>'; };
+    var C = list.filter(function (c) { return !isWS(c); }), W = list.filter(isWS), gT = T.m + T.f;
+    var tbl = '<table class="rpx-t"><tr><th></th><th>العدد</th><th>المشاركون</th><th>♂ ذكور</th><th>♀ إناث</th></tr>' +
+      (sc !== 'ws' ? row('الدورات', C) : '') + (sc !== 'course' ? row('الورش', W) : '') + row('المجموع', list, 1) + '</table>' +
+      (gT ? '<div class="rpx-g"><i style="width:' + pct(T.m, gT) + '%"></i></div><p class="rpx-n">' + pct(T.m, gT) + '٪ ذكور · ' + pct(T.f, gT) + '٪ إناث — من ' + gT + ' مشاركاً حُدد جنسهم</p>' : '<p class="rpx-n">لم يُسجّل عدد الذكور والإناث بعد</p>');
+    var bars = function (pairs) {
+      var max = Math.max.apply(null, [1].concat(pairs.map(function (p) { return p[1]; }))), tot = pairs.reduce(function (a, p) { return a + p[1]; }, 0);
+      return pairs.length ? pairs.map(function (p) { return '<div class="rpx-b"><span>' + esc(p[0]) + '</span><span class="tr"><i style="width:' + Math.max(4, Math.round(p[1] / max * 100)) + '%"></i></span><b>' + p[1] + '</b><em>' + pct(p[1], tot) + '٪</em></div>'; }).join('') : '<p class="rpx-n">لا توجد بيانات</p>';
+    };
+    var cnt = function (k, v) { return list.filter(function (c) { return (c[k] || '') === v; }).length; };
+    return '<div class="rpxs">' + panel(sc === 'ws' ? 'الورش — ذكور وإناث' : sc === 'course' ? 'الدورات — ذكور وإناث' : 'الدورات والورش — ذكور وإناث', tbl, 1) +
+      panel('حسب التصنيف', bars(CATS.map(function (k) { return [k, cnt('cat', k)]; }).filter(function (p) { return p[1]; }))) +
+      panel('حسب نوع الدورة', bars([['مجانية', cnt('fee', 'مجانية')], ['غير مجانية', cnt('fee', 'غير مجانية')], ['غير محدد', cnt('fee', '')]].filter(function (p) { return p[1]; }))) + '</div>';
+  }
   function reportData(list, label, y, pv, sc) {
     var sum = function (L) { var t = { c: 0, w: 0, att: 0, m: 0, f: 0, lec: 0, free: 0, paid: 0 }; L.forEach(function (c) { var g = gCount(c); if (isWS(c)) t.w++; else t.c++; t.att += num(c.att); t.m += g.m; t.f += g.f; t.lec += lectCount(c); if (c.fee === 'مجانية') t.free++; if (c.fee === 'غير مجانية') t.paid++; }); return t; };
     var tot = sum(list);
     var d = new Date();
     return {
       list: list, label: label, tot: tot, sum: sum, scope: sc || 'all',
-      title: sc === 'course' ? 'تقرير الدورات التدريبية' : sc === 'ws' ? 'تقرير ورش العمل' : 'تقرير الدورات والورش التدريبية',
-      file: 'wathiq-' + (sc === 'course' ? 'courses' : sc === 'ws' ? 'workshops' : 'report') + '-' + y + (pv ? '-' + pv : ''),
+      title: state.rplace === 'center' ? 'تقرير دورات مركز التعليم المستمر' : sc === 'course' ? 'تقرير الدورات التدريبية' : sc === 'ws' ? 'تقرير ورش العمل' : 'تقرير الدورات والورش التدريبية',
+      file: 'wathiq-' + (state.rplace === 'center' ? 'center-' : '') + (sc === 'course' ? 'courses' : sc === 'ws' ? 'workshops' : 'report') + '-' + y + (pv ? '-' + pv : ''),
       today: d.getFullYear() + '/' + (d.getMonth() + 1) + '/' + d.getDate(),
       catLine: CATS.map(function (k) { var n = list.filter(function (c) { return c.cat === k; }).length; return n ? k + ': ' + n : ''; }).filter(Boolean).join(' · ') || '—',
       head: ['ت', 'الاسم', 'النشاط', 'التاريخ', 'المحاضرون', 'الحضور', 'ذكور', 'إناث', 'التصنيف', 'النوع', 'المحرر'],
