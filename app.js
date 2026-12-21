@@ -524,7 +524,7 @@
   function pMatch(c, q) { if (!q) return ''; var nq = normAr(q); var p = (c.parts || []).find(function (x) { return normAr(x.n).indexOf(nq) !== -1; }); return p ? p.n : ''; }
   /* تفتيح لون: يمزج اللون مع الأبيض */
   function lighten(hex, k) { var n = parseInt(String(hex).slice(1), 16), r = n >> 16, g = (n >> 8) & 255, b = n & 255; var f = function (v) { return Math.round(v + (255 - v) * k); }; return 'rgb(' + f(r) + ',' + f(g) + ',' + f(b) + ')'; }
-  function courseCard(c, q) {
+  function courseCard(c, q, dn) {
     var t = TONES[c.cat] || TONES['علمي'], pm = pMatch(c, q);
     return '<button class="course slim press' + (state.justId === c.id ? ' just' : '') + '" data-edit="' + esc(c.id) + '" style="--tone:' + t[2] + ';--cbg:' + lighten(t[1], 0.72) + ';--ctag:' + lighten(t[1], 0.45) + '">' +
       '<span class="strip hd2" style="--tb:' + t[1] + ';color:' + t[2] + '"><span class="hdn"><span class="name">' + esc(c.name || 'دورة بدون اسم') + '</span>' +
@@ -533,7 +533,7 @@
       '<span class="body">' +
       (c.by ? '<span class="byline">' + edIcon(c.by, 16) + 'حُرِّر بواسطة ' + esc(edFull(c.by)) + '</span>' : '') +
       (missing(c).length ? '<span class="miss">ناقصة: ' + esc(missing(c).join('، ')) + '</span>' : '') +
-      (pm ? '<span class="pmatch">من المشاركين: ' + esc(pm) + '</span>' : '') + '</span><span class="wmk" aria-hidden="true">' + (catIcon(c.cat, 92) || kIcon(isWS(c) ? 'ws' : 'course', 92)) + '</span></button>';
+      (pm ? '<span class="pmatch">من المشاركين: ' + esc(pm) + '</span>' : '') + '</span><span class="wmk" aria-hidden="true">' + (catIcon(c.cat, 92) || kIcon(isWS(c) ? 'ws' : 'course', 92)) + '</span>' + (dn ? '<span class="dnum" title="ترتيب الأرشفة في يومه" aria-label="رقم الأرشفة في اليوم ' + dn + '">' + dn + '</span>' : '') + '</button>';
   }
   function courseRow(c, q) {
     var t = TONES[c.cat] || TONES['علمي'], pm = pMatch(c, q);
@@ -877,13 +877,24 @@
       (function () { var n = courses.filter(function (c) { return missing(c).length; }).length; return n && state.filter !== 'ناقصة' ? '<button class="warn-bar press" data-filter="ناقصة">⚠ ' + n + ' ' + (n === 1 ? 'دورة بياناتها ناقصة' : 'دورات بياناتها ناقصة') + ' — اضغط لعرضها</button>' : ''; })() +
       '<div class="list" id="list">' + listHTML(list) + '</div></div>';
   }
+  /* ترقيم الأرشفة اليومية: يبدأ من 1 في كل يوم، حسب وقت الأرشفة، ولكلٍّ من الدورات والورش ترقيمه */
+  var WDAYS = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+  function dayKey(at) { var d = new Date(at); return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); }
+  function dayNums() {
+    var g = {}, out = {};
+    courses.forEach(function (c) { var at = archAt(c); if (!at) return; var k = (isWS(c) ? 'w' : 'c') + dayKey(at); (g[k] = g[k] || []).push(c); });
+    Object.keys(g).forEach(function (k) { g[k].sort(function (a, b) { return archAt(a) - archAt(b); }).forEach(function (c, i) { out[c.id] = i + 1; }); });
+    return out;
+  }
+  function booksWord(n) { return n === 1 ? 'كتاب واحد' : n === 2 ? 'كتابان' : n <= 10 ? n + ' كتب' : n + ' كتاباً'; }
   function listHTML(list) {
-    var q = digits(state.q.trim()), lastK = null, byMonth = state.sort === 'new' || state.sort === 'old' || state.sort === 'arch', byArch = state.sort === 'arch';
+    var q = digits(state.q.trim()), lastK = null, lastD = null, byMonth = state.sort === 'new' || state.sort === 'old' || state.sort === 'arch', byArch = state.sort === 'arch', dn = byArch ? dayNums() : {};
     var mk = function (x) { if (byArch) { var at = archAt(x); if (!at) return 0; var dd = new Date(at); return dd.getFullYear() * 100 + dd.getMonth() + 1; } var dx = cDate(x); return dx ? dx.y * 100 + dx.m : 0; };
     var items = list.map(function (c) {
       var h = '';
       if (byMonth) { var k = mk(c); if (k !== lastK) { lastK = k; var n = list.filter(function (x) { return mk(x) === k; }).length; h = '<div class="mhead"><span>' + (k ? (byArch ? 'أُرشفت في ' : '') + MONTHS[k % 100] + ' ' + Math.floor(k / 100) : (byArch ? 'تاريخ الأرشفة غير معروف' : 'بدون تاريخ')) + '</span><i>' + n + '</i></div>'; } }
-      return h + courseCard(c, q);
+      if (byArch) { var at = archAt(c), dk = at ? dayKey(at) : 0; if (dk && dk !== lastD) { lastD = dk; var dd = new Date(at), dc = list.filter(function (x) { var a2 = archAt(x); return a2 && dayKey(a2) === dk; }).length; h += '<div class="dhead"><span>' + WDAYS[dd.getDay()] + ' ' + dd.getDate() + ' ' + MONTHS[dd.getMonth() + 1] + '</span><i>' + booksWord(dc) + '</i></div>'; } }
+      return h + courseCard(c, q, dn[c.id]);
     }).join('');
     return (list.length ? '<div class="cards">' + items + '</div>' : '<div class="empty">' + (courses.length ? 'لا توجد دورات مطابقة' : 'الأرشيف فارغ حالياً') + '</div>') +
       (courses.length ? '<button class="export press" data-act="export">' + ICON.xl + 'تصدير الأرشيف إلى Excel</button>' : '');
@@ -1073,7 +1084,7 @@
       '<p class="note">' + (sc === 'all' ? 'تقرير واحد فيه قسم للدورات وقسم للورش، مع مجموع كل قسم والمجموع العام.' : sc === 'course' ? 'تقرير بالدورات التدريبية فقط.' : 'تقرير بورش العمل فقط.') + ' يُنشأ على ورقة المركز الرسمية مع ملخص بالأرقام والتوقيعات، ثم يُحفظ PDF أو Excel بعد المعاينة.</p></div></div></div>';
   }
   /* ================= واجهة الحاسوب ================= */
-  var APPVER = 'الإصدار 7.9';
+  var APPVER = 'الإصدار 8.0';
   function isDesk() { return document.body.classList.contains('desk'); }
   var DI = {
     home: '<path d="M3 11l9-7 9 7v9H3z"/>', arch: '<rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v11h14V9M10 13h4"/>',
@@ -2847,13 +2858,22 @@
   /* ---------- الإيماءات: ضغطة مطوّلة وسحب البطاقة والسحب للتحديث ---------- */
   var suppressClick = false, pulling = false;
   (function () {
-    var lp = null, card = null, sx = 0, sy = 0, dx = 0, mode = '', fired = false;
+    var lp = null, card = null, sx = 0, sy = 0, dx = 0, mode = '', fired = false, swbg = null;
+    /* طبقة خلف البطاقة تنكشف عند السحب: السلة يميناً وصورة الكتاب يساراً */
+    function makeBg(c) {
+      var par = c.parentNode; if (getComputedStyle(par).position === 'static') par.style.position = 'relative';
+      var b = document.createElement('div'); b.className = 'swbg' + (c.classList.contains('crow') ? ' row' : '');
+      b.style.top = c.offsetTop + 'px'; b.style.left = c.offsetLeft + 'px'; b.style.width = c.offsetWidth + 'px'; b.style.height = c.offsetHeight + 'px';
+      b.innerHTML = '<span class="si-trash">' + MI.trash + '<small>السلة</small></span><span class="si-img"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/></svg><small>صورة الكتاب</small></span>';
+      par.insertBefore(b, c); c.style.zIndex = '2'; return b;
+    }
     var ptr = null, py = 0, pd = 0;
     function endCard() {
       if (!card) return;
-      var c = card, id = c.dataset.edit; card = null; clearTimeout(lp);
+      var c = card, id = c.dataset.edit, bg = swbg; card = null; swbg = null; clearTimeout(lp);
       c.style.transition = 'transform .25s ease'; c.style.transform = ''; c.classList.remove('sw-l', 'sw-r');
-      setTimeout(function () { c.style.transition = ''; }, 260);
+      if (bg) bg.classList.remove('l', 'r', 'go');
+      setTimeout(function () { c.style.transition = ''; c.style.zIndex = ''; if (bg) bg.remove(); }, 260);
       if (mode === 'swipe') {
         suppressClick = true; setTimeout(function () { suppressClick = false; }, 400);
         if (dx < -90) askTrash(id); else if (dx > 90) viewImage(id);
@@ -2877,6 +2897,8 @@
           dx = Math.max(-140, Math.min(140, mx)); card.style.transform = 'translateX(' + dx + 'px)';
           var l = dx < -90, r = dx > 90; if ((l || r) && !fired) { fired = true; haptic(10); } if (!l && !r) fired = false;
           card.classList.toggle('sw-l', l); card.classList.toggle('sw-r', r);
+          if (!swbg) swbg = makeBg(card);
+          swbg.classList.toggle('l', dx < 0); swbg.classList.toggle('r', dx > 0); swbg.classList.toggle('go', l || r);
         }
       }
       if (pulling && my > 0 && Math.abs(my) > Math.abs(mx) && window.scrollY <= 0 && mode !== 'swipe') {
