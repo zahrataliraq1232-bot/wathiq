@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#1E3A8A">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="وثيق">
+<link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+<link rel="manifest" href="manifest.json">
+<title>وثيق — أرشيف الدورات الذكي</title>
+<link rel="stylesheet" href="css/fonts.css">
+<link rel="stylesheet" href="css/app.css?v=810">
+</head>
+<body>
+<div id="app" aria-live="polite"></div>
+<div id="toast" role="status"></div>
+<div id="modal"></div>
+<input id="in-camera" type="file" accept="image/*" capture="environment" hidden>
+<input id="in-gallery" type="file" accept="image/*" hidden>
+<input id="in-attach" type="file" accept="image/*" hidden>
+<input id="in-restore" type="file" hidden>
+<input id="in-parts" type="file" accept="image/*" hidden>
+<input id="in-qr" type="file" accept="image/*" hidden>
+<input id="in-names" type="file" accept=".xlsx,.xls,.csv,.pdf,application/pdf,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv" hidden>
+<input id="in-parts-cam" type="file" accept="image/*" capture="environment" hidden>
+<script src="lib/jsQR.js"></script>
+<script src="lib/xlsx.full.min.js"></script>
+<script src="lib/jspdf.umd.min.js"></script>
+<script src="lib/html2canvas.min.js"></script>
+<script src="lib/firebase-app-compat.js"></script>
+<script src="lib/firebase-auth-compat.js"></script>
+<script src="lib/firebase-firestore-compat.js"></script>
+<script src="js/app.js?v=810"></script>
+</body>
+</html>
