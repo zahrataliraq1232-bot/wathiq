@@ -1765,3 +1765,17 @@ body.soft.scr-settings .panel::after,body.soft.scr-stats .panel::after,body.soft
 .nav button.cen-tab,.nav button.cen-tab.on{background:transparent!important}
 .nav button.cen-tab.on{color:var(--blue)}
 .nav button.cen-tab:not(.on) .ni.cen img{opacity:.78}
+/* 8.3.3 سلة المهملات */
+.trash-list{position:relative;z-index:2}
+.tcard .ti.press{cursor:pointer;border-radius:12px}
+.tcard .topen{color:#3C3F94!important;font-weight:700;margin-top:2px}
+.tview{display:flex;flex-direction:column;gap:2px;max-height:52vh;overflow-y:auto;margin:4px 0 12px}
+.tview h3{margin:0 0 8px;font-size:16px;color:#1B2340;line-height:1.5}
+.tvr{display:flex;gap:10px;padding:7px 0;border-top:1px solid #EEF1F7;font-size:13px}
+.tvr span{width:104px;flex:none;color:#6B7591}
+.tvr b{flex:1;color:#16213E;font-weight:600;word-break:break-word}
+.tvb{display:flex;gap:8px}
+.tvb button{flex:1;min-height:48px;border:0;border-radius:14px;font-family:inherit;font-weight:700;font-size:14px}
+.tvb .tv-img{background:#EEF0FB;color:#3C3F94}
+.tvb .t-res{background:#DDF1E3;color:#1F6B3A}
+.tcard button.ti{border:0;background:transparent;padding:0;text-align:right;font-family:inherit;width:100%}

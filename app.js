@@ -1162,7 +1162,7 @@
       if (byMonth && fold['m' + mk(c)]) return h;
       if (byArch) { var at = archAt(c), dk = at ? dayKey(at) : 0; if (dk && dk !== lastD) { lastD = dk; var dd = new Date(at), dc = list.filter(function (x) { var a2 = archAt(x); return a2 && dayKey(a2) === dk; }).length; h += '<button class="dhead press' + (fold['d' + dk] ? ' folded' : '') + '" data-fold="d' + dk + '" aria-expanded="' + !fold['d' + dk] + '"><span>' + WDAYS[dd.getDay()] + ' ' + dd.getDate() + ' ' + MONTHS[dd.getMonth() + 1] + '</span><i>' + booksWord(dc) + '</i>' + FOLD_SVG + '</button>'; }
         if (dk && fold['d' + dk]) return h; }
-      return h + courseCard(c, q, dn[c.id]);
+      return h + courseCard(c, q, state.screen === 'center' ? null : dn[c.id]);
     }).join('');
     return (list.length ? '<div class="cards">' + items + '</div>' : emptyHTML()) +
       (courses.length && state.screen !== 'center' ? '<button class="export press" data-act="export">' + ICON.xl + 'تصدير الأرشيف إلى Excel</button>' : '');
@@ -1353,7 +1353,7 @@
       '<p class="note">' + (sc === 'all' ? 'تقرير واحد فيه قسم للدورات وقسم للورش، مع مجموع كل قسم والمجموع العام.' : sc === 'course' ? 'تقرير بالدورات التدريبية فقط.' : 'تقرير بورش العمل فقط.') + ' يُنشأ على ورقة المركز الرسمية مع ملخص بالأرقام والتوقيعات، ثم يُحفظ PDF أو Excel بعد المعاينة.</p></div></div></div>';
   }
   /* ================= واجهة الحاسوب ================= */
-  var APPVER = 'الإصدار 8.3.2';
+  var APPVER = 'الإصدار 8.3.3';
   function isDesk() { return document.body.classList.contains('desk'); }
   var DI = {
     home: '<path d="M3 11l9-7 9 7v9H3z"/>', arch: '<rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v11h14V9M10 13h4"/>',
@@ -1507,8 +1507,8 @@
     var days = function (c) { return Math.max(0, TRASH_DAYS - Math.floor((Date.now() - c.trashed) / 864e5)); };
     return '<div class="screen no-nav">' + subHeader('سلة المهملات', L.length ? L.length + ' عنصر · تُحذف نهائياً بعد ' + TRASH_DAYS + ' يوماً' : 'فارغة') +
       '<div class="trash-list">' + (L.length ? L.map(function (c) {
-        return '<div class="tcard"><div class="ti"><b>' + (isWS(c) ? '🛠 ' : '') + esc(c.name || 'بدون اسم') + '</b><small>' + esc(numParts(c.num)[0] ? numParts(c.num)[0] + '/م.ت.م' : '') + ' · ' + esc(c.cdate || c.date || '') + '</small>' +
-          '<small class="tw">حُذفت ' + new Date(c.trashed).toLocaleDateString('ar-IQ-u-nu-latn') + (c.lastBy ? ' بواسطة ' + esc(userName(c.lastBy)) : '') + ' · تبقّى ' + days(c) + ' يوماً</small></div>' +
+        return '<div class="tcard"><button class="ti press" data-tview="' + esc(c.id) + '" aria-label="فتح الكتاب"><b>' + (isWS(c) ? '🛠 ' : '') + esc(c.name || 'بدون اسم') + '</b><small>' + esc(numParts(c.num)[0] ? numParts(c.num)[0] + '/م.ت.م' : '') + ' · ' + esc(c.cdate || c.date || '') + '</small>' +
+          '<small class="tw">حُذفت ' + new Date(c.trashed).toLocaleDateString('ar-IQ-u-nu-latn') + (c.lastBy ? ' بواسطة ' + esc(userName(c.lastBy)) : '') + ' · تبقّى ' + days(c) + ' يوماً</small><small class="topen">اضغط لفتح الكتاب ‹</small></button>' +
           '<div class="ta"><button class="press t-res" data-restore="' + esc(c.id) + '">↺ استرجاع</button><button class="press t-del" data-purge="' + esc(c.id) + '">حذف نهائي</button></div></div>';
       }).join('') + '<button class="btn-danger press" data-act="empty-trash" style="margin:6px 0 0">إفراغ السلة نهائياً</button>' : '<div class="empty">' + MI.trash + ' السلة فارغة — الدورات المحذوفة تظهر هنا ويمكن استرجاعها خلال ' + TRASH_DAYS + ' يوماً</div>') + '</div></div>';
   }
@@ -2738,6 +2738,7 @@
     if (d.mfilter) { sfx.tap(); state.filter = d.mfilter; state.year = 'all'; state.month = 'all'; state.q = ''; go('archive'); return; }
     if (d.missing) { state.filter = 'ناقصة'; state.year = 'all'; state.month = 'all'; state.q = ''; go('archive'); return; }
     if (d.month) { var mp = d.month.split(':'); state.year = mp[0]; state.month = mp[1]; state.filter = 'الكل'; state.q = ''; go('archive'); toast('دورات ' + MONTHS[+mp[1]] + ' ' + mp[0]); return; }
+    if (d.tview) { trashView(d.tview); return; }
     if (d.restore) { restoreCourse(d.restore); render(); return; }
     if (d.purge) { confirmBox('حذف هذه الدورة نهائياً؟ لا يمكن التراجع عن ذلك.', 'حذف نهائي', function () { purgeCourse(d.purge); haptic(30); sfx.back(); toast('حُذفت نهائياً'); render(); }); return; }
     if (d.glist) { sfx.tap(); genderList(d.glist); return; }
@@ -2897,12 +2898,26 @@
   });
 
   /* ---------- صورة الكتاب ---------- */
-  function viewImage(id) {
+  /* عرض كتاب محذوف قبل استرجاعه أو حذفه نهائياً (قراءة فقط) */
+  function trashView(id) {
+    var c = trash.find(function (x) { return x.id === id; }); if (!c) return;
+    var g = gCount(c), row = function (k, v) { return v || v === 0 ? '<div class="tvr"><span>' + k + '</span><b>' + esc(String(v)) + '</b></div>' : ''; };
+    openSheet('<div class="bsh"><div><b>' + (isWS(c) ? 'ورشة محذوفة' : 'دورة محذوفة') + '</b><small>للعرض فقط — استرجعها لتعديلها</small></div></div>' +
+      '<div class="tview"><h3>' + esc(c.name || 'بدون اسم') + '</h3>' +
+      row('العدد', numParts(c.num)[0] ? numParts(c.num)[0] + '/م.ت.م' : '') + row('تاريخ الكتاب', c.date) + row(kname(c, 'تاريخ الدورة', 'تاريخ الورشة'), c.cdate) + row('المدة', c.dur) + row('مكان الإقامة', c.place) +
+      row('المحاضرون', (c.lect || []).join('، ')) + row('الحضور', num(c.att) || '') + (g.m + g.f ? row('ذكور / إناث', g.m + ' / ' + g.f) : '') + row('التصنيف', c.cat) + row('نوع الدورة', c.fee) + row('المحرر', c.by ? edFull(c.by) : '') +
+      ((c.parts || []).length ? row('قائمة المشاركين', c.parts.length + ' اسماً') : '') + '</div>' +
+      '<div class="tvb"><button class="press tv-img">عرض صورة الكتاب</button><button class="press t-res" data-restore="' + esc(c.id) + '">↺ استرجاع</button></div>', function (sh, close) {
+      sh.querySelector('.tv-img').onclick = function () { viewImage(c.id, c); };
+      sh.querySelector('.t-res').onclick = function () { close(); restoreCourse(c.id); render(); };
+    });
+  }
+  function viewImage(id, rec) {
     var src = id ? getImage(id) : state.attach ? Promise.resolve(state.attach.full) : state.screen === 'review' && state.image ? Promise.resolve(state.image.full) : getImage(state.draft.id);
     src.then(function (data) {
       if (!data) { toast('صورة الكتاب غير متوفرة'); return; }
       var v = document.createElement('div'); v.className = 'viewer'; v.setAttribute('role', 'dialog'); v.setAttribute('aria-label', 'صورة الكتاب الأصلية');
-      var cc = id ? courses.find(function (x) { return x.id === id; }) : state.draft;
+      var cc = rec || (id ? courses.find(function (x) { return x.id === id; }) : state.draft);
       v.innerHTML = '<button class="close press" aria-label="إغلاق">✕</button><div class="vscroll"><img src="' + data + '" alt="صورة كتاب الأمر الأصلية"></div><small>اضغط على الصورة للتكبير</small>' +
         '<button class="vsave press"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M4 21h16"/></svg>حفظ في الاستوديو</button>';
       document.body.appendChild(v);
