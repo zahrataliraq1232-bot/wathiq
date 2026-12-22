@@ -1779,3 +1779,12 @@ body.soft.scr-settings .panel::after,body.soft.scr-stats .panel::after,body.soft
 .tvb .tv-img{background:#EEF0FB;color:#3C3F94}
 .tvb .t-res{background:#DDF1E3;color:#1F6B3A}
 .tcard button.ti{border:0;background:transparent;padding:0;text-align:right;font-family:inherit;width:100%}
+/* 8.3.4 */
+.dnav button.dcen img{width:22px;height:28px;object-fit:contain;flex:none;filter:brightness(0) invert(1);opacity:.85;margin:-4px 0}
+.dnav button.dcen.on img{opacity:1;filter:brightness(0) invert(1) drop-shadow(0 0 4px rgba(233,199,102,.55))}
+.gkinds{display:flex;gap:8px;margin:-26px 16px 14px;position:relative;z-index:2;padding:5px;background:#fff;border-radius:18px;box-shadow:0 6px 18px rgba(30,40,90,.10)}
+.gkinds button{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;border:0;border-radius:14px;background:transparent;color:#5A6585;font-family:inherit;font-weight:700;font-size:14px;cursor:pointer}
+.gkinds button.on{background:linear-gradient(135deg,#2D3FA0,#4B3E9E);color:#fff}
+.gkinds button i{font-style:normal;font-size:12px;min-width:22px;padding:1px 7px;border-radius:99px;background:rgba(60,63,148,.10)}
+.gkinds button.on i{background:rgba(255,255,255,.2)}
+body.desk .gkinds{margin:14px 0 4px;max-width:520px}

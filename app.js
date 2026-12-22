@@ -1322,7 +1322,9 @@
     if (!state.gyear) {
       var ys = {}; all.forEach(function (c) { var y = galYear(c); ys[y] = (ys[y] || 0) + 1; });
       var keys = Object.keys(ys).sort(function (a, b) { return (+b || 0) - (+a || 0); });
+      var nGC = courses.filter(function (c) { return !isWS(c) && (c.hasImage || c.thumb); }).length, nGW = courses.filter(function (c) { return isWS(c) && (c.hasImage || c.thumb); }).length;
       return '<div class="screen no-nav">' + subHeader(title, all.length + ' صورة · ' + keys.length + (keys.length === 1 ? ' مجلد' : ' مجلدات') + ' حسب سنة الكتاب') +
+        '<div class="gkinds" role="tablist" aria-label="نوع الصور">' + [['course', 'صور الدورات', nGC], ['ws', 'صور الورش', nGW]].map(function (o) { var on = (o[0] === 'ws') === ws; return '<button role="tab" class="press' + (on ? ' on' : '') + '" data-gal="' + o[0] + '" aria-selected="' + on + '">' + kIcon(o[0], 18) + o[1] + ' <i>' + o[2] + '</i></button>'; }).join('') + '</div>' +
         '<div class="yfolders">' + (keys.length ? keys.map(function (y) {
           var th = all.filter(function (c) { return galYear(c) === y && c.thumb; }).slice(0, 3);
           var papers = [0, 1, 2].map(function (i) { return '<span class="yf-p p' + i + '">' + (th[i] ? '<img src="' + th[i].thumb + '" alt="">' : '') + '</span>'; }).join('');
@@ -1353,7 +1355,7 @@
       '<p class="note">' + (sc === 'all' ? 'تقرير واحد فيه قسم للدورات وقسم للورش، مع مجموع كل قسم والمجموع العام.' : sc === 'course' ? 'تقرير بالدورات التدريبية فقط.' : 'تقرير بورش العمل فقط.') + ' يُنشأ على ورقة المركز الرسمية مع ملخص بالأرقام والتوقيعات، ثم يُحفظ PDF أو Excel بعد المعاينة.</p></div></div></div>';
   }
   /* ================= واجهة الحاسوب ================= */
-  var APPVER = 'الإصدار 8.3.3';
+  var APPVER = 'الإصدار 8.3.4';
   function isDesk() { return document.body.classList.contains('desk'); }
   var DI = {
     home: '<path d="M3 11l9-7 9 7v9H3z"/>', arch: '<rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v11h14V9M10 13h4"/>',
@@ -1376,7 +1378,7 @@
       it(s === 'home', 'data-go="home"', 'home', 'لوحة التحكم') +
       it(ar && state.ktab !== 'ws', 'data-go="archive" data-ktab="course"', 'arch', 'أرشيف الدورات', nC) +
       it(ar && state.ktab === 'ws', 'data-go="archive" data-ktab="ws"', 'ws', 'أرشيف الورش', nW) +
-      it(s === 'center', 'data-go="center"', 'arch', 'دورات مركزنا', centerList().length) +
+      '<button class="press dcen' + (s === 'center' ? ' on' : '') + '" data-go="center"><img src="' + CEN_LOGO + '" alt="" aria-hidden="true"><span>دورات مركزنا</span><em>' + centerList().length + '</em></button>' +
       it(s === 'stats' || s === 'report', 'data-go="stats"', 'stats', 'الإحصائيات والتقارير') +
       it(s === 'lecturers' || s === 'lecturer', 'data-go="lecturers"', 'lec', 'المحاضرون', lecturers().length) +
       it(s === 'gallery', 'data-gal="' + (state.gkind || 'course') + '"', 'gal', 'صور الكتب') +
@@ -2727,7 +2729,7 @@
   document.addEventListener('click', function (e) {
     var b = e.target.closest('button, tr[data-edit]'); if (!b || !app.contains(b)) return;
     var d = b.dataset;
-    if (d.go) { if (d.ktab) state.ktab = d.ktab; if (d.go === state.screen) { sfx.tap(); if (d.ktab) render(); return; } go(d.go); return; }
+    if (d.go) { if (d.ktab) state.ktab = d.ktab; else if (d.go === 'center' && state.screen !== 'center') state.ktab = 'course'; if (d.go === state.screen) { sfx.tap(); if (d.ktab) render(); return; } go(d.go); return; }
     if (suppressClick) { suppressClick = false; return; }
     if (d.edit && state.sel && state.screen === 'archive') { sfx.tap(); hap('sel'); var se = d.edit; if (state.sel[se]) delete state.sel[se]; else state.sel[se] = 1; var ce = e.target.closest('.course, .crow'); if (ce) ce.classList.toggle('picked', !!state.sel[se]); selPaint(); return; }
     if (d.fold) { sfx.tap(); hap('tick'); var fk = d.fold; state.fold = state.fold || {}; if (state.fold[fk]) delete state.fold[fk]; else state.fold[fk] = 1; var y0 = e.target.closest('[data-fold]').getBoundingClientRect().top; document.getElementById('list').innerHTML = listHTML(curList()); var nb = document.querySelector('[data-fold="' + fk + '"]'); if (nb) window.scrollBy(0, nb.getBoundingClientRect().top - y0); return; }
@@ -2764,7 +2766,7 @@
     if (d.rtype) { sfx.tap(); state.rtype = d.rtype; render(); return; }
     if (d.rscope) { sfx.tap(); state.rscope = d.rscope; render(); return; }
     if (d.lect) { state.lecturer = d.lect; go('lecturer'); return; }
-    if (d.gal) { state.gkind = d.gal; state.gyear = null; go('gallery'); return; }
+    if (d.gal) { state.gkind = d.gal; state.gyear = null; if (state.screen === 'gallery') { sfx.tap(); render(); } else go('gallery'); return; }
     if (d.gyear) { sfx.nav(); state.gyear = d.gyear; render(); window.scrollTo(0, 0); return; }
     if (d.gimg) { viewImage(d.gimg); return; }
     if (d.kind) { sfx.tap(); state.kind = d.kind; settings.lastKind = d.kind; saveSettings(); render(); return; }
