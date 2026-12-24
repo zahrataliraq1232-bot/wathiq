@@ -50,14 +50,45 @@
   var settings = Object.assign({ provider: 'gemini', geminiKey: '', geminiModel: DEFAULT_GEMINI, apiKey: '', model: DEFAULT_MODEL, sound: true }, load(K_SET, {}));
   if (!settings.v2) { if (!settings.geminiModel || settings.geminiModel === 'gemini-3.8-flash') settings.geminiModel = DEFAULT_GEMINI; settings.v2 = true; store(K_SET, settings); }
   function activeKey() { return settings.provider === 'gemini' ? settings.geminiKey : settings.apiKey; }
-  function saveCourses() { return store(K_COURSES, courses.concat(trash)); }
+  /* التخزين المقسّم (8.3.5): الدرج الصغير (localStorage) يحمل نص الكتب فقط،
+     والصورة المصغّرة وقائمة المشاركين تُحفظ في الدرج الكبير (IndexedDB) بالمفتاح 'x:' + id */
+  var localReady = !courses.concat(trash).some(function (c) { return c && c._x; }), xSig = {};
+  function slim(c) { var o = {}; for (var k in c) if (k !== 'thumb' && k !== 'parts' && k !== '_x') o[k] = c[k]; o._x = 1; return o; }
+  function xOf(c) { return { thumb: c.thumb || null, parts: c.parts || null }; }
+  function xKey(c) { return (c.thumb ? c.thumb.length + c.thumb.slice(-24) : '') + '|' + JSON.stringify(c.parts || null); }
+  function saveCourses() {
+    var all = courses.concat(trash);
+    if (!localReady) return true; /* لم تُحمَّل الأجزاء بعد: لا نكتب فوقها */
+    var put = [];
+    all.forEach(function (c) { var k = xKey(c); if (xSig[c.id] !== k) { xSig[c.id] = k; put.push(c); } });
+    if (put.length) idb.putMany(put.map(function (c) { return ['x:' + c.id, xOf(c)]; })).catch(function () {
+      put.forEach(function (c) { delete xSig[c.id]; });
+      store(K_COURSES, all); /* احتياط: إن تعذّر الدرج الكبير نعود للحفظ الكامل */
+    });
+    return store(K_COURSES, all.map(slim));
+  }
+  function hydrate() {
+    var all = courses.concat(trash), need = all.filter(function (c) { return c._x; });
+    if (!need.length) {
+      /* ترحيل من الإصدارات السابقة: انقل الأجزاء أولاً ثم خفّف الدرج الصغير */
+      localReady = true;
+      if (!all.some(function (c) { return c.thumb || c.parts; })) return Promise.resolve();
+      return idb.putMany(all.map(function (c) { return ['x:' + c.id, xOf(c)]; })).then(function () {
+        all.forEach(function (c) { xSig[c.id] = xKey(c); }); store(K_COURSES, all.map(slim));
+      }, function () {});
+    }
+    return idb.getMany(need.map(function (c) { return 'x:' + c.id; })).then(function (vals) {
+      need.forEach(function (c, i) { var v = vals[i]; if (v) { if (v.thumb) c.thumb = v.thumb; if (v.parts) c.parts = v.parts; } delete c._x; xSig[c.id] = xKey(c); });
+      localReady = true;
+    }, function () { all.forEach(function (c) { delete c._x; }); });
+  }
 
   /* ---------- المزامنة السحابية (Firebase) ---------- */
   var FB_CONFIG = { apiKey: 'AIzaSyCdkOrQOak27kW0PDieW457TJtEL1uuWT8', authDomain: 'wathiq-ccb63.firebaseapp.com', projectId: 'wathiq-ccb63', storageBucket: 'wathiq-ccb63.firebasestorage.app', messagingSenderId: '1092209303070', appId: '1:1092209303070:web:6825a6a22f77f9097fd80f' };
   var cloud = (function () {
     var api = { ready: false, user: null, status: 'off', last: 0, pendingRender: false };
     var db = null, auth = null, unsub = null, migrated = false;
-    function clean(c) { var o = JSON.parse(JSON.stringify(c)); delete o.suggested; delete o.doubt; delete o.bySug; delete o.docType;
+    function clean(c) { var o = JSON.parse(JSON.stringify(c)); delete o._x; delete o.suggested; delete o.doubt; delete o.bySug; delete o.docType;
       if (o.hist) o.hist.forEach(function (e) { if (e.ch) e.ch = e.ch.map(function (x) { return Array.isArray(x) ? { f: x[0], a: x[1], b: x[2] } : x; }); });
       return o; }
     function shrink(data, maxLen) {
@@ -110,7 +141,7 @@
           var remoteEdit = !snap.metadata.hasPendingWrites && snap.docChanges().length && courses.length;
           var had = {}; courses.concat(trash).forEach(function (c) { had[c.id] = 1; });
           var added = api.seen && fromServer ? remote.filter(function (c) { return !had[c.id] && !c.trashed && c.lastBy && c.lastBy !== api.user; }) : [];
-          courses = remote.filter(function (c) { return !c.trashed; }); trash = remote.filter(function (c) { return c.trashed; }); saveCourses(); purgeOld(); quietRender();
+          courses = remote.filter(function (c) { return !c.trashed; }); trash = remote.filter(function (c) { return c.trashed; }); localReady = true; saveCourses(); purgeOld(); quietRender();
           if (added.length) syncNote(added);
           else if (remoteEdit && fromServer && snap.docChanges().some(function (ch) { return !ch.doc.metadata.hasPendingWrites; }) && api.seen) toast('تم تحديث الأرشيف من جهاز آخر');
         } else if (state.screen === 'settings') quietRender();
@@ -145,7 +176,7 @@
     api.signOut = function () { return auth ? auth.signOut() : Promise.resolve(); };
     api.reset = function (email) { return auth ? auth.sendPasswordResetEmail(email) : Promise.reject(new Error('غير متوفر')); };
     api.on = function () { return !!(api.ready && api.user); };
-    api.put = function (c) { if (!api.on()) return; try { db.collection('courses').doc(c.id).set(clean(c)).catch(function (e) { toast('تعذّر رفع الدورة: ' + e.message); }); } catch (e) { toast('تعذّر رفع الدورة: ' + e.message); } };
+    api.put = function (c) { if (!api.on() || c._x) return; try { db.collection('courses').doc(c.id).set(clean(c)).catch(function (e) { toast('تعذّر رفع الدورة: ' + e.message); }); } catch (e) { toast('تعذّر رفع الدورة: ' + e.message); } };
     api.del = function (id) { if (!api.on()) return; db.collection('courses').doc(id).delete().catch(function () {}); db.collection('images').doc(id).delete().catch(function () {}); };
     api.putImage = function (id, data) {
       if (!api.on() || !data) return;
@@ -203,7 +234,7 @@
     trash = trash.filter(function (x) { return x.id !== id; });
     delete c.trashed; stamp2(c); courses.push(c); saveCourses(); cloud.put(c); haptic(15); sfx.ok(); toast('تم استرجاع «' + (c.name || 'الدورة') + '»');
   }
-  function purgeCourse(id) { trash = trash.filter(function (x) { return x.id !== id; }); saveCourses(); cloud.del(id); idb.del(id).catch(function () {}); }
+  function purgeCourse(id) { trash = trash.filter(function (x) { return x.id !== id; }); saveCourses(); cloud.del(id); idb.del(id).catch(function () {}); idb.del('x:' + id).catch(function () {}); delete xSig[id]; }
   function purgeOld() { var lim = Date.now() - TRASH_DAYS * 864e5; trash.filter(function (c) { return c.trashed < lim; }).forEach(function (c) { purgeCourse(c.id); }); }
   function haptic(ms) { try { if (settings.haptic !== false && navigator.vibrate) navigator.vibrate(ms || 12); } catch (e) {} }
   /* اهتزاز مميّز لكل نوع من الإجراءات */
@@ -347,6 +378,8 @@
     return {
       put: function (k, v) { return run('readwrite', function (st) { return st.put(v, k); }); },
       get: function (k) { return run('readonly', function (st) { return st.get(k); }); },
+      putMany: function (pairs) { return open().then(function (db) { return new Promise(function (res, rej) { var t = db.transaction('images', 'readwrite'), st = t.objectStore('images'); pairs.forEach(function (p) { st.put(p[1], p[0]); }); t.oncomplete = function () { res(); }; t.onerror = function () { rej(t.error); }; t.onabort = function () { rej(t.error); }; }); }); },
+      getMany: function (keys) { return open().then(function (db) { return new Promise(function (res, rej) { var t = db.transaction('images'), st = t.objectStore('images'), out = new Array(keys.length); keys.forEach(function (k, i) { var r = st.get(k); r.onsuccess = function () { out[i] = r.result; }; }); t.oncomplete = function () { res(out); }; t.onerror = function () { rej(t.error); }; }); }); },
       del: function (k) { return run('readwrite', function (st) { return st.delete(k); }); },
       all: function () { return open().then(function (db) { return new Promise(function (res, rej) { var out = {}, t = db.transaction('images'), cur = t.objectStore('images').openCursor(); cur.onsuccess = function () { var c = cur.result; if (c) { out[c.key] = c.value; c.continue(); } }; t.oncomplete = function () { res(out); }; t.onerror = function () { rej(t.error); }; }); }); }
     };
@@ -1202,6 +1235,40 @@
       '</div></div>';
   }
 
+  /* عدّاد المساحة: الدرج الصغير، ذاكرة التطبيق في الجهاز، والسحابة (تقدير) */
+  var CLOUD_FREE = 1024 * 1024 * 1024, LOCAL_MAX = 5 * 1024 * 1024, stEst = null;
+  function fmtB(b) { return b >= 1073741824 ? (b / 1073741824).toFixed(2) + ' غ.ب' : b >= 1048576 ? (b / 1048576).toFixed(1) + ' م.ب' : Math.max(1, Math.round(b / 1024)) + ' ك.ب'; }
+  function storageCalc() {
+    var loc = 0; try { for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); loc += (k.length + (localStorage.getItem(k) || '').length) * 2; } } catch (e) {}
+    var all = courses.concat(trash), docs = all.reduce(function (a, c) { return a + JSON.stringify(c).length; }, 0), nImg = all.filter(function (c) { return c.hasImage; }).length;
+    var avgImg = stEst && stEst.avgImg || 300 * 1024, cloudB = docs + nImg * avgImg, perBook = all.length ? cloudB / all.length : avgImg + 20000;
+    return { loc: loc, docs: docs, nImg: nImg, cloudB: cloudB, left: Math.max(0, Math.floor((CLOUD_FREE - cloudB) / perBook)), avgImg: avgImg };
+  }
+  function storageRefresh() {
+    var ids = courses.filter(function (c) { return c.hasImage; }).slice(0, 6).map(function (c) { return c.id; });
+    Promise.all([
+      navigator.storage && navigator.storage.estimate ? navigator.storage.estimate().catch(function () { return null; }) : Promise.resolve(null),
+      ids.length ? idb.getMany(ids).catch(function () { return []; }) : Promise.resolve([])
+    ]).then(function (r) {
+      var sz = (r[1] || []).filter(Boolean).map(function (v) { return typeof v === 'string' ? v.length : (v && v.size) || 0; }).filter(function (n) { return n > 5000; });
+      stEst = { dev: r[0], avgImg: sz.length ? sz.reduce(function (a, b) { return a + b; }, 0) / sz.length : null };
+      if (state.screen === 'settings') { var el = document.getElementById('stor'); if (el) el.outerHTML = storagePanel(true); }
+    });
+  }
+  function storagePanel(fresh) {
+    if (!fresh && !stEst) setTimeout(storageRefresh, 50);
+    var S = storageCalc(), dev = stEst && stEst.dev;
+    var bar = function (label, used, max, note) {
+      var p = max ? Math.min(100, used / max * 100) : 0, lvl = p >= 85 ? ' bad' : p >= 60 ? ' warn' : '';
+      return '<div class="stm' + lvl + '"><div class="stm-h"><b>' + label + '</b><span>' + fmtB(used) + (max ? ' من ' + fmtB(max) : '') + '</span></div><div class="stm-bar"><i style="width:' + (max ? Math.max(1.5, p).toFixed(1) : 0) + '%"></i></div><small>' + note + '</small></div>';
+    };
+    var cp = S.cloudB / CLOUD_FREE * 100;
+    return '<div class="panel" id="stor"><h2>المساحة المستخدمة</h2>' +
+      bar('السحابة (Firebase المجاني)', S.cloudB, CLOUD_FREE, 'تقدير: ' + (courses.length + trash.length) + ' كتاباً و' + S.nImg + ' صورة · يتّسع لنحو ' + S.left.toLocaleString('en') + ' كتاب آخر') +
+      bar('الدرج الصغير في الجهاز', S.loc, LOCAL_MAX, 'نص الكتب فقط — الصور المصغّرة وأسماء المشاركين في ذاكرة التطبيق') +
+      (dev && dev.quota ? bar('ذاكرة التطبيق في الجهاز', dev.usage || 0, dev.quota, 'صور الكتب والأجزاء الكبيرة · الحد يتبع المساحة الفارغة في الجهاز') : '') +
+      (cp >= 80 ? '<p class="stm-alert">اقتربت السحابة من الامتلاء — تواصل مع المطوّر لتصغير الصور أو الترقية</p>' : '') + '</div>';
+  }
   function syncPanel() {
     var st = { ok: ['#2E7D3A', 'متصل ومتزامن'], pending: ['#9A6B12', 'جارٍ رفع التغييرات…'], offline: ['#9A6B12', 'دون إنترنت — ستُرفع التغييرات عند عودة الاتصال'], sync: ['#2B3F9E', 'جارٍ الاتصال…'], error: ['#A4262C', 'خطأ في المزامنة'] }[cloud.status];
     var h = '<div class="panel"><h2>المزامنة بين الأجهزة</h2>';
@@ -1250,7 +1317,7 @@
       '<div class="panel"><h2>حجم العرض</h2><div class="seg three" role="group" aria-label="حجم العرض">' + [['auto', 'تلقائي'], ['phone', 'موبايل'], ['tablet', 'آيباد / تابلت']].map(function (o) { return '<button class="press' + ((settings.display || 'auto') === o[0] ? ' on' : '') + '" data-display="' + o[0] + '" aria-pressed="' + ((settings.display || 'auto') === o[0]) + '">' + o[1] + '</button>'; }).join('') + '</div><p class="note">«تلقائي» يكبّر التصميم ليملأ شاشة الآيباد أو التابلت، ويبقى بحجم الموبايل على الهاتف.</p></div>' +
       '<div class="panel"><h2>الأصوات والاهتزاز</h2><label class="switch">أصوات الأزرار والمسح والافتتاحية<input id="s-sound" type="checkbox"' + (settings.sound ? ' checked' : '') + '></label>' +
       '<label class="switch"><span class="swt">اهتزاز مميّز لكل إجراء<small class="swh">حفظ · حذف · تحديد · إشعار مزامنة</small></span><input id="s-haptic" type="checkbox"' + (settings.haptic !== false ? ' checked' : '') + '></label></div>' +
-      syncPanel() +
+      syncPanel() + storagePanel() +
       '<div class="panel"><h2>النسخة الاحتياطية</h2><p class="note">احفظ نسخة كاملة من الأرشيف في Google Drive أو في الهاتف، واستعدها عند تغيير الهاتف أو إعادة تثبيت التطبيق. آخر نسخة: ' + (settings.lastBackup ? esc(settings.lastBackup) : 'لم تُحفظ بعد') + '</p>' +
       '<label class="switch">تضمين صور الكتب الأصلية<input id="s-bimg" type="checkbox"' + (settings.backupImages !== false ? ' checked' : '') + '></label>' +
       '<div class="grid2"><button class="btn-main press" data-act="backup">حفظ نسخة</button><button class="btn-sec press" data-act="restore">استعادة نسخة</button></div>' +
@@ -1355,7 +1422,7 @@
       '<p class="note">' + (sc === 'all' ? 'تقرير واحد فيه قسم للدورات وقسم للورش، مع مجموع كل قسم والمجموع العام.' : sc === 'course' ? 'تقرير بالدورات التدريبية فقط.' : 'تقرير بورش العمل فقط.') + ' يُنشأ على ورقة المركز الرسمية مع ملخص بالأرقام والتوقيعات، ثم يُحفظ PDF أو Excel بعد المعاينة.</p></div></div></div>';
   }
   /* ================= واجهة الحاسوب ================= */
-  var APPVER = 'الإصدار 8.3.4';
+  var APPVER = 'الإصدار 8.3.5';
   function isDesk() { return document.body.classList.contains('desk'); }
   var DI = {
     home: '<path d="M3 11l9-7 9 7v9H3z"/>', arch: '<rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v11h14V9M10 13h4"/>',
@@ -3304,9 +3371,10 @@
   })();
 
   /* ---------- البدء ---------- */
-  render();
-  purgeOld();
-  cloud.init(); document.addEventListener('focusout', function () { setTimeout(cloud.flush, 300); });
+  var booted = false;
+  function boot() { if (booted) return; booted = true; render(); purgeOld(); cloud.init(); }
+  hydrate().then(boot, boot); setTimeout(boot, 4000);
+  document.addEventListener('focusout', function () { setTimeout(cloud.flush, 300); });
   applyTheme(); applyDark(); applyUI(); applyScale(); window.addEventListener('resize', applyScale);
   /* الافتتاحية تبدأ كاملة بعد انتهاء التحقق من الحساب */
   if (document.querySelector('.gate')) splashWait = true; else showSplash();
